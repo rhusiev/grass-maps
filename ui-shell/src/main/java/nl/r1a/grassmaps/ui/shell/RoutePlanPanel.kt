@@ -167,7 +167,7 @@ fun RoutePlanPanel(
         sheetTitle = strings.resolve(PANE_TITLE_KEY),
         onDismiss = onClose,
         modifier = modifier,
-        scrim = false,
+        backdrop = SheetBackdrop.None,
         chromeHeight =
             sheetChromeHeight(
                 header = CONTROL_TARGET_DP.dp,

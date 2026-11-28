@@ -150,7 +150,7 @@ class RoutePlanSheetLayoutTest {
         val panel = panel()
 
         assertTrue("the panel does not reuse the shared sheet chrome", "ShellBottomSheet(" in panel)
-        assertTrue("the preview sheet must leave the map usable", "scrim = false" in panel)
+        assertTrue("the preview sheet must leave the map usable", "backdrop = SheetBackdrop.None" in panel)
         assertTrue("the sheet does not iterate the layout's sections", "layout.sections.forEach" in panel)
         assertTrue(
             "the bar is not the sheet's pinned footer",
@@ -162,7 +162,7 @@ class RoutePlanSheetLayoutTest {
     fun theSharedSheetCanDropItsScrimAndNeverSqueezesItsFooter() {
         val sheet = File("src/main/java/nl/r1a/grassmaps/ui/shell/ShellBottomSheet.kt").readText()
 
-        assertTrue("the shared sheet has no scrim switch", "scrim: Boolean = true" in sheet)
+        assertTrue("the shared sheet has no backdrop switch", "backdrop: SheetBackdrop = SheetBackdrop.Dim" in sheet)
         assertTrue(
             "the scrolling area must yield to the footer when the sheet is full",
             ".weight(1f, fill = false)" in sheet,

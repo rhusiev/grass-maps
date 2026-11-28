@@ -219,14 +219,26 @@ fun SheetCloseButton(
     }
 }
 
+/** What lies behind a [ShellBottomSheet]. */
+enum class SheetBackdrop {
+    /** The scrim dims the map, and a tap on it closes the sheet. */
+    Dim,
+
+    /** The map stays undimmed, and a tap on it still closes the sheet (round 9 `k-half`). */
+    Clear,
+
+    /** Nothing: the map above the sheet stays usable. */
+    None,
+}
+
 /**
  * The one bottom-sheet chrome in the shell.
  *
  * It owns the scrim, the foot alignment, the rounded surface, the drag handle,
  * the close control, the focus request and the bottom-chrome inset. A host
  * supplies its header, its scrolling rows and its pinned footer; no host draws
- * the chrome again. A tap on the scrim dismisses the sheet. Without [scrim] the
- * sheet lies over the map without dimming it and the map above stays usable.
+ * the chrome again. [backdrop] decides whether the map behind dims and whether
+ * a tap on it dismisses the sheet.
  * The scrolling rows yield to the footer, so a tall header or footer at a
  * large font scale never pushes the footer off the sheet.
  *
@@ -245,7 +257,7 @@ fun ShellBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     anchor: Alignment = Alignment.BottomCenter,
-    scrim: Boolean = true,
+    backdrop: SheetBackdrop = SheetBackdrop.Dim,
     showHandle: Boolean = true,
     closeLabel: String? = null,
     handleLabel: String? = null,
@@ -262,16 +274,15 @@ fun ShellBottomSheet(
         modifier =
             modifier
                 .fillMaxSize()
+                .then(if (backdrop == SheetBackdrop.Dim) Modifier.background(colors.scrim) else Modifier)
                 .then(
-                    if (scrim) {
-                        // The scrim is not a control: a screen reader user closes
-                        // the sheet with a close button instead of a full-screen
-                        // button.
+                    if (backdrop == SheetBackdrop.None) {
                         Modifier
-                            .background(colors.scrim)
-                            .pointerInput(Unit) { detectTapGestures { onDismiss() } }
                     } else {
-                        Modifier
+                        // The backdrop is not a control: a screen reader user closes
+                        // the sheet with its close control instead of a full-screen
+                        // button.
+                        Modifier.pointerInput(Unit) { detectTapGestures { onDismiss() } }
                     },
                 ),
     ) {
@@ -292,7 +303,7 @@ fun ShellBottomSheet(
                         .reportsBottomChrome(key = BOTTOM_SHEET_KEY)
                         .sheetSurface(sheetShape)
                         .background(colors.surface, sheetShape)
-                        // A tap inside the sheet must not reach the scrim.
+                        // A tap inside the sheet must not reach the backdrop.
                         .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                         .navigationBarsPadding()
                         .padding(horizontal = SHEET_PADDING_DP.dp)

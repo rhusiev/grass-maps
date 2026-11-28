@@ -53,6 +53,7 @@ fun WidgetsSavedSheet(
     ShellBottomSheet(
         sheetTitle = stringResource(R.string.map_sheet_title),
         onDismiss = actions.onDismiss,
+        backdrop = SheetBackdrop.Clear,
         handleLabel = stringResource(R.string.map_sheet_close),
         peekStops = heights.stops(rowCount, density),
         chromeHeight = dismissHandleChromeHeight(footer = barHeight),

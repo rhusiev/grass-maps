@@ -20,6 +20,8 @@ class WidgetsSavedSheetTest {
     fun theSheetReusesTheOneShellChrome() {
         assertTrue("the sheet does not use the shared bottom-sheet chrome", sheet.contains("ShellBottomSheet("))
         assertTrue("the sheet draws its own scrim", !sheet.contains("colors.scrim"))
+        // Round 9 `k-half` leaves the map undimmed; a tap beside the sheet still closes it.
+        assertTrue("the sheet dims the map or ignores a tap beside it", sheet.contains("backdrop = SheetBackdrop.Clear"))
         assertTrue(
             "the handle is not the sheet's dismiss control",
             sheet.contains("handleLabel = stringResource(R.string.map_sheet_close)"),

@@ -72,7 +72,7 @@ class MapLayersPlacementTest {
     private companion object {
         const val HOST_FILE = "src/main/java/nl/r1a/grassmaps/app/MapScreen.kt"
         const val CONTROLS_HOST =
-            "if (mapControlsShown(navigationActive, plan.status, widgetsSavedSheetOpen)) {\n            val dispatchMapButton"
+            "if (mapControlsShown(navigationActive, plan.status, sheetOpen)) {\n            val dispatchMapButton"
 
         // The measured Layers button height and the existing scale-bar gap.
         const val LAYERS_HEIGHT_DP = 48

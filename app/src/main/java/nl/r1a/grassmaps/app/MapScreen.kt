@@ -522,16 +522,28 @@ internal data class LayoutSheetOpen(
 internal fun routeSummaryCardShown(status: RoutePlanStatus): Boolean = status == RoutePlanStatus.Ready
 
 /**
+ * Whether any bottom sheet lies over the map. The flags cover the sheets whose
+ * open state this screen owns, from their first frame. [sheetReachPx] covers
+ * every other sheet that reports under `BOTTOM_SHEET_KEY`, as the place card.
+ */
+internal fun mapSheetOpen(
+    widgetsSheetOpen: Boolean,
+    layersSheetShown: Boolean,
+    bottomSheetShown: Boolean,
+    sheetReachPx: Int,
+): Boolean = widgetsSheetOpen || layersSheetShown || bottomSheetShown || sheetReachPx > 0
+
+/**
  * Whether the map control rail and the quick-access button are composed. Round 8
- * `x-route-preview` draws none over a ready route, and round 9 `k-half` none
- * while the chevron's sheet is open: the rail rides above the bottom sheet, and
- * a tall sheet pushed it into the top card and the status bar on the Moto g32.
+ * `x-route-preview` draws none over a ready route, and round 9 `k-half` and
+ * `k-layers` none while a sheet is open: the rail rides above the bottom sheet,
+ * and a tall sheet pushed it into the top card and the status bar.
  */
 internal fun mapControlsShown(
     navigationActive: Boolean,
     status: RoutePlanStatus,
-    widgetsSheetOpen: Boolean,
-): Boolean = !navigationActive && !routeSummaryCardShown(status) && !widgetsSheetOpen
+    sheetOpen: Boolean,
+): Boolean = !navigationActive && !routeSummaryCardShown(status) && !sheetOpen
 
 /**
  * The widget grid's top inset under the status bar. A shown route card sits at
@@ -1408,6 +1420,13 @@ private fun MapContent(
                     followSheet != null
             )
     val layersSheetShown = layersOpen && !bottomSheetShown && !searchExpanded
+    val sheetOpen =
+        mapSheetOpen(
+            widgetsSheetOpen = widgetsSavedSheetOpen,
+            layersSheetShown = layersSheetShown,
+            bottomSheetShown = bottomSheetShown,
+            sheetReachPx = bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0,
+        )
     val dismissLayers: () -> Unit = { layersOpen = false }
     val closePlan: () -> Unit = {
         scope.launch {
@@ -1589,7 +1608,7 @@ private fun MapContent(
                 )
             }
         }
-        if (mapControlsShown(navigationActive, plan.status, widgetsSavedSheetOpen)) {
+        if (mapControlsShown(navigationActive, plan.status, sheetOpen)) {
             val dispatchMapButton: (CommandId, JsonObject) -> Unit = { id, params ->
                 dispatchLayoutButton(
                     id = id,

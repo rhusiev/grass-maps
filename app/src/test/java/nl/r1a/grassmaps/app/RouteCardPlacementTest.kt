@@ -72,22 +72,31 @@ class RouteCardPlacementTest {
             assertEquals(
                 "status $status",
                 status != RoutePlanStatus.Ready,
-                mapControlsShown(navigationActive = false, status, widgetsSheetOpen = false),
+                mapControlsShown(navigationActive = false, status, sheetOpen = false),
             )
             assertFalse(
                 "status $status during navigation",
-                mapControlsShown(navigationActive = true, status, widgetsSheetOpen = false),
+                mapControlsShown(navigationActive = true, status, sheetOpen = false),
             )
         }
     }
 
     @Test
-    fun theMapControlsGiveWayToTheChevronSheet() {
+    fun theMapControlsGiveWayToAnyOpenSheet() {
         for (status in RoutePlanStatus.entries) {
             assertFalse(
-                "status $status with the chevron sheet open",
-                mapControlsShown(navigationActive = false, status, widgetsSheetOpen = true),
+                "status $status with a sheet open",
+                mapControlsShown(navigationActive = false, status, sheetOpen = true),
             )
         }
+    }
+
+    @Test
+    fun everySheetKindCountsAsAnOpenSheet() {
+        assertFalse(mapSheetOpen(widgetsSheetOpen = false, layersSheetShown = false, bottomSheetShown = false, sheetReachPx = 0))
+        assertTrue("chevron sheet", mapSheetOpen(true, layersSheetShown = false, bottomSheetShown = false, sheetReachPx = 0))
+        assertTrue("Layers", mapSheetOpen(false, layersSheetShown = true, bottomSheetShown = false, sheetReachPx = 0))
+        assertTrue("planner or track sheet", mapSheetOpen(false, layersSheetShown = false, bottomSheetShown = true, sheetReachPx = 0))
+        assertTrue("place card reach", mapSheetOpen(false, layersSheetShown = false, bottomSheetShown = false, sheetReachPx = 1))
     }
 }

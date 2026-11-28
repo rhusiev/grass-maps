@@ -147,9 +147,11 @@ internal data class HalfSheetGaps(
 )
 
 /**
- * Where the half view may end, in px from its top: after each whole tile row,
- * and after the whole half view. [headsPx] is the widgets section plus the
- * Saved heading.
+ * Where the half view may end, in px from its top: after the Saved heading,
+ * after each whole tile row, and after the whole half view. [headsPx] is the
+ * widgets section plus the Saved heading. The heading stop keeps a first row
+ * that does not fit, as at font scale 2.0, out of view instead of cut through
+ * its names.
  */
 internal fun halfSheetStops(
     headsPx: Int,
@@ -159,7 +161,7 @@ internal fun halfSheetStops(
 ): List<Int> {
     val firstRowTop = headsPx + gaps.section
     val rowEnds = rowHeights.runningFold(firstRowTop - gaps.row) { end, row -> end + gaps.row + row }.drop(1)
-    return (rowEnds + halfPx).distinct().sorted()
+    return (listOf(firstRowTop) + rowEnds + halfPx).distinct().sorted()
 }
 
 private const val SECTION_GAP_DP = 6

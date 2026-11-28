@@ -98,8 +98,17 @@ class WidgetsSavedSheetContentTest {
     fun theHalfViewEndsAfterAWholeTileRow() {
         val gaps = HalfSheetGaps(section = 10, row = 5)
 
-        assertEquals(listOf(150, 255), halfSheetStops(headsPx = 40, rowHeights = listOf(100, 100), halfPx = 255, gaps = gaps))
-        assertEquals("without tiles the half view is the stop", listOf(80), halfSheetStops(40, emptyList(), 80, gaps))
+        assertEquals(listOf(50, 150, 255), halfSheetStops(headsPx = 40, rowHeights = listOf(100, 100), halfPx = 255, gaps = gaps))
+        assertEquals("without tiles the heading and the half view are the stops", listOf(50, 80), halfSheetStops(40, emptyList(), 80, gaps))
+    }
+
+    @Test
+    fun aFirstRowThatDoesNotFitStaysOutOfViewInsteadOfCut() {
+        // Round 10 P2: at font scale 2.0 the first row ended past the bound and was cut through its names.
+        val gaps = HalfSheetGaps(section = 10, row = 5)
+        val stops = halfSheetStops(headsPx = 40, rowHeights = listOf(200), halfPx = 250, gaps = gaps).map { it.dp }
+
+        assertEquals("the sheet ends after the Saved heading", 50.dp, sheetScrollLimit(stops, max = 120.dp))
     }
 
     @Test

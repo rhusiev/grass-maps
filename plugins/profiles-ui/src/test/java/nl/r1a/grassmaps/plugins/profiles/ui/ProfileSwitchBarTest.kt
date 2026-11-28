@@ -80,6 +80,16 @@ class ProfileSwitchBarTest {
     }
 
     @Test
+    fun theSwitchTakesItsHostBarFillSoItDrawsNoSecondPill() {
+        // Round 10 P2: the chevron sheet's soft bar showed the switch as a glass pill inside it.
+        listOf(LightShellColors, DarkShellColors).forEach { colors ->
+            assertEquals(colors.soft, profileSwitchPalette(colors, bar = colors.soft).bar)
+        }
+        val bar = File("src/main/java/nl/r1a/grassmaps/plugins/profiles/ui/ProfileSwitchBar.kt").readText()
+        assertTrue("the bar ignores its host's fill", bar.contains("profileSwitchPalette(colors, barColor)"))
+    }
+
+    @Test
     fun theActiveControlUsesTheProfileColorInBothThemes() {
         listOf(LightShellColors, DarkShellColors).forEach { colors ->
             val palette = profileSwitchPalette(colors)

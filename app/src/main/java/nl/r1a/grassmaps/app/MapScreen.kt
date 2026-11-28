@@ -3128,17 +3128,14 @@ private fun MapBottomBar(
 ) {
     val colors = LocalShellColors.current
     val shape = RoundedCornerShape((MAP_BOTTOM_BAR_HEIGHT_DP / 2).dp)
+    val fill = if (inSheet) colors.soft else colors.glass
     Row(
         modifier =
             modifier
                 .height(MAP_BOTTOM_BAR_HEIGHT_DP.dp)
-                .then(
-                    if (inSheet) {
-                        Modifier.background(colors.soft, shape)
-                    } else {
-                        Modifier.floatingSurface(colors, shape).background(colors.glass, shape)
-                    },
-                ).padding(horizontal = BAR_INSET_DP.dp)
+                .then(if (inSheet) Modifier else Modifier.floatingSurface(colors, shape))
+                .background(fill, shape)
+                .padding(horizontal = BAR_INSET_DP.dp)
                 .reportsBottomChrome(key = chromeKey),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -3178,6 +3175,7 @@ private fun MapBottomBar(
             onSelect = onSelectProfile,
             onOpenAll = onOpenAllProfiles,
             modifier = Modifier.weight(1f, fill = false),
+            barColor = fill,
         )
         Spacer(Modifier.width(BAR_SLOT_GAP_DP.dp))
         BottomBarChevron(

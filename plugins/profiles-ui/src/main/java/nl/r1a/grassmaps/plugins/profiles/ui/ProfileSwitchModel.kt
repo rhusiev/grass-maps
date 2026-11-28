@@ -66,9 +66,16 @@ fun nextProfile(
     return order[(index + 1) % order.size]
 }
 
-internal fun profileSwitchPalette(colors: ShellColors): ProfileSwitchPalette =
+/**
+ * The bar's tokens. [bar] is the switch's own fill: glass on the map, or the
+ * host bar's fill when the switch sits inside a bar, so it draws no second pill.
+ */
+internal fun profileSwitchPalette(
+    colors: ShellColors,
+    bar: Color = colors.glass,
+): ProfileSwitchPalette =
     ProfileSwitchPalette(
-        bar = colors.glass,
+        bar = bar,
         divider = colors.line,
         ink = colors.ink,
         muted = colors.muted,

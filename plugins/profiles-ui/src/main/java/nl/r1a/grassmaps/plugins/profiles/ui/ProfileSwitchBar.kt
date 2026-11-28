@@ -38,7 +38,9 @@ import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
  * opens the full profiles screen, as the fourth button does. The active dot is
  * filled with its profile colour, so the map shows the active profile without
  * opening a screen. The bar only reports labels and calls back; the host owns
- * the controller that publishes the five stored categories.
+ * the controller that publishes the five stored categories. A host that draws
+ * the switch inside its own bar passes that bar's fill as [barColor], so the
+ * switch shows no pill of its own.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -47,9 +49,10 @@ fun ProfileSwitchBar(
     onSelect: (ProfileId) -> Unit,
     onOpenAll: () -> Unit,
     modifier: Modifier = Modifier,
+    barColor: Color = LocalShellColors.current.glass,
 ) {
     val colors = LocalShellColors.current
-    val palette = profileSwitchPalette(colors)
+    val palette = profileSwitchPalette(colors, barColor)
     val labels =
         ProfileSwitchLabels(
             walk = stringResource(R.string.profiles_walk),

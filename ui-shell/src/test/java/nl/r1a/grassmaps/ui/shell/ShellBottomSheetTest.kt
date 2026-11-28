@@ -20,6 +20,14 @@ class ShellBottomSheetTest {
         assertTrue("the shadow must come before the fill", fill > shadow)
     }
 
+    @Test
+    fun theDismissHandleOverlapsTheFirstRowInsteadOfStackingItsTarget() {
+        // Round 10 P2: a 48 dp handle box stacked above a 48 dp heading row left a 57 dp band.
+        assertTrue("the handle lays out at its full target", "layout(placeable.width, layoutHeight)" in sheet)
+        assertTrue("the handle's target is under 48 dp", "minHeight = MapControlMetrics.TAP_TARGET_DP.dp)" in sheet)
+        assertTrue("the rows would take the overlapping taps", ".zIndex(1f)" in sheet)
+    }
+
     private companion object {
         const val SHEET_FILE = "src/main/java/nl/r1a/grassmaps/ui/shell/ShellBottomSheet.kt"
     }

@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
@@ -60,6 +62,11 @@ private const val HANDLE_BOTTOM_DP = 10
 private const val HANDLE_WIDTH_DP = 36
 private const val HANDLE_HEIGHT_DP = 4
 private const val HANDLE_RADIUS_DP = 2
+
+// The dismiss handle's layout height: the bar and the space above it. The
+// sheet's section gap stands in for the space below, and the rest of its 48 dp
+// target overlaps the padding of the first row instead of stacking above it.
+private const val DISMISS_HANDLE_LAYOUT_DP = HANDLE_TOP_DP + HANDLE_HEIGHT_DP
 private const val CLOSE_SIZE_DP = 48
 private const val CLOSE_FONT_SP = 20
 private const val CLOSE_GLYPH = "×"
@@ -88,10 +95,10 @@ fun sheetChromeHeight(
 
 /**
  * The fixed height around the scrolling rows of a sheet whose handle is its
- * dismiss control and which has no header: the 48 dp handle, [footer], the two
- * gaps between them and the foot padding.
+ * dismiss control and which has no header: the handle's layout height,
+ * [footer], the two gaps between them and the foot padding.
  */
-fun dismissHandleChromeHeight(footer: Dp): Dp = (MapControlMetrics.TAP_TARGET_DP + SHEET_SECTION_GAP_DP * 2 + SHEET_PADDING_DP).dp + footer
+fun dismissHandleChromeHeight(footer: Dp): Dp = (DISMISS_HANDLE_LAYOUT_DP + SHEET_SECTION_GAP_DP * 2 + SHEET_PADDING_DP).dp + footer
 
 /** The tallest of [stops] that fits in [max], or [max] when none fits. */
 internal fun sheetScrollLimit(
@@ -151,7 +158,10 @@ internal fun dragDismissesSheet(
 /**
  * The drag handle as the sheet's dismiss control, for a sheet without a close
  * button. It is a 48 dp target named [label]: a tap or a drag down by
- * [DISMISS_DRAG_DP] closes the sheet.
+ * [DISMISS_DRAG_DP] closes the sheet. It lays out only [DISMISS_HANDLE_LAYOUT_DP]
+ * tall, and its target reaches down over the first row's top padding. The
+ * caller lifts it above that row with `zIndex`, so the overlap answers the
+ * handle and not the rows.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -165,7 +175,11 @@ private fun SheetDismissHandle(
     Box(
         modifier =
             modifier
-                .sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp, minHeight = MapControlMetrics.TAP_TARGET_DP.dp)
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    val layoutHeight = minOf(DISMISS_HANDLE_LAYOUT_DP.dp.roundToPx(), placeable.height)
+                    layout(placeable.width, layoutHeight) { placeable.place(0, 0) }
+                }.sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp, minHeight = MapControlMetrics.TAP_TARGET_DP.dp)
                 .pointerInput(onDismiss) {
                     var dragged = 0f
                     detectVerticalDragGestures(
@@ -177,10 +191,11 @@ private fun SheetDismissHandle(
                     }
                 }.clickable(role = Role.Button, onClick = onDismiss)
                 .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopCenter,
     ) {
         Box(
             Modifier
+                .padding(top = HANDLE_TOP_DP.dp)
                 .width(HANDLE_WIDTH_DP.dp)
                 .height(HANDLE_HEIGHT_DP.dp)
                 .background(colors.handle, RoundedCornerShape(HANDLE_RADIUS_DP.dp)),
@@ -317,7 +332,7 @@ fun ShellBottomSheet(
                     SheetDismissHandle(
                         label = handleLabel,
                         onDismiss = onDismiss,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        modifier = Modifier.align(Alignment.CenterHorizontally).zIndex(1f),
                     )
                 } else if (showHandle) {
                     Box(

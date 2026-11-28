@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
+import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
 
 private const val SHEET_MAX_WIDTH_DP = 560
 private const val SHEET_CORNER_DP = 22
@@ -256,6 +257,7 @@ fun ShellBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalShellColors.current
+    val sheetShape = RoundedCornerShape(topStart = SHEET_CORNER_DP.dp, topEnd = SHEET_CORNER_DP.dp)
     Box(
         modifier =
             modifier
@@ -288,10 +290,8 @@ fun ShellBottomSheet(
                     Modifier
                         .heightIn(max = contentMaxHeight + chromeHeight)
                         .reportsBottomChrome(key = BOTTOM_SHEET_KEY)
-                        .background(
-                            colors.surface,
-                            RoundedCornerShape(topStart = SHEET_CORNER_DP.dp, topEnd = SHEET_CORNER_DP.dp),
-                        )
+                        .sheetSurface(sheetShape)
+                        .background(colors.surface, sheetShape)
                         // A tap inside the sheet must not reach the scrim.
                         .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                         .navigationBarsPadding()

@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,7 +86,9 @@ internal fun collapsedLabel(credits: List<String>): String =
  * how far the app's bottom bars and sheets reach up from the window edge: the
  * line rises above them, so a trip bar or a route sheet never hides it. The
  * top row is not free: the search field, the selected-point label and the
- * navigation turn card all use it.
+ * navigation turn card all use it. [topLimit] is the highest the line may
+ * rise, from the top: a tall sheet at a large font scale never pushes it into
+ * the widgets above.
  *
  * This is ordinary Compose content drawn over the map, never a node inside it.
  * The map's content lambda accepts map nodes only, so a layout emitted there
@@ -98,6 +101,7 @@ internal fun MapAttributionOverlay(
     sourceCredits: List<String>,
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
+    topLimit: Dp = 0.dp,
 ) {
     val credits = mergeCredits(sourceCredits, style.attributions())
     if (credits.isEmpty()) return
@@ -108,6 +112,7 @@ internal fun MapAttributionOverlay(
             modifier =
                 Modifier
                     .align(Alignment.BottomStart)
+                    .notAbove(topLimit)
                     .padding(
                         start = ATTRIBUTION_MARGIN_DP.dp,
                         end = ATTRIBUTION_END_CLEARANCE_DP.dp,
@@ -133,6 +138,33 @@ internal fun MapAttributionOverlay(
         }
     }
 }
+
+/**
+ * How far a bottom-aligned mark [heightPx] tall moves down in a parent
+ * [parentHeightPx] tall, so its top stays at or below [topLimitPx].
+ */
+internal fun markShiftPx(
+    parentHeightPx: Int,
+    heightPx: Int,
+    topLimitPx: Int,
+): Int = (topLimitPx - (parentHeightPx - heightPx)).coerceAtLeast(0)
+
+/**
+ * Keeps this bottom-aligned mark's top at or below [topLimit] from its
+ * parent's top. Where the bottom chrome lifts it higher, the mark moves down
+ * and lies under that chrome instead of over the widgets.
+ */
+internal fun Modifier.notAbove(topLimit: Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val shift =
+            if (constraints.hasBoundedHeight) {
+                markShiftPx(constraints.maxHeight, placeable.height, topLimit.roundToPx())
+            } else {
+                0
+            }
+        layout(placeable.width, placeable.height) { placeable.place(0, shift) }
+    }
 
 private fun creditTextStyle(colors: ShellColors) = TextStyle(color = colors.ink, fontSize = ATTRIBUTION_FONT_SP.sp)
 

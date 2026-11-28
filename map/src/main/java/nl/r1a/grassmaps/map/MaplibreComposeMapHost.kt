@@ -335,7 +335,11 @@ class MapSurface internal constructor(
     internal val state: MapState,
 )
 
-/** Draws [surface]. The engine type never leaves this module. */
+/**
+ * Draws [surface]. The engine type never leaves this module. The credit and
+ * the logo rise by their bottom insets, but never above [marksTopLimit] from
+ * the top.
+ */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 fun MapSurfaceView(
@@ -348,6 +352,7 @@ fun MapSurfaceView(
     onTap: (GeoPoint) -> Unit = {},
     creditBottomInset: Dp = 0.dp,
     logoBottomInset: Dp = 0.dp,
+    marksTopLimit: Dp = 0.dp,
 ) {
     val interactions = remember { MapGestures.interactions() }
     val uiOptions = remember { MapGestures.uiOptions() }
@@ -417,6 +422,7 @@ fun MapSurfaceView(
                 MaplibreLogo(
                     Modifier
                         .align(Alignment.BottomStart)
+                        .notAbove(marksTopLimit)
                         .padding(MapOverlay.Spacing)
                         .padding(bottom = logoBottomInset),
                 )
@@ -426,6 +432,7 @@ fun MapSurfaceView(
             style = surface.state.style,
             sourceCredits = surface.host.sourceCredits,
             bottomInset = creditBottomInset,
+            topLimit = marksTopLimit,
         )
     }
 }

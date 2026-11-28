@@ -104,4 +104,12 @@ class MapAttributionOverlayTest {
             collapsedLabel(credits),
         )
     }
+
+    @Test
+    fun aMarkLiftedIntoTheWidgetsMovesDownToTheLimit() {
+        // Round 10 P2: at font 2.0 a tall sheet lifted the credit into the widget pills.
+        assertEquals("room to spare: no shift", 0, markShiftPx(parentHeightPx = 1000, heightPx = 300, topLimitPx = 200))
+        assertEquals("the top sits exactly at the limit", 100, markShiftPx(parentHeightPx = 1000, heightPx = 900, topLimitPx = 200))
+        assertEquals("no limit: no shift", 0, markShiftPx(parentHeightPx = 1000, heightPx = 1000, topLimitPx = 0))
+    }
 }

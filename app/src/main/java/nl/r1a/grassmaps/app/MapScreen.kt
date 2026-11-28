@@ -59,6 +59,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -1049,6 +1051,7 @@ private fun MapContent(
     var routeSheetView by remember { mutableStateOf(RoutePlanSheetView.Summary) }
     var plannerWarningsVisible by remember { mutableStateOf(false) }
     var routeCardHeightPx by remember { mutableStateOf<Int?>(null) }
+    var widgetsBottomPx by remember { mutableIntStateOf(0) }
     // A reroute keeps the Stops sheet open: adding a via or undoing an edit
     // passes through Planning, and closing the editor there would break the
     // edit. A cleared plan closes it (T-0612).
@@ -1452,6 +1455,8 @@ private fun MapContent(
         }
     }
     val bottomMarks = bottomMarkInsets(layout.arc, navigationActive, bottomSheetShown)
+    // The credit and the logo never rise into the widget grid (round 10 P2, font 2.0).
+    val marksTopLimit = if (navigationActive) 0.dp else with(density) { widgetsBottomPx.toDp() + WIDGET_GRID_GAP_DP.dp }
     Box(Modifier.fillMaxSize().onSizeChanged { viewport = it }) {
         MapSurfaceView(
             surface = surface,
@@ -1464,6 +1469,7 @@ private fun MapContent(
                 with(density) {
                     (LocalBottomChrome.current?.insetPx ?: 0).toDp() + LOGO_CLEARANCE_DP.dp + bottomMarks.logo
                 },
+            marksTopLimit = marksTopLimit,
             distanceByTap = container.distanceByTap,
             onDistanceMeasured = { meters -> distance = MapDistance.readout(meters) },
             onPointSelected = { point ->
@@ -1551,7 +1557,7 @@ private fun MapContent(
                             start = BAR_PADDING_DP.dp,
                             top = widgetGridTopInset(routeCardHeightPx.takeIf { routeCardShown }?.let { with(density) { it.toDp() } }),
                             end = topControlBarEndInset(with(density) { controlBarWidthPx.toDp() }),
-                        ),
+                        ).onGloballyPositioned { grid -> widgetsBottomPx = grid.boundsInRoot().bottom.roundToInt() },
             )
         }
         // T-0612: the read-only card over the map holds the route's ends only.

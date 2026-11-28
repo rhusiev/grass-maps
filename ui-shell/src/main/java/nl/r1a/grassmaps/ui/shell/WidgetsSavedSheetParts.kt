@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -25,18 +26,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.dashedOutline
+import kotlin.math.roundToInt
 
 /** The glyph a widget card draws beside its title. */
 internal fun widgetIcon(widget: GridWidget): ImageVector =
@@ -210,6 +215,51 @@ internal fun SavedTileGrid(
     }
 }
 
+/** The longest run of a label with no break opportunity, for a word-fit check. */
+internal fun longestWord(text: String): String = text.split(Regex("""\s+""")).maxByOrNull(String::length).orEmpty()
+
+/**
+ * The font size that keeps [measuredWidthPx] inside [availablePx]. The measured
+ * width already carries the active font scale, so a word that fits keeps the
+ * base size at every scale, and a word that would overrun its tile shrinks to
+ * fit instead of breaking mid-word. No fixed height is set on the text.
+ */
+internal fun fittedFontSp(
+    availablePx: Int,
+    measuredWidthPx: Int,
+    baseSp: Float,
+): Float =
+    if (availablePx <= 0 || measuredWidthPx <= availablePx) {
+        baseSp
+    } else {
+        (baseSp * availablePx / measuredWidthPx).coerceAtLeast(1f)
+    }
+
+/** Tile text that grows with the font scale but never breaks inside a word. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun FittedTileText(
+    text: String,
+    color: Color,
+    fontSizeSp: Float,
+    fontWeight: FontWeight? = null,
+) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val style =
+            TextStyle(
+                color = color,
+                fontSize = fontSizeSp.sp,
+                fontWeight = fontWeight,
+                lineBreak = LineBreak.Paragraph,
+            )
+        val wordWidthPx = measurer.measure(longestWord(text), style).size.width
+        val availablePx = with(density) { maxWidth.toPx() }.roundToInt()
+        BasicText(text = text, style = style.copy(fontSize = fittedFontSp(availablePx, wordWidthPx, fontSizeSp).sp))
+    }
+}
+
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun SavedTileView(
@@ -235,10 +285,8 @@ private fun SavedTileView(
             ShellIcon(savedTileIcon(tile.glyph), tint, Modifier.size(BADGE_ICON_DP.dp))
         }
         Column {
-            BasicText(text = tile.name, style = TextStyle(color = colors.ink, fontSize = TILE_NAME_SP.sp, fontWeight = FontWeight.SemiBold))
-            tile.detail?.let { detail ->
-                BasicText(text = detail, style = TextStyle(color = colors.muted, fontSize = TILE_DETAIL_SP.sp))
-            }
+            FittedTileText(tile.name, colors.ink, TILE_NAME_SP, FontWeight.SemiBold)
+            tile.detail?.let { detail -> FittedTileText(detail, colors.muted, TILE_DETAIL_SP) }
         }
     }
 }

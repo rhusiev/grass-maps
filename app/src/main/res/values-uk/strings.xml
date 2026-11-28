@@ -199,21 +199,21 @@
     <string name="route_preview_minutes">%1$s хв</string>
     <string name="route_preview_hours">%1$s год</string>
     <string name="route_preview_hours_minutes">%1$s год %2$s хв</string>
-    <string name="unit_distance_metres">%1$s м</string>
-    <string name="unit_distance_kilometres">%1$s км</string>
+    <string name="unit_distance_metres">%1$s&#160;м</string>
+    <string name="unit_distance_kilometres">%1$s&#160;км</string>
     <plurals name="unit_distance_feet">
-        <item quantity="one">%1$s фут</item>
-        <item quantity="few">%1$s фути</item>
-        <item quantity="many">%1$s футів</item>
-        <item quantity="other">%1$s фута</item>
+        <item quantity="one">%1$s&#160;фут</item>
+        <item quantity="few">%1$s&#160;фути</item>
+        <item quantity="many">%1$s&#160;футів</item>
+        <item quantity="other">%1$s&#160;фута</item>
     </plurals>
-    <string name="unit_distance_miles">%1$s милі</string>
-    <string name="unit_elevation_metres">%1$s м</string>
+    <string name="unit_distance_miles">%1$s&#160;милі</string>
+    <string name="unit_elevation_metres">%1$s&#160;м</string>
     <plurals name="unit_elevation_feet">
-        <item quantity="one">%1$s фут</item>
-        <item quantity="few">%1$s фути</item>
-        <item quantity="many">%1$s футів</item>
-        <item quantity="other">%1$s фута</item>
+        <item quantity="one">%1$s&#160;фут</item>
+        <item quantity="few">%1$s&#160;фути</item>
+        <item quantity="many">%1$s&#160;футів</item>
+        <item quantity="other">%1$s&#160;фута</item>
     </plurals>
     <string name="unit_speed_kilometres_per_hour">км/год</string>
     <string name="unit_speed_miles_per_hour">миль/год</string>

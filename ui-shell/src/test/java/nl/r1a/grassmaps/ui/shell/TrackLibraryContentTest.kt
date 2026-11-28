@@ -33,7 +33,7 @@ class TrackLibraryContentTest {
         assertEquals("Tracks", content.title)
         assertEquals("Saved · 2 tracks in 2 folders", content.subtitle)
         assertEquals(listOf("All tracks", "Hikes", "Imported"), content.folders.map { folder -> folder.name })
-        assertEquals("2 tracks · 21.3 km", content.folders.first().summary)
+        assertEquals("2 tracks · 21.3\u00A0km", content.folders.first().summary)
         assertTrue(content.folders.first().selected)
     }
 
@@ -42,7 +42,7 @@ class TrackLibraryContentTest {
         val row = content().rows.first()
 
         assertEquals("Znesinnia ridges", row.name)
-        assertEquals("7.5 km · ↑219 m · 2 h 41 min · 12 Oct", row.meta)
+        assertEquals("7.5\u00A0km · ↑219\u00A0m · 2 h 41 min · 12 Oct", row.meta)
         assertEquals("Hikes", row.listName)
         assertEquals("Steep steps", row.description?.text)
     }
@@ -273,8 +273,8 @@ class TrackLibraryContentTest {
 
         val rows = trackLibraryContent(state, strings(ENGLISH, APP_ENGLISH), Locale.ENGLISH).rows
 
-        assertEquals("a travelled track needs no label", "7.5 km · ↑219 m · 2 h 41 min · 12 Oct", rows.first().meta)
-        assertEquals("a saved route says which it is", "Route · 7.5 km · 12 Oct", rows.last().meta)
+        assertEquals("a travelled track needs no label", "7.5\u00A0km · ↑219\u00A0m · 2 h 41 min · 12 Oct", rows.first().meta)
+        assertEquals("a saved route says which it is", "Route · 7.5\u00A0km · 12 Oct", rows.last().meta)
     }
 
     @Test

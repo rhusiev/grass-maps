@@ -154,10 +154,10 @@ class RouteModeChipsTest {
         val ukrainianCards = routeAlternativeCards(state, ukrainian, ascentMeters = ascent)
 
         assertEquals("14 m less climb", englishCards[1].label)
-        assertEquals("↑48 м", ukrainianCards[1].ascent)
+        assertEquals("↑48\u00A0м", ukrainianCards[1].ascent)
         assertEquals("14 м менше підйому", ukrainianCards[1].label)
-        assertEquals("26 min · ↑48 m", englishCards[1].description)
-        assertEquals("26 хв · ↑48 м", ukrainianCards[1].description)
+        assertEquals("26 min · ↑48\u00A0m", englishCards[1].description)
+        assertEquals("26 хв · ↑48\u00A0м", ukrainianCards[1].description)
     }
 
     private fun strings(): Strings =

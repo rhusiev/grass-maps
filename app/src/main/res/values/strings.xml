@@ -192,17 +192,17 @@
     <string name="route_preview_minutes">%1$s min</string>
     <string name="route_preview_hours">%1$s h</string>
     <string name="route_preview_hours_minutes">%1$s h %2$s min</string>
-    <string name="unit_distance_metres">%1$s m</string>
-    <string name="unit_distance_kilometres">%1$s km</string>
+    <string name="unit_distance_metres">%1$s&#160;m</string>
+    <string name="unit_distance_kilometres">%1$s&#160;km</string>
     <plurals name="unit_distance_feet">
-        <item quantity="one">%1$s ft</item>
-        <item quantity="other">%1$s ft</item>
+        <item quantity="one">%1$s&#160;ft</item>
+        <item quantity="other">%1$s&#160;ft</item>
     </plurals>
-    <string name="unit_distance_miles">%1$s mi</string>
-    <string name="unit_elevation_metres">%1$s m</string>
+    <string name="unit_distance_miles">%1$s&#160;mi</string>
+    <string name="unit_elevation_metres">%1$s&#160;m</string>
     <plurals name="unit_elevation_feet">
-        <item quantity="one">%1$s ft</item>
-        <item quantity="other">%1$s ft</item>
+        <item quantity="one">%1$s&#160;ft</item>
+        <item quantity="other">%1$s&#160;ft</item>
     </plurals>
     <string name="unit_speed_kilometres_per_hour">km/h</string>
     <string name="unit_speed_miles_per_hour">mph</string>

@@ -89,17 +89,17 @@ class TrackLibraryPluralStringsTest {
         val content = trackLibraryContent(state, english, Locale.ENGLISH)
         assertEquals("Saved · 5 tracks in 3 folders", content.subtitle)
         assertEquals("Search 5 tracks", content.searchHint)
-        assertEquals("5 tracks · 0 m · ↑0 m", content.listSummary)
-        assertEquals("5 tracks · 0 m", content.folders.first().summary)
+        assertEquals("5 tracks · 0\u00A0m · ↑0\u00A0m", content.listSummary)
+        assertEquals("5 tracks · 0\u00A0m", content.folders.first().summary)
         assertEquals(
-            listOf("1 track · 0 m", "1 track · 0 m", "1 track · 0 m"),
+            listOf("1 track · 0\u00A0m", "1 track · 0\u00A0m", "1 track · 0\u00A0m"),
             content.folders.drop(1).map { folder -> folder.summary },
         )
 
         val ukrainianContent = trackLibraryContent(state, ukrainian, Locale.forLanguageTag("uk"))
         assertEquals("Збережено · 5 треків у 3 теках", ukrainianContent.subtitle)
         assertEquals("Знайти серед 5 треків", ukrainianContent.searchHint)
-        assertEquals("5 треків · 0 м · ↑0 м", ukrainianContent.listSummary)
+        assertEquals("5 треків · 0\u00A0м · ↑0\u00A0м", ukrainianContent.listSummary)
     }
 
     private fun subtitle(

@@ -16,7 +16,7 @@ class RoutePlanFailureTextTest {
     @Test
     fun aTooFarRouteNamesTheLimitInEnglish() {
         assertEquals(
-            "This route is too far: the limit for this mode is 250.0 km",
+            "This route is too far: the limit for this mode is 250.0\u00A0km",
             text(tooFar(PEDESTRIAN_LIMIT_METERS), english),
         )
     }
@@ -24,7 +24,7 @@ class RoutePlanFailureTextTest {
     @Test
     fun aTooFarRouteNamesTheLimitInUkrainian() {
         assertEquals(
-            "Маршрут надто далекий: ліміт для цього режиму - 500.0 км",
+            "Маршрут надто далекий: ліміт для цього режиму - 500.0\u00A0км",
             text(tooFar(BICYCLE_LIMIT_METERS), ukrainian),
         )
     }

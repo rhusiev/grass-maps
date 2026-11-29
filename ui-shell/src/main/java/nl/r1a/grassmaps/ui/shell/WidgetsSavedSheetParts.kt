@@ -220,10 +220,9 @@ internal fun SavedTileGrid(
 internal fun longestWord(text: String): String = text.split(Regex("""\s+""")).maxByOrNull(String::length).orEmpty()
 
 /**
- * The font size that keeps [measuredWidthPx] inside [availablePx]. The measured
- * width already carries the active font scale, so a word that fits keeps the
- * base size at every scale, and a word that would overrun its tile shrinks to
- * fit instead of breaking mid-word. No fixed height is set on the text.
+ * The next font size for a word [measuredWidthPx] wide that must fit in
+ * [availablePx]. The measured width carries the active font scale. A margin
+ * leaves room for glyph overhang: an exact-width fit still breaks at 2.0.
  */
 internal fun fittedFontSp(
     availablePx: Int,
@@ -233,8 +232,27 @@ internal fun fittedFontSp(
     if (availablePx <= 0 || measuredWidthPx <= availablePx) {
         baseSp
     } else {
-        (baseSp * availablePx / measuredWidthPx).coerceAtLeast(1f)
+        (baseSp * availablePx * FIT_MARGIN / measuredWidthPx).coerceAtLeast(1f)
     }
+
+/**
+ * Remeasures a word as its font shrinks. Android's glyph metrics are not
+ * proportional across sizes, so one ratio still breaks "Virmenka" at 2.0.
+ */
+internal fun fitFontSp(
+    availablePx: Int,
+    baseSp: Float,
+    measuredWidth: (Float) -> Int,
+): Float {
+    if (availablePx <= 0) return baseSp
+    var size = baseSp
+    repeat(FIT_PASSES) {
+        val width = measuredWidth(size)
+        if (width <= availablePx) return size
+        size = fittedFontSp(availablePx, width, size)
+    }
+    return size
+}
 
 /**
  * Tile text that grows with the font scale but never breaks inside a word.
@@ -258,10 +276,12 @@ private fun FittedTileText(
             fontWeight = fontWeight,
             lineBreak = LineBreak.Paragraph,
         )
-    val wordWidthPx = measurer.measure(longestWord(text), style).size.width
+    val word = longestWord(text)
+    val fittedSp =
+        fitFontSp(availablePx, fontSizeSp) { sp -> measurer.measure(word, style.copy(fontSize = sp.sp)).size.width }
     BasicText(
         text = text,
-        style = style.copy(fontSize = fittedFontSp(availablePx, wordWidthPx, fontSizeSp).sp),
+        style = style.copy(fontSize = fittedSp.sp),
         modifier = Modifier.fillMaxWidth().onSizeChanged { availablePx = it.width },
     )
 }
@@ -357,5 +377,7 @@ private const val BADGE_ICON_DP = 19
 private const val BADGE_ALPHA = 0.12f
 private const val TILE_NAME_SP = 14.5f
 private const val TILE_DETAIL_SP = 11.5f
+private const val FIT_MARGIN = 0.94f
+private const val FIT_PASSES = 4
 private const val NOTE_SP = 13
 private const val ROW_SP = 15

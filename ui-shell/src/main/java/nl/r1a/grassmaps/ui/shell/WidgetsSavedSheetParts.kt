@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -20,13 +19,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -41,7 +43,6 @@ import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.dashedOutline
-import kotlin.math.roundToInt
 
 /** The glyph a widget card draws beside its title. */
 internal fun widgetIcon(widget: GridWidget): ImageVector =
@@ -235,7 +236,11 @@ internal fun fittedFontSp(
         (baseSp * availablePx / measuredWidthPx).coerceAtLeast(1f)
     }
 
-/** Tile text that grows with the font scale but never breaks inside a word. */
+/**
+ * Tile text that grows with the font scale but never breaks inside a word.
+ * A plain Box reports its width after layout: a `BoxWithConstraints` here
+ * cannot answer the row's intrinsic-height query and crashes Compose.
+ */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun FittedTileText(
@@ -244,20 +249,21 @@ private fun FittedTileText(
     fontSizeSp: Float,
     fontWeight: FontWeight? = null,
 ) {
-    val density = LocalDensity.current
+    var availablePx by remember { mutableIntStateOf(0) }
     val measurer = rememberTextMeasurer()
-    BoxWithConstraints {
-        val style =
-            TextStyle(
-                color = color,
-                fontSize = fontSizeSp.sp,
-                fontWeight = fontWeight,
-                lineBreak = LineBreak.Paragraph,
-            )
-        val wordWidthPx = measurer.measure(longestWord(text), style).size.width
-        val availablePx = with(density) { maxWidth.toPx() }.roundToInt()
-        BasicText(text = text, style = style.copy(fontSize = fittedFontSp(availablePx, wordWidthPx, fontSizeSp).sp))
-    }
+    val style =
+        TextStyle(
+            color = color,
+            fontSize = fontSizeSp.sp,
+            fontWeight = fontWeight,
+            lineBreak = LineBreak.Paragraph,
+        )
+    val wordWidthPx = measurer.measure(longestWord(text), style).size.width
+    BasicText(
+        text = text,
+        style = style.copy(fontSize = fittedFontSp(availablePx, wordWidthPx, fontSizeSp).sp),
+        modifier = Modifier.fillMaxWidth().onSizeChanged { availablePx = it.width },
+    )
 }
 
 @Suppress("ktlint:standard:function-naming")

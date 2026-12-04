@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.app
 
+import nl.r1a.grassmaps.plugins.layers.panel.LAYERS_BUTTON_DP
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -31,6 +32,22 @@ class MapLoadNoticeTest {
         assertTrue(source.contains("mapLoadNotice(bundle.sources.hasMapData, mapDrawn)"))
         val placeholder = source.substringAfter("if (loaded == null) {").substringBefore("return")
         assertTrue("the style load shows the loading notice too", placeholder.contains("MapLoadNotice.Loading.text"))
+    }
+
+    @Test
+    fun noticesSitAboveACentredLayersButton() {
+        // The first device run drew "Loading the map…" over the centred Layers
+        // button. On a build without a region the no-data notice would cover it
+        // for good.
+        val arc = mapBottomInsets(arc = true)
+        assertTrue(
+            "notices at ${arc.noticesDp} dp overlap Layers at ${arc.layersDp} dp",
+            arc.noticesDp > arc.layersDp + LAYERS_BUTTON_DP,
+        )
+        assertEquals("Layers at the end leaves the centred stack alone", 0, mapBottomInsets(arc = false).noticesDp)
+        val source = File("src/main/java/nl/r1a/grassmaps/app/MapScreen.kt").readText()
+        assertTrue(source.contains("if (!navigationActive && !bottomSheetShown) bottomInsets.noticesDp.dp else 0.dp"))
+        assertTrue(source.contains(".padding(bottom = noticesBottom)"))
     }
 
     @Test

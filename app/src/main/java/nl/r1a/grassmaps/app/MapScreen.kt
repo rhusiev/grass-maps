@@ -441,12 +441,15 @@ internal fun bottomMarkInsets(
 }
 
 /**
- * Bottom insets, in dp, for Layers and the scale bar. Both are measured inside
- * navigationBarsPadding, so they compare directly with the bar's own reach.
+ * Bottom insets, in dp, for Layers, the scale bar and the notice stack. All are
+ * measured inside navigationBarsPadding, so they compare directly with the
+ * bar's own reach. [noticesDp] is 0 when Layers sits at the end, clear of the
+ * centred notices.
  */
 internal data class MapBottomInsets(
     val layersDp: Int,
     val scaleBarDp: Int,
+    val noticesDp: Int,
 )
 
 /**
@@ -467,7 +470,8 @@ internal fun mapBottomInsets(arc: Boolean): MapBottomInsets {
         } else {
             layers + LAYERS_BUTTON_HEIGHT_DP + SCALE_BAR_GAP_DP
         }
-    return MapBottomInsets(layersDp = layers, scaleBarDp = scaleBar)
+    val notices = if (arc) layers + LAYERS_BUTTON_HEIGHT_DP + BANNER_STACK_GAP_DP else 0
+    return MapBottomInsets(layersDp = layers, scaleBarDp = scaleBar, noticesDp = notices)
 }
 
 /** The read-only route card sits just below the status bar, over the map. */
@@ -1769,19 +1773,25 @@ private fun MapContent(
         }
         // The switcher reports its own reach, which includes the navigation bar.
         // Banners keep their navigation padding and add only what the switcher
-        // occupies above it, so a notice never lands on top of the bar.
+        // occupies above it, so a notice never lands on top of the bar. A
+        // centred Layers button lifts them further, so a notice never covers it.
         val switcherLift =
             with(density) {
                 ((bottomChrome?.reachOf(PROFILE_SWITCH_KEY) ?: 0) - WindowInsets.navigationBars.getBottom(density))
                     .toDp()
                     .coerceAtLeast(0.dp)
             }
+        val noticesBottom =
+            maxOf(
+                BAR_PADDING_DP.dp + switcherLift + BANNER_STACK_GAP_DP.dp,
+                if (!navigationActive && !bottomSheetShown) bottomInsets.noticesDp.dp else 0.dp,
+            )
         Column(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = BAR_PADDING_DP.dp + switcherLift + BANNER_STACK_GAP_DP.dp),
+                    .padding(bottom = noticesBottom),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BANNER_STACK_GAP_DP.dp),
         ) {

@@ -162,6 +162,18 @@ class SettingsIndexContentTest {
     }
 
     @Test
+    fun theSearchFieldDrawsAnIconAndAPlaceholderInside() {
+        val host = File("src/main/java/nl/r1a/grassmaps/app/SettingsIndexHost.kt").readText()
+        val field = host.substringAfter("private fun SettingsSearchField(").substringBefore("\n}\n")
+        val decoration = field.substringAfter("decorationBox = { field ->")
+        assertTrue("the field has a search icon", decoration.contains("ShellIcon(ShellIcons.Search"))
+        assertTrue("the placeholder shows only while the query is empty", decoration.contains("if (query.isEmpty())"))
+        assertTrue("the placeholder is the localized search label", decoration.contains("text = content.search"))
+        val screen = host.substringBefore("private fun SettingsSearchField(")
+        assertFalse("the label above the field duplicates the placeholder", screen.contains("text = content.search"))
+    }
+
+    @Test
     fun staleTrayClaimIsRemovedAndMissingScreensAreRecorded() {
         val source = File("src/main/java/nl/r1a/grassmaps/app/SettingsIndexContent.kt").readText()
         assertFalse("the stale tray claim is gone", source.contains("widgets and Saved tray"))

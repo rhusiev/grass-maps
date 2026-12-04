@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.shellColors
 
 private const val TITLE_SP = 21
@@ -55,6 +58,8 @@ private const val SECTION_TOP_DP = 18
 private const val SECTION_BOTTOM_DP = 6
 private const val SUBTITLE_TOP_DP = 4
 private const val BACK_DP = 48
+private const val SEARCH_ICON_DP = 20
+private const val SEARCH_ICON_GAP_DP = 8
 private val BACK_GLYPH = "\u2039"
 private val CHEVRON_GLYPH = "\u203a"
 
@@ -108,11 +113,6 @@ internal fun SettingsIndexHost(
                 style = TextStyle(color = colors.muted, fontSize = SUBTITLE_SP.sp),
                 modifier = Modifier.padding(horizontal = HORIZONTAL_DP.dp).padding(top = SUBTITLE_TOP_DP.dp),
             )
-            BasicText(
-                text = content.search,
-                style = TextStyle(color = colors.muted, fontSize = SECTION_SP.sp),
-                modifier = Modifier.padding(horizontal = HORIZONTAL_DP.dp).padding(top = SECTION_TOP_DP.dp),
-            )
             SettingsSearchField(content, colors, query) { query = it }
             Column(
                 modifier =
@@ -164,14 +164,29 @@ private fun SettingsSearchField(
         onValueChange = onQueryChange,
         singleLine = true,
         textStyle = TextStyle(color = colors.ink, fontSize = ROW_TITLE_SP.sp),
+        cursorBrush = SolidColor(colors.ink),
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = HORIZONTAL_DP.dp)
+                .padding(top = SECTION_TOP_DP.dp)
                 .heightIn(min = ROW_MIN_DP.dp)
                 .background(colors.soft, RoundedCornerShape(ROW_CORNER_DP.dp))
                 .padding(horizontal = ROW_PADDING_DP.dp)
                 .semantics { contentDescription = content.search },
+        // The icon and placeholder sit inside the field, as in the Saved and
+        // Tracks search, so it does not read as one more empty settings row.
+        decorationBox = { field ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SEARCH_ICON_GAP_DP.dp)) {
+                ShellIcon(ShellIcons.Search, colors.muted, Modifier.size(SEARCH_ICON_DP.dp))
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) {
+                        BasicText(text = content.search, style = TextStyle(color = colors.muted, fontSize = ROW_TITLE_SP.sp))
+                    }
+                    field()
+                }
+            }
+        },
     )
 }
 

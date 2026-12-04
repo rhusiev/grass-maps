@@ -27,7 +27,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -35,6 +38,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -44,6 +48,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,6 +93,9 @@ private const val SHEET_PADDING_DP = 16
 private const val SHEET_HANDLE_WIDTH_DP = 36
 private const val SHEET_HANDLE_HEIGHT_DP = 4
 private const val SPEED_TILE_CORNER_DP = 14
+private const val SPEED_VALUE_SP = 21f
+private const val SPEED_UNIT_SP = 12.5f
+private const val SPEED_UNIT_GAP_DP = 2
 private const val SWITCH_WIDTH_DP = 44
 private const val SWITCH_HEIGHT_DP = 26
 private const val SWITCH_KNOB_DP = 20
@@ -808,22 +816,42 @@ private fun SpeedTile(
                 .padding(horizontal = 11.dp, vertical = 8.dp),
     ) {
         BasicText(text = label, style = TextStyle(color = colors.muted, fontSize = 11.5.sp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            BasicText(
-                text = value ?: DASH,
-                style = TextStyle(color = colors.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold),
-            )
-            Spacer(Modifier.width(2.dp))
-            BasicText(
-                text = speedUnit,
-                style =
-                    TextStyle(
-                        color = colors.muted,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-            )
-        }
+        SpeedValue(value ?: DASH, speedUnit, colors)
+    }
+}
+
+/**
+ * A speed and its unit. The unit never breaks inside itself ("km/" over "h"
+ * at font 2.0): it stays on the number's line when it fits, drops below it
+ * whole when it does not, and shrinks only when even a whole line is too narrow.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpeedValue(
+    value: String,
+    unit: String,
+    colors: ShellColors,
+) {
+    var availablePx by remember { mutableIntStateOf(0) }
+    val measurer = rememberTextMeasurer()
+    val unitStyle = TextStyle(color = colors.muted, fontSize = SPEED_UNIT_SP.sp, fontWeight = FontWeight.SemiBold)
+    val unitSp = fitFontSp(availablePx, SPEED_UNIT_SP) { sp -> measurer.measure(unit, unitStyle.copy(fontSize = sp.sp)).size.width }
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().onSizeChanged { availablePx = it.width },
+        horizontalArrangement = Arrangement.spacedBy(SPEED_UNIT_GAP_DP.dp),
+    ) {
+        BasicText(
+            text = value,
+            style = TextStyle(color = colors.ink, fontSize = SPEED_VALUE_SP.sp, fontWeight = FontWeight.Bold),
+            modifier = Modifier.alignByBaseline(),
+        )
+        BasicText(
+            text = unit,
+            style = unitStyle.copy(fontSize = unitSp.sp),
+            softWrap = false,
+            maxLines = 1,
+            modifier = Modifier.alignByBaseline(),
+        )
     }
 }
 

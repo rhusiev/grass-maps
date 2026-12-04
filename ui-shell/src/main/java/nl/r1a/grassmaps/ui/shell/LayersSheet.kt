@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LayerRowSpec
@@ -52,7 +51,6 @@ private const val SECTION_CORNER_DP = 8
 private const val SECTION_PADDING_DP = 12
 private const val ROW_GAP_DP = 6
 private const val LABEL_FONT_SP = 13
-private const val TITLE_FONT_SP = 18
 private const val CONTROL_STROKE_DP = 2
 private const val SWITCH_WIDTH_DP = 38
 private const val SWITCH_HEIGHT_DP = 22
@@ -96,10 +94,19 @@ const val LAYERS_SHEET_HAS_HANDLE = true
 const val LAYERS_MORE_ENTRY_POINT = "all_profiles"
 
 /**
+ * What lies behind the Layers sheet. Round 9 `k-layers`, like the chevron
+ * sheet's `k-half`, leaves the map undimmed: the sheet changes the map, so
+ * the map stays visible while it does.
+ */
+val LAYERS_SHEET_BACKDROP: SheetBackdrop = SheetBackdrop.Clear
+
+/**
  * The Layers card as a bottom sheet.
  *
  * The host supplies the plugin rows; this composable supplies only the sheet
- * chrome. The rows keep their own state and persistence.
+ * chrome. The rows keep their own state and persistence. `k-layers` has no
+ * title row and no top close control: the drag handle is the dismiss control,
+ * as in the chevron sheet, and [paneTitle] names the pane for a screen reader.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -113,17 +120,10 @@ fun LayersSheet(
         sheetTitle = paneTitle,
         onDismiss = onDismiss,
         anchor = LAYERS_SHEET_ANCHOR,
+        backdrop = LAYERS_SHEET_BACKDROP,
         showHandle = LAYERS_SHEET_HAS_HANDLE,
-        header = {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(
-                    text = paneTitle,
-                    style = TextStyle(color = LocalShellColors.current.ink, fontSize = TITLE_FONT_SP.sp, fontWeight = FontWeight.Bold),
-                    modifier = Modifier.weight(1f),
-                )
-                SheetCloseButton(label = closeLabel, onClick = onDismiss)
-            }
-        },
+        handleLabel = closeLabel,
+        chromeHeight = dismissHandleChromeHeight(footer = 0.dp),
         content = content,
     )
 }

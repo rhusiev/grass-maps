@@ -59,6 +59,15 @@ class LayersSheetCompositionTest {
     }
 
     @Test
+    fun theLayersSheetLeavesTheMapUndimmedAndHasNoTopTitleRow() {
+        assertEquals(SheetBackdrop.Clear, LAYERS_SHEET_BACKDROP)
+        val sheet = sheetSource().substringAfter("fun LayersSheet(").substringBefore("\n}\n")
+        assertTrue("the handle is the dismiss control", sheet.contains("handleLabel = closeLabel"))
+        assertFalse("k-layers has no title row", sheet.contains("header ="))
+        assertFalse("k-layers has no top close control", sheet.contains("SheetCloseButton("))
+    }
+
+    @Test
     fun eachRoundElevenStyleCarriesItsOwnTokenSwatch() {
         val rows =
             layerStyleRows(

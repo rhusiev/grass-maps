@@ -128,15 +128,12 @@ private fun ReadOnlySummary(
             style = TextStyle(color = colors.muted, fontSize = SECTION_SP.sp, fontWeight = FontWeight.Bold),
             modifier = Modifier.padding(top = SECTION_TOP_DP.dp),
         )
+        // Read-only text stays flat: a filled rounded block is the control style
+        // under the outline rule, so the summary would read as a button.
         BasicText(
             text = content.summary,
             style = TextStyle(color = colors.ink, fontSize = ROW_TITLE_SP.sp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(CHIP_CORNER_DP.dp))
-                    .background(colors.soft)
-                    .padding(horizontal = HORIZONTAL_DP.dp, vertical = ROW_VERTICAL_DP.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = ROW_VERTICAL_DP.dp),
         )
     }
 }

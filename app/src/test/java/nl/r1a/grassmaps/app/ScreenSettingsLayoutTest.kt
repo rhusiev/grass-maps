@@ -40,6 +40,14 @@ class ScreenSettingsLayoutTest {
     }
 
     @Test
+    fun theReadOnlySummaryIsFlatText() {
+        val summary = source.substringAfter("private fun ReadOnlySummary(").substringBefore("\n}\n")
+        assertFalse("a filled block is the control style", summary.contains(".background("))
+        assertFalse("a rounded clip draws a control shape", summary.contains(".clip("))
+        assertFalse("read-only text takes no press", summary.contains(".clickable("))
+    }
+
+    @Test
     fun theBackTargetIs48Dp() {
         assertTrue(source.contains("private const val BACK_DP = 48"))
     }

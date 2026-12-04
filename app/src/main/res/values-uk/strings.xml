@@ -45,6 +45,8 @@
     <string name="control_edit_description">Змінити кнопки та віджети карти</string>
     <string name="control_edit_done_description">Завершити редагування кнопок і віджетів карти</string>
     <string name="map_region_needs_redownload">Дані мапи потребують повторного завантаження</string>
+    <string name="map_loading">Завантаження мапи…</string>
+    <string name="map_no_data">Мапу ще не завантажено. Завантажте її в Налаштування › Завантаження карт</string>
     <string name="dev_tools_title">Інструменти розробника</string>
     <string name="dev_tools_replay_active">Відтворення: увімкнено</string>
     <string name="dev_tools_replay_inactive">Відтворення: вимкнено</string>

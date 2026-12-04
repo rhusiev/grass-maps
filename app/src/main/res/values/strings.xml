@@ -46,6 +46,8 @@
     <string name="control_edit_description">Edit map buttons and widgets</string>
     <string name="control_edit_done_description">Finish editing map buttons and widgets</string>
     <string name="map_region_needs_redownload">Map data needs re-download</string>
+    <string name="map_loading">Loading the map…</string>
+    <string name="map_no_data">No map downloaded yet. Get one in Settings › Map downloads</string>
     <string name="dev_tools_title">Development tools</string>
     <string name="dev_tools_replay_active">Replay: on</string>
     <string name="dev_tools_replay_inactive">Replay: off</string>

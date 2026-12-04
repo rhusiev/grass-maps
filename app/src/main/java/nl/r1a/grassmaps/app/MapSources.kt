@@ -59,6 +59,13 @@ internal class MapSources private constructor(
 ) {
     fun uri(id: SourceId): String? = uris[id]
 
+    /**
+     * Whether any source can draw the map: an installed pack, the pushed
+     * oblast archive or the debug fixture. False means the map stays blank
+     * everywhere, so the screen says so instead of showing nothing.
+     */
+    val hasMapData: Boolean get() = tileSources.containsKey(MapSourceIds.REGION) || uris.containsKey(MapSourceIds.REGION)
+
     companion object {
         const val LVIV_ARCHIVE = "lviv-protomaps.pmtiles"
         const val CONTOURS_ARCHIVE = "lviv-contours-10m.pmtiles"

@@ -565,6 +565,9 @@ private const val BANNER_FONT_SP = 14
 private const val DISTANCE_BADGE_MILLIS = 4_000L
 private const val TRACK_IMPORT_NOTICE_MILLIS = 8_000L
 private const val BANNER_STACK_GAP_DP = 8
+
+/** Before the bar exists, the loading notice sits where the banner stack will, above the bar. */
+private const val LOAD_NOTICE_BOTTOM_DP = BAR_PADDING_DP + MAP_BOTTOM_BAR_HEIGHT_DP + BANNER_STACK_GAP_DP
 private const val BANNER_TICK_MILLIS = 1_000L
 
 private const val METRE_DECIMALS = 1
@@ -726,7 +729,12 @@ private fun MapScreenContent(
     }
     val loaded = bundle
     if (loaded == null) {
-        Box(Modifier.fillMaxSize().background(LocalShellColors.current.map))
+        Box(Modifier.fillMaxSize().background(LocalShellColors.current.map)) {
+            GlassNotice(
+                text = stringResource(MapLoadNotice.Loading.text),
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = LOAD_NOTICE_BOTTOM_DP.dp),
+            )
+        }
         return
     }
     // A region installed or removed while this screen is open must draw
@@ -889,6 +897,14 @@ private fun MapContent(
                 Toast.makeText(context, R.string.link_not_opened, Toast.LENGTH_LONG).show()
             }
         }
+    }
+    // Both events repeat, so a collector that starts after the first frame
+    // still sees the next one. A full frame or an idle engine means every
+    // tile the style asked for is ready.
+    var mapDrawn by remember(surface.host) { mutableStateOf(false) }
+    LaunchedEffect(surface.host) {
+        surface.host.events.first { event -> (event is MapEvent.FrameRendered && event.full) || event is MapEvent.Idle }
+        mapDrawn = true
     }
     LaunchedEffect(surface.host, devToolsVisible) {
         if (!devToolsVisible) {
@@ -1770,11 +1786,16 @@ private fun MapContent(
         ) {
             if (!navigationActive) {
                 distance?.let { shown ->
-                    DistanceBadge(text = formatDistance(context, shown), modifier = Modifier)
+                    GlassNotice(text = formatDistance(context, shown), modifier = Modifier)
                     LaunchedEffect(shown) {
                         delay(DISTANCE_BADGE_MILLIS)
                         distance = null
                     }
+                }
+            }
+            if (!navigationActive) {
+                mapLoadNotice(bundle.sources.hasMapData, mapDrawn)?.let { notice ->
+                    GlassNotice(text = stringResource(notice.text), modifier = Modifier)
                 }
             }
             bundle.sources.regionProblem?.let { problem ->
@@ -3728,7 +3749,7 @@ private fun followButton(
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun DistanceBadge(
+private fun GlassNotice(
     text: String,
     modifier: Modifier,
 ) {
@@ -3740,8 +3761,8 @@ private fun DistanceBadge(
                 .clip(RoundedCornerShape(BANNER_CORNER_DP.dp))
                 .background(colors.glass)
                 .padding(horizontal = BANNER_HORIZONTAL_DP.dp, vertical = BANNER_VERTICAL_DP.dp)
-                // The badge appears once per two-finger tap, so a polite
-                // announcement cannot repeat with a camera frame.
+                // A notice appears on a state change (a two-finger tap, the
+                // map's load), so a polite announcement never repeats per frame.
                 .clearAndSetSemantics {
                     contentDescription = text
                     liveRegion = LiveRegionMode.Polite

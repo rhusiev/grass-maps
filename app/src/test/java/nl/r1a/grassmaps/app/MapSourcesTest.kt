@@ -15,6 +15,7 @@ import nl.r1a.grassmaps.regions.RegionMountProblem
 import nl.r1a.grassmaps.regions.RegionMountResolver
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -52,6 +53,7 @@ class MapSourcesTest {
         assertNull(sources.regionProblem)
         assertEquals("region:ua-46/${TestRegions.DEFAULT_VERSION}", sources.regionName)
         assertEquals(listOf(ServedPack("ua-46", TestRegions.DEFAULT_VERSION)), sources.packs)
+        assertTrue("an installed pack draws the map", sources.hasMapData)
     }
 
     @Test
@@ -145,6 +147,7 @@ class MapSourcesTest {
         assertEquals(pmtiles(fixture), sources.uri(MapSourceIds.REGION))
         assertNull(sources.uri(MapSourceIds.CONTOURS))
         assertNull(sources.uri(MapSourceIds.WORLD))
+        assertTrue("the fixture draws the map", sources.hasMapData)
     }
 
     @Test
@@ -155,6 +158,7 @@ class MapSourcesTest {
         assertTrue(sources.tileSources.isEmpty())
         assertEquals("none", sources.regionName)
         assertTrue(sources.packs.isEmpty())
+        assertFalse("nothing can draw the map", sources.hasMapData)
     }
 
     @Test

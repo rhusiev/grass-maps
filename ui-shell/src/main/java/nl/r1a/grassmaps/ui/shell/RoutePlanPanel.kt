@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,6 +57,8 @@ import nl.r1a.grassmaps.plugin.ui.api.ElevationChartRange
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartState
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.RouteTurnStep
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import java.util.Locale
 
@@ -65,6 +69,7 @@ private const val FIELD_PADDING_DP = 6
 private const val VALUE_FONT_SP = 16
 private const val ACTION_FONT_SP = 15
 private const val STATUS_FONT_SP = 13
+private const val NEXT_STEP_ICON_DP = 24
 private const val CONTROL_FONT_SP = 20
 private const val CONTROL_TARGET_DP = 48
 private const val RECENT_LIMIT = 5
@@ -306,11 +311,11 @@ private fun PlanStatus(
 ) {
     when (state.status) {
         RoutePlanStatus.PickingStart -> {
-            StatusLine(strings.resolve(PICK_START_KEY), live = true)
+            NextStepPrompt(ShellIcons.Pin, strings.resolve(PICK_START_KEY))
         }
 
         RoutePlanStatus.PickingDestination -> {
-            StatusLine(strings.resolve(PICK_DESTINATION_KEY), live = true)
+            NextStepPrompt(ShellIcons.Flag, strings.resolve(PICK_DESTINATION_KEY))
         }
 
         RoutePlanStatus.Planning -> {
@@ -879,6 +884,33 @@ internal fun routePlanBarDescription(
     strings: Strings,
     label: String,
 ): String = if (action == RoutePlanBarAction.Done) strings.resolve(DONE_DESCRIPTION_KEY) else label
+
+/**
+ * The one next step while the plan waits for a point. A new user read the
+ * muted status line as a caption and looked for a button (task pass,
+ * 2026-12-04), so the step gets the end's glyph in the accent and ink text.
+ * It stays read-only: no fill, no outline and no press, because the press is
+ * a tap on the map or a search result.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun NextStepPrompt(
+    icon: ImageVector,
+    text: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShellIcon(icon, LocalShellColors.current.accent, Modifier.size(NEXT_STEP_ICON_DP.dp))
+        BasicText(
+            text = text,
+            style = TextStyle(color = ROUTE_VALUE_COLOR, fontSize = VALUE_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
 
 @Suppress("ktlint:standard:function-naming")
 @Composable

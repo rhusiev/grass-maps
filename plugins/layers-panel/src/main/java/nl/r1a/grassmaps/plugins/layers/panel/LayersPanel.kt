@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -22,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,14 +33,15 @@ import nl.r1a.grassmaps.plugin.ui.api.LayerStyleOption
 import nl.r1a.grassmaps.plugin.ui.api.LayerStyleRow
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.StyleSwatch
 import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
 import nl.r1a.grassmaps.plugin.ui.api.layerStyleRows
 
-private const val BUTTON_CORNER_DP = 8
-private const val BUTTON_HORIZONTAL_DP = 12
-private const val BUTTON_VERTICAL_DP = 6
-private const val BUTTON_FONT_SP = 13
+/** A full 48 dp target, the size of the other round map controls. */
+const val LAYERS_BUTTON_DP = LayerRowSpec.ROW_MIN_HEIGHT_DP
+private const val LAYERS_ICON_DP = 24
 private const val PANEL_CORNER_DP = 8
 private const val PANEL_HORIZONTAL_DP = 12
 private const val PANEL_VERTICAL_DP = 8
@@ -55,7 +59,10 @@ private const val MORE_MARK = "+"
  *
  * The cards are closed until this is pressed. A card that is always open
  * covers the map's centre on a phone. The button sits at the bottom end of the
- * map, above the scale bar, and the cards open above it.
+ * map, above the scale bar, and the cards open above it. It is a round icon
+ * face like every other map control (round 9 `r3.py` draws it as a `layers`
+ * fab), so it does not read as a label beside the scale bar's glass. The
+ * label names it for a screen reader.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -65,24 +72,23 @@ fun LayersButton(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalShellColors.current
-    val shape = RoundedCornerShape(BUTTON_CORNER_DP.dp)
-    BasicText(
-        text = stringResource(R.string.layers_panel_button),
-        style = TextStyle(color = colors.ink, fontSize = BUTTON_FONT_SP.sp),
+    val label = stringResource(R.string.layers_panel_button)
+    Box(
         modifier =
             modifier
-                .floatingSurface(colors, shape)
-                .clip(shape)
-                .background(colors.glass)
+                .size(LAYERS_BUTTON_DP.dp)
+                .floatingSurface(colors, CircleShape)
+                .clip(CircleShape)
+                .background(colors.surface)
                 .toggleable(
                     value = open,
                     role = Role.Button,
                     onValueChange = { onToggle() },
-                ).padding(
-                    horizontal = BUTTON_HORIZONTAL_DP.dp,
-                    vertical = BUTTON_VERTICAL_DP.dp,
-                ),
-    )
+                ).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        ShellIcon(ShellIcons.Layers, colors.ink, Modifier.size(LAYERS_ICON_DP.dp))
+    }
 }
 
 /**

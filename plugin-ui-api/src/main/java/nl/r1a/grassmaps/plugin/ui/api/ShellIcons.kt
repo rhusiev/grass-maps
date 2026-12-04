@@ -472,6 +472,21 @@ object ShellIcons {
             }
         }
 
+    /** Two stacked sheets: the prototypes' `layers` glyph (round 9 `r3.py` map button). */
+    val Layers =
+        icon("layers") {
+            stroked {
+                moveTo(12f, 3.5f)
+                lineTo(2.5f, 8.5f)
+                lineTo(12f, 13.5f)
+                lineTo(21.5f, 8.5f)
+                close()
+                moveTo(2.5f, 13f)
+                lineTo(12f, 18f)
+                lineTo(21.5f, 13f)
+            }
+        }
+
     val Sort =
         icon("sort") {
             stroked {

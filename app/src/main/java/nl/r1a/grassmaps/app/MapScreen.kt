@@ -402,7 +402,7 @@ internal const val WIDGET_GRID_GAP_DP = 8
 /** Gap between the permanent bar and the Layers button. */
 private const val LAYERS_GAP_DP = 8
 
-/** The measured height of LayersButton, used to stack the scale bar above it. */
+/** The height of LayersButton (`LAYERS_BUTTON_DP`), used to stack the scale bar above it. */
 private const val LAYERS_BUTTON_HEIGHT_DP = 48
 
 /**

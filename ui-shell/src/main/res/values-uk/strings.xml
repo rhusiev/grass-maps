@@ -69,6 +69,7 @@
     <string name="saved_screen_storage">Збережено як GPX на цьому телефоні</string>
 
     <string name="search_title">Пошук місць</string>
+    <string name="map_bar_search">Пошук</string>
     <string name="search_hint">Назва, вулиця або номер будинку</string>
     <string name="search_close">Закрити пошук</string>
     <string name="search_no_matches">Немає збігів</string>

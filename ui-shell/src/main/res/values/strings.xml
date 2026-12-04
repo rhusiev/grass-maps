@@ -67,6 +67,7 @@
     <string name="saved_screen_storage">Saved as GPX on this phone</string>
 
     <string name="search_title">Search places</string>
+    <string name="map_bar_search">Search</string>
     <string name="search_hint">Name, street or house number</string>
     <string name="search_close">Close search</string>
     <string name="search_no_matches">No matches</string>

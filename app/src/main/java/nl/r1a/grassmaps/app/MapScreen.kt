@@ -74,7 +74,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -231,6 +230,7 @@ import nl.r1a.grassmaps.ui.shell.ControlBarLabels
 import nl.r1a.grassmaps.ui.shell.ControlButton
 import nl.r1a.grassmaps.ui.shell.ControlIcon
 import nl.r1a.grassmaps.ui.shell.FavouritesListsHost
+import nl.r1a.grassmaps.ui.shell.FittedLabel
 import nl.r1a.grassmaps.ui.shell.FollowTrackSheet
 import nl.r1a.grassmaps.ui.shell.GrassMapsTheme
 import nl.r1a.grassmaps.ui.shell.GridWidget
@@ -1708,6 +1708,7 @@ private fun MapContent(
             MapBottomBar(
                 chromeKey = PROFILE_SWITCH_KEY,
                 searchLabel = stringResource(ShellStrings.string.search_title),
+                searchText = stringResource(ShellStrings.string.map_bar_search),
                 sheetLabel = sheetOpenLabel,
                 active = profile,
                 onOpenSearch = { searchExpanded = true },
@@ -2578,6 +2579,7 @@ private fun MapContent(
                 MapBottomBar(
                     chromeKey = SHEET_BAR_KEY,
                     searchLabel = stringResource(ShellStrings.string.search_title),
+                    searchText = stringResource(ShellStrings.string.map_bar_search),
                     sheetLabel = stringResource(ShellStrings.string.map_sheet_close),
                     active = profile,
                     onOpenSearch = {
@@ -3144,6 +3146,7 @@ private fun MapSavedListsHost(
 private fun MapBottomBar(
     chromeKey: Any,
     searchLabel: String,
+    searchText: String,
     sheetLabel: String,
     active: ProfileId,
     onOpenSearch: () -> Unit,
@@ -3179,15 +3182,17 @@ private fun MapBottomBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ShellIcon(ShellIcons.Search, colors.ink, Modifier.size(SHEET_CHEVRON_GLYPH_DP.dp))
-            BasicText(
-                text = searchLabel,
+            // The bounded slot cut "Search places" to "Search …" at every font
+            // scale. The short label shows, the full one is spoken, and the word
+            // shrinks to its slot instead of being cut at a large font scale.
+            FittedLabel(
+                text = searchText,
                 style = TextStyle(color = colors.ink, fontSize = BAR_SEARCH_FONT_SP.sp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier =
                     Modifier
                         .weight(1f)
-                        .padding(start = BAR_SEARCH_GAP_DP.dp),
+                        .padding(start = BAR_SEARCH_GAP_DP.dp)
+                        .clearAndSetSemantics {},
             )
         }
         // Divider between the search field and the profile cluster.

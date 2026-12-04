@@ -21,7 +21,9 @@ class MapBottomBarCompositionTest {
 
         assertTrue("there is no single map bar composable", bar.isNotBlank())
         assertTrue("the bar has no Search control", bar.contains("onClick = onOpenSearch"))
-        assertTrue("the bar does not draw the search label", bar.contains("text = searchLabel"))
+        assertTrue("the bar does not draw the search label", bar.contains("text = searchText"))
+        assertTrue("the search label is cut instead of fitted", bar.contains("FittedLabel(") && !bar.contains("TextOverflow.Ellipsis"))
+        assertTrue("the full search label is no longer spoken", bar.contains("contentDescription = searchLabel"))
         assertTrue("the bar lost the profile switcher", bar.contains("ProfileSwitchBar("))
         assertTrue("the bar lost the grid button", bar.contains("onOpenAll = onOpenAllProfiles"))
         assertTrue("the bar has no chevron", bar.contains("BottomBarChevron("))

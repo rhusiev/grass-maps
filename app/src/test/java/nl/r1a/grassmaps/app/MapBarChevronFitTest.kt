@@ -62,8 +62,8 @@ class MapBarChevronFitTest {
             bar.contains(".width(BAR_SEARCH_MIN_WIDTH_DP.dp)") && !bar.contains(".widthIn(min = BAR_SEARCH_MIN_WIDTH_DP.dp)"),
         )
         assertTrue(
-            "the Search label does not ellipsize inside its bounded slot",
-            bar.contains("overflow = TextOverflow.Ellipsis"),
+            "the Search label can overflow its bounded slot: it must fit the slot's width",
+            bar.contains("FittedLabel(") && bar.contains(".weight(1f)"),
         )
     }
 

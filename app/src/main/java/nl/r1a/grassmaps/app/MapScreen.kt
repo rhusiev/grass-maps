@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -4199,15 +4200,18 @@ private fun MapStatusBarOwner(
     }
 }
 
+// Only the icon appearance changes. On API 29 and lower the edge-to-edge
+// layout from MainActivity lives in the same visibility flags, and replacing
+// them made the platform pad the content for both system bars, under
+// Compose's own bar padding (round 2 N1).
 @Suppress("DEPRECATION")
 private fun Activity.applyStatusBar(spec: StatusBarSpec) {
     window.statusBarColor = spec.argb
-    window.decorView.systemUiVisibility =
-        if (spec.lightIcons) android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0
+    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = spec.lightIcons
 }
 
 @Suppress("DEPRECATION")
 private fun Activity.restoreStatusBar() {
     window.statusBarColor = android.graphics.Color.BLACK
-    window.decorView.systemUiVisibility = 0
+    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
 }

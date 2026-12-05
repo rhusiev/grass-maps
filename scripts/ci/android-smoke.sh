@@ -26,6 +26,10 @@
 #   `LayoutNode cannot be cast to MapNode` fired: 0.8 s after `map-ready` and
 #   0.2 s after the first full frame on the local emulator. The applier crash
 #   happens on a recomposition, never on the `map-ready` composition.
+# - The content view then starts at the window's top-left corner. The app
+#   draws edge to edge and pads for the system bars in Compose. On API 29 a
+#   status-bar write once cleared the edge-to-edge flags, so the platform padded
+#   the content as well and the map bar sat 48 dp too high (round 2 N1).
 #
 # The crash and StrictMode checks keep the log sample they always had: one read
 # 8 s after the launch. A violation logged after that read is not in it.
@@ -187,6 +191,23 @@ assert_survives_frame() {
     echo "OK: $PKG survived the first full frame and the compositions after it"
 }
 
+# assert_edge_to_edge
+#
+# Reads the frame of `android:id/content` from the view hierarchy dump. A
+# frame that starts below 0,0 means the platform pads for the system bars, and
+# Compose's own bar padding then counts them twice.
+assert_edge_to_edge() {
+    local frame
+    frame="$(timeout 30 adb shell dumpsys activity top | grep -m 1 'android:id/content' |
+        grep -oE '[0-9]+,[0-9]+-[0-9]+,[0-9]+' | head -n 1 || true)"
+    if [[ "$frame" != 0,0-* ]]; then
+        echo "FAIL: the content view is not edge to edge (frame '${frame:-none}')" >&2
+        echo "The platform pads for the system bars, so Compose's bar padding counts them twice." >&2
+        return 1
+    fi
+    echo "OK: the content view is edge to edge ($frame)"
+}
+
 if [[ ! -f "$APK" ]]; then
     echo "FAIL: APK not found: $APK" >&2
     exit 1
@@ -308,3 +329,4 @@ echo "OK: no StrictMode policy violations logged"
 wait_for_map_ready "$MAP_READY_SECONDS" "$EXPECTED_REGION"
 wait_for_first_frame "$FIRST_FRAME_SECONDS" "$pid"
 assert_survives_frame "$pid" "$FRAME_SETTLE_SECONDS"
+assert_edge_to_edge

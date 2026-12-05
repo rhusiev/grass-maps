@@ -3843,7 +3843,17 @@ private fun SearchOverlay(
     onAllowPosition: (Boolean) -> Unit,
     onOpenDownloads: () -> Unit,
 ) {
-    val camera by surface.host.camera.collectAsState()
+    // The camera places hit markers and orders hits by distance. With no hits
+    // it draws nothing, so the overlay that stays composed over the plain map
+    // does not recompose on every pan frame.
+    val camera =
+        if (state.hits.isEmpty()) {
+            surface.host.camera.value
+        } else {
+            surface.host.camera
+                .collectAsState()
+                .value
+        }
     val scope = rememberCoroutineScope()
     SearchScreenHost(
         hits = state.hits,
@@ -4114,7 +4124,9 @@ private fun NavigationOverlay(
 
 /**
  * The scale bar over the map. It collects the camera itself, so a pan or a
- * zoom recomposes the bar alone and not the map screen around it.
+ * zoom recomposes the bar alone and not the map screen around it. It keeps
+ * only readings that lay out differently: a pan moves the bar by a fraction of
+ * a pixel per frame, and relaying it out redrew the window on every map frame.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -4123,17 +4135,13 @@ private fun MapScaleOverlay(
     settings: UnitSettings?,
     modifier: Modifier,
 ) {
-    val camera by surface.host.camera.collectAsState()
     val units = settings?.units?.collectAsState()?.value ?: UnitSystem.Metric
-    val reading =
-        remember(camera, units) {
-            // maplibre-compose lays the map out in dp, so the ground scale is
-            // already metres per dp and needs no density conversion.
-            ScaleBar.reading(
-                metersPerDp = WebMercator.metersPerPixel(camera.center.latitude, camera.zoom),
-                units = units,
-            )
-        }
+    val density = LocalDensity.current.density.toDouble()
+    val reading by remember(surface, units, density) {
+        surface.host.camera
+            .map { camera -> scaleReading(camera, units, density) }
+            .distinctUntilChanged()
+    }.collectAsState(initial = scaleReading(surface.host.camera.value, units, density))
     val shown = reading ?: return
     MapScaleBar(
         label = scaleBarLabel(LocalContext.current, shown),
@@ -4142,6 +4150,19 @@ private fun MapScaleOverlay(
         modifier = modifier,
     )
 }
+
+// maplibre-compose lays the map out in dp, so the ground scale is already
+// metres per dp and needs no density conversion; [density] only snaps the width.
+private fun scaleReading(
+    camera: Camera,
+    units: UnitSystem,
+    density: Double,
+): ScaleBarReading? =
+    ScaleBar
+        .reading(
+            metersPerDp = WebMercator.metersPerPixel(camera.center.latitude, camera.zoom),
+            units = units,
+        )?.snappedToPixels(density)
 
 /** The round distance and its unit, in the strings the current locale supplies. */
 private fun scaleBarLabel(

@@ -97,6 +97,29 @@ class ScaleBarTest {
         assertNull(ScaleBar.reading(1.0, UnitSystem.Metric, maxWidthDp = 0.0))
     }
 
+    @Test
+    fun aSubPixelPanSnapsToTheSameReadingAndAWholePixelDoesNot() {
+        val metersPerDp = WebMercator.metersPerPixel(LVIV_LATITUDE, PAN_ZOOM)
+        val start = requireNotNull(ScaleBar.reading(metersPerDp, UnitSystem.Metric))
+        val subPixel = requireNotNull(ScaleBar.reading(metersPerDp * SUB_PIXEL_SCALE, UnitSystem.Metric))
+        val wholePixel = requireNotNull(ScaleBar.reading(metersPerDp * WHOLE_PIXEL_SCALE, UnitSystem.Metric))
+
+        assertTrue(start != subPixel)
+        assertEquals(start.snappedToPixels(DENSITY_420_DPI), subPixel.snappedToPixels(DENSITY_420_DPI))
+        assertTrue(start.snappedToPixels(DENSITY_420_DPI) != wholePixel.snappedToPixels(DENSITY_420_DPI))
+    }
+
+    @Test
+    fun snappingKeepsTheLaidOutPixelWidthAndEverythingElse() {
+        val reading = requireNotNull(ScaleBar.reading(WebMercator.metersPerPixel(LVIV_LATITUDE, PAN_ZOOM), UnitSystem.Metric))
+        val snapped = reading.snappedToPixels(DENSITY_420_DPI)
+
+        assertEquals((reading.widthDp * DENSITY_420_DPI).roundToLong(), (snapped.widthDp * DENSITY_420_DPI).roundToLong())
+        assertEquals(reading.copy(widthDp = snapped.widthDp), snapped)
+        assertEquals(reading, reading.snappedToPixels(0.0))
+        assertEquals(reading, reading.snappedToPixels(Double.NaN))
+    }
+
     private fun readingForMetric(maxMeters: Double): ScaleBarReading =
         requireNotNull(ScaleBar.reading(maxMeters / ScaleBar.MAX_WIDTH_DP, UnitSystem.Metric))
 
@@ -109,5 +132,12 @@ class ScaleBarTest {
         val DENSITIES = listOf(1f, 2.625f, 3.5f)
         const val MAX_ERROR_FRACTION = 0.02
         const val PERCENT = 100.0
+        const val LVIV_LATITUDE = 49.84
+        const val PAN_ZOOM = 14.0
+        const val DENSITY_420_DPI = 2.625
+
+        // About 0.01 px of a 60-90 dp bar, and about 1.5 px of it
+        const val SUB_PIXEL_SCALE = 1.00005
+        const val WHOLE_PIXEL_SCALE = 1.01
     }
 }

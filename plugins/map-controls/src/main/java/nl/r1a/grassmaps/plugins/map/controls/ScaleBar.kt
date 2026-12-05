@@ -2,6 +2,7 @@ package nl.r1a.grassmaps.plugins.map.controls
 
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
 import nl.r1a.grassmaps.plugin.api.unit.UnitText
+import kotlin.math.roundToInt
 
 /** The unit one scale-bar reading is labelled in. */
 enum class ScaleBarUnit {
@@ -20,7 +21,20 @@ data class ScaleBarReading(
     val widthDp: Double,
     val value: Double,
     val unit: ScaleBarUnit,
-)
+) {
+    /**
+     * This reading with [widthDp] on the whole-pixel grid that layout rounds
+     * it to at [density] px per dp. Two readings that draw the same bar then
+     * compare equal, so a pan that moves the bar by less than a pixel does
+     * not relayout it.
+     */
+    fun snappedToPixels(density: Double): ScaleBarReading =
+        if (density.isFinite() && density > 0.0) {
+            copy(widthDp = (widthDp * density).roundToInt() / density)
+        } else {
+            this
+        }
+}
 
 /**
  * Chooses the largest round distance that fits a scale bar and sizes the bar.

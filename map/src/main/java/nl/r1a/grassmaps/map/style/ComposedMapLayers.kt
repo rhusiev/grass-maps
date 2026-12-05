@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -250,8 +252,11 @@ private fun MarkerLayerSlot(
     styleReady: Boolean,
 ) {
     val puck = session.puck.value
-    val camera by session.camera.collectAsState()
-    val zoomBucket = (camera.zoom * ZOOM_BUCKET_STEPS).toInt() / ZOOM_BUCKET_STEPS.toDouble()
+    // Only the bucket reaches the layers, so only a bucket change recomposes
+    // the slot: a pan at a fixed zoom changes the camera on every frame.
+    val zoomBucket by remember(session) {
+        session.camera.map { camera -> zoomBucketOf(camera.zoom) }.distinctUntilChanged()
+    }.collectAsState(initial = zoomBucketOf(session.camera.value.zoom))
     val latitudeBucket = ((puck?.fix?.position?.latitude ?: 0.0) * LATITUDE_BUCKET_STEPS).toInt()
     val accuracyRadius =
         remember(zoomBucket, latitudeBucket, puck?.fix?.accuracyMeters, puck?.showAccuracy) {
@@ -809,3 +814,5 @@ private fun StyleLayerNode(
 }
 
 private inline fun <reified T : ExpressionValue?> CompiledLayer.expression(name: String): Expression<T>? = properties[name]?.cast()
+
+private fun zoomBucketOf(zoom: Double): Double = (zoom * ZOOM_BUCKET_STEPS).toInt() / ZOOM_BUCKET_STEPS.toDouble()

@@ -3,7 +3,8 @@
 The fake `adb` answers each command from a scenario file, so these tests run
 without a device and prove the script's control flow: the pack is installed
 before the launch, a dead or restarted process after the first frame fails, a
-captured composition error fails, and a fallback to the bundled asset fails.
+captured composition error fails, a fallback to the bundled asset fails, and a
+content view the platform pads for the system bars fails.
 """
 
 import json
@@ -77,6 +78,12 @@ if command == "shell":
     if args[1:4] == ["pm", "list", "packages"]:
         print("package:nl.r1a.grassmaps")
         sys.exit(0)
+    if args[1:4] == ["dumpsys", "activity", "top"]:
+        frame = scenario.get("content_frame", "0,0-1080,1920")
+        print("  View Hierarchy:")
+        view = "android.widget.FrameLayout{8c1d2e3 V.E...... ........"
+        print(f"      {view} {frame} #1020002 android:id/content}}")
+        sys.exit(0)
     if args[1:2] == ["pidof"]:
         state["pidof"] += 1
         pid = scenario.get("pid", "4242")
@@ -141,6 +148,9 @@ class SmokeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(f"OK: the region pack is installed as {REGION}", result.stdout)
         self.assertIn("OK: the map reported its first full frame", result.stdout)
+        self.assertIn(
+            "OK: the content view is edge to edge (0,0-1080,1920)", result.stdout
+        )
         pushed = next(
             index for index, call in enumerate(calls) if " push " in f" {call} "
         )
@@ -150,6 +160,22 @@ class SmokeTest(unittest.TestCase):
             if call.startswith("shell am start")
         )
         self.assertLess(pushed, launched)
+
+    def test_a_content_view_padded_for_the_system_bars_fails(self) -> None:
+        # Round 2 N1: on API 29 the content sat at 0,63 under the status bar,
+        # and Compose's own bar padding counted both bars a second time.
+        result, _ = self.run_smoke(
+            {
+                "map_log": f"I/GrassMapsMap: map-ready region={REGION} contours=true\n",
+                "full_log": FRAME + "\n",
+                "log_first": STRICT_MODE + "\n",
+                "log_after": "",
+                "content_frame": "0,63-1080,1794",
+            }
+        )
+        self.assertEqual(result.returncode, 1)
+        output = result.stdout + result.stderr
+        self.assertIn("not edge to edge (frame '0,63-1080,1794')", output)
 
     def test_a_dead_process_after_the_first_frame_fails(self) -> None:
         result, _ = self.run_smoke(

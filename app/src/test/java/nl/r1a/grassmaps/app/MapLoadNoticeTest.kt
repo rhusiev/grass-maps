@@ -51,6 +51,17 @@ class MapLoadNoticeTest {
     }
 
     @Test
+    fun noticesSitAboveTheCreditLine() {
+        // Round 2 N2: "Loading the map…" cut the OSM credit to "© OpenS" at
+        // font 2.0. The credit reports its measured reach, so a larger font
+        // or the opened credit card lifts the stack too. Rendered proof is the
+        // emulator capture; this pins the wiring.
+        val source = File("src/main/java/nl/r1a/grassmaps/app/MapScreen.kt").readText()
+        assertTrue(source.contains("onCreditReach = { reach -> creditReachPx = reach }"))
+        assertTrue(source.contains("creditLift + BANNER_STACK_GAP_DP.dp"))
+    }
+
+    @Test
     fun bothNoticesAreTranslated() {
         for (file in listOf("values", "values-uk")) {
             val xml = File("src/main/res/$file/strings.xml").readText()

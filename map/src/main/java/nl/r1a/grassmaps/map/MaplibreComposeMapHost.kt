@@ -338,7 +338,7 @@ class MapSurface internal constructor(
 /**
  * Draws [surface]. The engine type never leaves this module. The credit and
  * the logo rise by their bottom insets, but never above [marksTopLimit] from
- * the top.
+ * the top. [onCreditReach] gets the credit's reach from the bottom, in pixels.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -353,6 +353,7 @@ fun MapSurfaceView(
     creditBottomInset: Dp = 0.dp,
     logoBottomInset: Dp = 0.dp,
     marksTopLimit: Dp = 0.dp,
+    onCreditReach: (Int) -> Unit = {},
 ) {
     val interactions = remember { MapGestures.interactions() }
     val uiOptions = remember { MapGestures.uiOptions() }
@@ -433,6 +434,7 @@ fun MapSurfaceView(
             sourceCredits = surface.host.sourceCredits,
             bottomInset = creditBottomInset,
             topLimit = marksTopLimit,
+            onReach = onCreditReach,
         )
     }
 }

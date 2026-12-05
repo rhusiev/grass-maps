@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,7 +90,9 @@ internal fun collapsedLabel(credits: List<String>): String =
  * top row is not free: the search field, the selected-point label and the
  * navigation turn card all use it. [topLimit] is the highest the line may
  * rise, from the top: a tall sheet at a large font scale never pushes it into
- * the widgets above.
+ * the widgets above. [onReach] receives, in pixels, how far the line or its open
+ * card reaches up from this overlay's bottom, so centred notices can sit above
+ * it; 0 when nothing is drawn.
  *
  * This is ordinary Compose content drawn over the map, never a node inside it.
  * The map's content lambda accepts map nodes only, so a layout emitted there
@@ -102,9 +106,13 @@ internal fun MapAttributionOverlay(
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     topLimit: Dp = 0.dp,
+    onReach: (Int) -> Unit = {},
 ) {
     val credits = mergeCredits(sourceCredits, style.attributions())
-    if (credits.isEmpty()) return
+    if (credits.isEmpty()) {
+        SideEffect { onReach(0) }
+        return
+    }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val colors = LocalShellColors.current
     Box(modifier = modifier.fillMaxSize()) {
@@ -117,7 +125,11 @@ internal fun MapAttributionOverlay(
                         start = ATTRIBUTION_MARGIN_DP.dp,
                         end = ATTRIBUTION_END_CLEARANCE_DP.dp,
                         bottom = maxOf(ATTRIBUTION_BOTTOM_INSET_DP.dp, bottomInset + ATTRIBUTION_CLEARANCE_DP.dp),
-                    ),
+                    ).onGloballyPositioned { line ->
+                        line.parentLayoutCoordinates?.let { box ->
+                            onReach(box.size.height - box.localBoundingBoxOf(line).top.toInt())
+                        }
+                    },
         ) {
             if (expanded) {
                 AttributionLinks(

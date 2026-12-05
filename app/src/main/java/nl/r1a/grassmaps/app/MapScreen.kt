@@ -1476,6 +1476,7 @@ private fun MapContent(
         }
     }
     val bottomMarks = bottomMarkInsets(layout.arc, navigationActive, bottomSheetShown)
+    var creditReachPx by remember { mutableIntStateOf(0) }
     // The credit and the logo never rise into the widget grid (round 10 P2, font 2.0).
     val marksTopLimit = if (navigationActive) 0.dp else with(density) { widgetsBottomPx.toDp() + WIDGET_GRID_GAP_DP.dp }
     Box(Modifier.fillMaxSize().onSizeChanged { viewport = it }) {
@@ -1491,6 +1492,7 @@ private fun MapContent(
                     (LocalBottomChrome.current?.insetPx ?: 0).toDp() + LOGO_CLEARANCE_DP.dp + bottomMarks.logo
                 },
             marksTopLimit = marksTopLimit,
+            onCreditReach = { reach -> creditReachPx = reach },
             distanceByTap = container.distanceByTap,
             onDistanceMeasured = { meters -> distance = MapDistance.readout(meters) },
             onPointSelected = { point ->
@@ -1775,17 +1777,19 @@ private fun MapContent(
         // The switcher reports its own reach, which includes the navigation bar.
         // Banners keep their navigation padding and add only what the switcher
         // occupies above it, so a notice never lands on top of the bar. A
-        // centred Layers button lifts them further, so a notice never covers it.
+        // centred Layers button and the credit line lift them further, so a
+        // notice never covers either.
+        val navigationBarPx = WindowInsets.navigationBars.getBottom(density)
         val switcherLift =
             with(density) {
-                ((bottomChrome?.reachOf(PROFILE_SWITCH_KEY) ?: 0) - WindowInsets.navigationBars.getBottom(density))
-                    .toDp()
-                    .coerceAtLeast(0.dp)
+                ((bottomChrome?.reachOf(PROFILE_SWITCH_KEY) ?: 0) - navigationBarPx).toDp().coerceAtLeast(0.dp)
             }
+        val creditLift = with(density) { (creditReachPx - navigationBarPx).toDp().coerceAtLeast(0.dp) }
         val noticesBottom =
             maxOf(
                 BAR_PADDING_DP.dp + switcherLift + BANNER_STACK_GAP_DP.dp,
                 if (!navigationActive && !bottomSheetShown) bottomInsets.noticesDp.dp else 0.dp,
+                creditLift + BANNER_STACK_GAP_DP.dp,
             )
         Column(
             modifier =

@@ -133,7 +133,7 @@ internal fun sheetScrollThumb(
  * A track and thumb in the sheet's end padding while [state] can scroll, so a
  * sheet that opens on whole rows still shows that more rows lie below.
  */
-private fun Modifier.sheetScrollIndicator(
+internal fun Modifier.sheetScrollIndicator(
     state: ScrollState,
     colors: ShellColors,
 ): Modifier =

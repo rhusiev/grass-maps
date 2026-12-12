@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -39,6 +40,7 @@ import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -90,6 +92,10 @@ private const val EXPAND_BUTTON_DP = 48
 private const val RECENTRE_DP = 52
 private const val SHEET_CORNER_DP = 22
 private const val SHEET_PADDING_DP = 16
+private const val SHEET_CARD_GAP_DP = 8
+private const val CHIP_GAP_DP = 7
+private const val CHIP_TEXT_VERTICAL_DP = 4
+private const val STOP_NAME_MAX_LINES = 2
 private const val SHEET_HANDLE_WIDTH_DP = 36
 private const val SHEET_HANDLE_HEIGHT_DP = 4
 private const val SPEED_TILE_CORNER_DP = 14
@@ -143,6 +149,7 @@ fun NavigationScreenHost(
 ) {
     val colors = shellColors(dark)
     val controls = navigationControls(state, sheet)
+    var turnCardHeightPx by remember { mutableIntStateOf(0) }
     Box(modifier = modifier.fillMaxSize()) {
         Column(
             modifier =
@@ -155,6 +162,7 @@ fun NavigationScreenHost(
         ) {
             TurnCardSlot(
                 announcement = announcement,
+                modifier = Modifier.onSizeChanged { turnCardHeightPx = it.height },
                 content = { modifier -> turnCard(modifier) },
             )
             if (state.status != NavigationScreenStatus.Arrived) {
@@ -190,44 +198,62 @@ fun NavigationScreenHost(
                             .reportsBottomChrome(),
                 )
             }
-        } else if (sheet == NavigationSheet.Trip) {
-            TripSheet(
-                state = state,
-                strings = strings,
-                colors = colors,
-                controls = controls,
-                onEnd = onEnd,
-                onPause = onPause,
-                onResume = onResume,
-                onCollapse = { onSheetChange(NavigationSheet.Collapsed) },
-                onCamera = { onSheetChange(NavigationSheet.Settings) },
-                onAlerts = onOpenAlerts,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .reportsBottomChrome(),
-            )
         } else {
-            SettingsSheet(
-                state = state,
-                strings = strings,
-                colors = colors,
-                controls = controls,
-                onBack = { onSheetChange(NavigationSheet.Trip) },
-                onReset = onResetToProfile,
-                onCameraAutoZoom = onCameraAutoZoom,
-                onCameraAutoCentre = onCameraAutoCentre,
-                onCameraTilt = onCameraTilt,
-                onAlertSwitch = onAlertSwitch,
-                modifier =
+            SheetRegion(turnCardHeightPx) {
+                val sheetModifier =
                     Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .reportsBottomChrome(),
-            )
+                        .reportsBottomChrome()
+                if (sheet == NavigationSheet.Trip) {
+                    TripSheet(
+                        state = state,
+                        strings = strings,
+                        colors = colors,
+                        controls = controls,
+                        onEnd = onEnd,
+                        onPause = onPause,
+                        onResume = onResume,
+                        onCollapse = { onSheetChange(NavigationSheet.Collapsed) },
+                        onCamera = { onSheetChange(NavigationSheet.Settings) },
+                        onAlerts = onOpenAlerts,
+                        modifier = sheetModifier,
+                    )
+                } else {
+                    SettingsSheet(
+                        state = state,
+                        strings = strings,
+                        colors = colors,
+                        controls = controls,
+                        onBack = { onSheetChange(NavigationSheet.Trip) },
+                        onReset = onResetToProfile,
+                        onCameraAutoZoom = onCameraAutoZoom,
+                        onCameraAutoCentre = onCameraAutoCentre,
+                        onCameraTilt = onCameraTilt,
+                        onAlertSwitch = onAlertSwitch,
+                        modifier = sheetModifier,
+                    )
+                }
+            }
         }
     }
+}
+
+/**
+ * The area under a turn card [turnCardHeightPx] tall. An open sheet lives here,
+ * so at a large font scale it scrolls its rows instead of covering the next
+ * turn and its street name.
+ */
+@Composable
+private fun SheetRegion(
+    turnCardHeightPx: Int,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val turnCardHeight = with(LocalDensity.current) { turnCardHeightPx.toDp() }
+    Box(
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = turnCardHeight + SHEET_CARD_GAP_DP.dp),
+        content = content,
+    )
 }
 
 /**
@@ -242,12 +268,13 @@ fun NavigationScreenHost(
 @Composable
 private fun TurnCardSlot(
     announcement: NavigationAnnouncement?,
+    modifier: Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
     val live = announcement
     Box(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .then(
                     if (live == null) {
@@ -271,9 +298,8 @@ private fun ReadoutRow(
     strings: Strings,
     colors: ShellColors,
 ) {
-    // The speed chip is measured first and never wraps; the stop chip takes what
-    // is left and ellipsizes the stop name, so a large font cannot squeeze the
-    // speed into a column.
+    // The speed chip is measured first and never wraps. The stop chip takes what
+    // is left: a name that does not fit beside the distance moves to its own line.
     val hasStop = readout.stopDistance != null || readout.stopName != null
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
@@ -288,19 +314,7 @@ private fun ReadoutRow(
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 ShellIcon(ShellIcons.Via, colors.accent, Modifier.size(14.dp))
-                BasicText(
-                    text = stop,
-                    style = TextStyle(color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                    softWrap = false,
-                )
-                readout.stopName?.let { name ->
-                    BasicText(
-                        text = name,
-                        style = TextStyle(color = colors.muted, fontSize = 12.sp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                StopText(stop, readout.stopName, colors)
             }
         }
         Row(
@@ -318,6 +332,35 @@ private fun ReadoutRow(
                 text = speedUnit,
                 style = TextStyle(color = colors.muted, fontSize = 12.sp),
                 softWrap = false,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StopText(
+    distanceAndTime: String,
+    name: String?,
+    colors: ShellColors,
+) {
+    FlowRow(
+        modifier = Modifier.padding(vertical = CHIP_TEXT_VERTICAL_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
+    ) {
+        BasicText(
+            text = distanceAndTime,
+            style = TextStyle(color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+            softWrap = false,
+            modifier = Modifier.align(Alignment.CenterVertically),
+        )
+        name?.let {
+            BasicText(
+                text = it,
+                style = TextStyle(color = colors.muted, fontSize = 12.sp),
+                maxLines = STOP_NAME_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.CenterVertically),
             )
         }
     }
@@ -536,46 +579,15 @@ private fun TripSheet(
                 .semantics { paneTitle = strings.resolve(NavigationScreenStrings.THIS_TRIP) },
     ) {
         SheetHandle(colors)
-        TripRow(
-            icon = ShellIcons.Flag,
-            title = state.trip.destination,
-            detail = TripDetail(state.trip, strings),
-            trailing = state.trip.remainingTime,
-            colors = colors,
-        )
-        state.readout.stopName?.let { name ->
-            TripRow(
-                icon = ShellIcons.Via,
-                title = strings.resolve(NavigationScreenStrings.NEXT_STOP, listOf(name)),
-                detail = state.readout.stopDistance,
-                trailing = state.readout.stopTime,
-                colors = colors,
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        SpeedTiles(state.trip, state.speedUnit, strings, colors)
-        Spacer(Modifier.height(10.dp))
-        // Round 8 moves the camera switches to the profile editor's "While
-        // navigating" row. That editor does not exist yet, so this sheet is
-        // their interim home. They are two rows now: the alerts row opens the
-        // profile alerts page and the camera row keeps the old sheet.
-        if (NavigationControl.Camera in controls) {
-            SheetEntryRow(
-                icon = ShellIcons.Tune,
-                title = strings.resolve(NavigationScreenStrings.CAMERA),
-                detail = CameraTripDetail(state, strings),
-                colors = colors,
-                onClick = onCamera,
-            )
-        }
-        if (NavigationControl.Alerts in controls) {
-            SheetEntryRow(
-                icon = ShellIcons.Bell,
-                title = strings.resolve(NavigationScreenStrings.ALERTS),
-                detail = AlertsTripDetail(state, strings),
-                colors = colors,
-                onClick = onAlerts,
-            )
+        val scrollState = rememberScrollState()
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f, fill = false)
+                    .sheetScrollIndicator(scrollState, colors)
+                    .verticalScroll(scrollState),
+        ) {
+            TripSheetRows(state, strings, colors, controls, onCamera, onAlerts)
         }
         Spacer(Modifier.height(18.dp))
         Row(
@@ -614,6 +626,59 @@ private fun TripSheet(
                 size = 40,
             )
         }
+    }
+}
+
+/** The trip sheet's scrolling rows; its actions stay pinned below them. */
+@Composable
+private fun TripSheetRows(
+    state: NavigationScreenState,
+    strings: Strings,
+    colors: ShellColors,
+    controls: Set<NavigationControl>,
+    onCamera: () -> Unit,
+    onAlerts: () -> Unit,
+) {
+    TripRow(
+        icon = ShellIcons.Flag,
+        title = state.trip.destination,
+        detail = TripDetail(state.trip, strings),
+        trailing = state.trip.remainingTime,
+        colors = colors,
+    )
+    state.readout.stopName?.let { name ->
+        TripRow(
+            icon = ShellIcons.Via,
+            title = strings.resolve(NavigationScreenStrings.NEXT_STOP, listOf(name)),
+            detail = state.readout.stopDistance,
+            trailing = state.readout.stopTime,
+            colors = colors,
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    SpeedTiles(state.trip, state.speedUnit, strings, colors)
+    Spacer(Modifier.height(10.dp))
+    // Round 8 moves the camera switches to the profile editor's "While
+    // navigating" row. That editor does not exist yet, so this sheet is
+    // their interim home. They are two rows now: the alerts row opens the
+    // profile alerts page and the camera row keeps the old sheet.
+    if (NavigationControl.Camera in controls) {
+        SheetEntryRow(
+            icon = ShellIcons.Tune,
+            title = strings.resolve(NavigationScreenStrings.CAMERA),
+            detail = CameraTripDetail(state, strings),
+            colors = colors,
+            onClick = onCamera,
+        )
+    }
+    if (NavigationControl.Alerts in controls) {
+        SheetEntryRow(
+            icon = ShellIcons.Bell,
+            title = strings.resolve(NavigationScreenStrings.ALERTS),
+            detail = AlertsTripDetail(state, strings),
+            colors = colors,
+            onClick = onAlerts,
+        )
     }
 }
 
@@ -670,7 +735,6 @@ private fun SettingsSheet(
                     colors.surface,
                     RoundedCornerShape(topStart = SHEET_CORNER_DP.dp, topEnd = SHEET_CORNER_DP.dp),
                 ).padding(horizontal = SHEET_PADDING_DP.dp)
-                .verticalScroll(rememberScrollState())
                 .focusRequester(focusRequester)
                 .focusTarget()
                 .semantics {
@@ -678,56 +742,65 @@ private fun SettingsSheet(
                 },
     ) {
         SheetHandle(colors)
-        // Round 8 puts these camera switches in the profile editor's "While
-        // navigating" row; that editor does not exist yet, so this sheet stays
-        // their interim home and keeps the camera and alert controls it had.
-        BasicText(
-            text = strings.resolve(NavigationScreenStrings.CAMERA_AND_ALERTS),
-            style = TextStyle(color = colors.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold),
-        )
-        BasicText(
-            text = strings.resolve(NavigationScreenStrings.SETTINGS_SUBTITLE, listOf(state.trip.profile)),
-            style = TextStyle(color = colors.muted, fontSize = 12.5.sp),
-        )
-        SectionLabel(strings.resolve(NavigationScreenStrings.CAMERA), colors)
-        SwitchRow(
-            icon = ShellIcons.Search,
-            label = strings.resolve(NavigationScreenStrings.AUTO_ZOOM),
-            detail = strings.resolve(NavigationScreenStrings.AUTO_ZOOM_DETAIL),
-            checked = state.camera.autoZoom,
-            colors = colors,
-            control = NavigationControl.AutoZoom,
-            controls = controls,
-            onChange = onCameraAutoZoom,
-        )
-        SwitchRow(
-            icon = ShellIcons.Locate,
-            label = strings.resolve(NavigationScreenStrings.AUTO_CENTRE),
-            detail = strings.resolve(NavigationScreenStrings.AUTO_CENTRE_DETAIL),
-            checked = state.camera.autoCentre,
-            colors = colors,
-            control = NavigationControl.AutoCentre,
-            controls = controls,
-            onChange = onCameraAutoCentre,
-        )
-        SwitchRow(
-            icon = ShellIcons.Tilt3d,
-            label = strings.resolve(NavigationScreenStrings.THREE_D),
-            detail = strings.resolve(NavigationScreenStrings.THREE_D_DETAIL),
-            checked = state.camera.tilt,
-            colors = colors,
-            control = NavigationControl.Tilt,
-            controls = controls,
-            onChange = onCameraTilt,
-        )
-        SectionLabel(alertSectionLabel(state.alertSwitches, strings), colors)
-        AlertChips(
-            state = state,
-            strings = strings,
-            colors = colors,
-            controls = controls,
-            onChange = onAlertSwitch,
-        )
+        val scrollState = rememberScrollState()
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f, fill = false)
+                    .sheetScrollIndicator(scrollState, colors)
+                    .verticalScroll(scrollState),
+        ) {
+            // Round 8 puts these camera switches in the profile editor's "While
+            // navigating" row; that editor does not exist yet, so this sheet stays
+            // their interim home and keeps the camera and alert controls it had.
+            BasicText(
+                text = strings.resolve(NavigationScreenStrings.CAMERA_AND_ALERTS),
+                style = TextStyle(color = colors.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold),
+            )
+            BasicText(
+                text = strings.resolve(NavigationScreenStrings.SETTINGS_SUBTITLE, listOf(state.trip.profile)),
+                style = TextStyle(color = colors.muted, fontSize = 12.5.sp),
+            )
+            SectionLabel(strings.resolve(NavigationScreenStrings.CAMERA), colors)
+            SwitchRow(
+                icon = ShellIcons.Search,
+                label = strings.resolve(NavigationScreenStrings.AUTO_ZOOM),
+                detail = strings.resolve(NavigationScreenStrings.AUTO_ZOOM_DETAIL),
+                checked = state.camera.autoZoom,
+                colors = colors,
+                control = NavigationControl.AutoZoom,
+                controls = controls,
+                onChange = onCameraAutoZoom,
+            )
+            SwitchRow(
+                icon = ShellIcons.Locate,
+                label = strings.resolve(NavigationScreenStrings.AUTO_CENTRE),
+                detail = strings.resolve(NavigationScreenStrings.AUTO_CENTRE_DETAIL),
+                checked = state.camera.autoCentre,
+                colors = colors,
+                control = NavigationControl.AutoCentre,
+                controls = controls,
+                onChange = onCameraAutoCentre,
+            )
+            SwitchRow(
+                icon = ShellIcons.Tilt3d,
+                label = strings.resolve(NavigationScreenStrings.THREE_D),
+                detail = strings.resolve(NavigationScreenStrings.THREE_D_DETAIL),
+                checked = state.camera.tilt,
+                colors = colors,
+                control = NavigationControl.Tilt,
+                controls = controls,
+                onChange = onCameraTilt,
+            )
+            SectionLabel(alertSectionLabel(state.alertSwitches, strings), colors)
+            AlertChips(
+                state = state,
+                strings = strings,
+                colors = colors,
+                controls = controls,
+                onChange = onAlertSwitch,
+            )
+        }
         Spacer(Modifier.height(18.dp))
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 22.dp),

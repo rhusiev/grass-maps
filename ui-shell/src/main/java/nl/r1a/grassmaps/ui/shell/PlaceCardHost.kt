@@ -331,7 +331,12 @@ private fun CopyButton(
     }
 }
 
-/** The single row of Save, Share and Open tiles above the pinned Route action. */
+/**
+ * The single row of Save, Share and Open tiles above the pinned Route action.
+ * When a label does not fit beside its icon, every tile puts the icon above
+ * the label. The labels share one size, which shrinks only when the longest
+ * still overruns its tile.
+ */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun Tiles(
@@ -340,54 +345,85 @@ private fun Tiles(
     onSave: () -> Unit,
     onAction: (PlaceCardLink) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(TILE_GAP_DP.dp),
-    ) {
-        tiles.forEach { tile ->
-            Tile(
-                tile = tile,
-                colors = colors,
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    if (tile.action == PlaceCardTileAction.Save) {
-                        onSave()
-                    } else {
-                        tile.link?.let(onAction)
-                    }
-                },
-            )
+    if (tiles.isEmpty()) {
+        return
+    }
+    val style = TextStyle(color = colors.ink, fontSize = TILE_FONT_SP.sp, fontWeight = FontWeight.Medium)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints {
+        val slot = tileLabelSlot(maxWidth, tiles.size)
+        val longest = { sp: Float ->
+            tiles.maxOf { measurer.measure(it.label, style.copy(fontSize = sp.sp), softWrap = false, maxLines = 1).size.width }
+        }
+        val stacked = with(density) { longest(TILE_FONT_SP.toFloat()).toDp() } > slot - TILE_ICON_DP.dp - TILE_ICON_GAP_DP.dp
+        val fittedSp = fitFontSp(with(density) { slot.roundToPx() }, TILE_FONT_SP.toFloat(), longest)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(TILE_GAP_DP.dp),
+        ) {
+            tiles.forEach { tile ->
+                Tile(
+                    tile = tile,
+                    colors = colors,
+                    labelStyle = if (stacked) style.copy(fontSize = fittedSp.sp) else style,
+                    stacked = stacked,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        if (tile.action == PlaceCardTileAction.Save) {
+                            onSave()
+                        } else {
+                            tile.link?.let(onAction)
+                        }
+                    },
+                )
+            }
         }
     }
 }
+
+/** The width inside the padding of one of [count] equal tiles in a row [rowWidth] wide. */
+internal fun tileLabelSlot(
+    rowWidth: Dp,
+    count: Int,
+): Dp = (rowWidth - TILE_GAP_DP.dp * (count - 1)) / count - (TILE_PADDING_DP * 2).dp
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun Tile(
     tile: PlaceCardTile,
     colors: ShellColors,
+    labelStyle: TextStyle,
+    stacked: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier =
-            modifier
-                .heightIn(min = TILE_TARGET_DP.dp)
-                .background(colors.soft, RoundedCornerShape(ACTION_CORNER_DP.dp))
-                .clickable(role = Role.Button, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy(TILE_ICON_GAP_DP.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ShellIcon(tileIcon(tile.action), colors.ink, Modifier.size(TILE_ICON_DP.dp))
-        BasicText(
-            text = tile.label,
-            style =
-                TextStyle(
-                    color = colors.ink,
-                    fontSize = TILE_FONT_SP.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
-        )
+    val tileModifier =
+        modifier
+            .heightIn(min = TILE_TARGET_DP.dp)
+            .background(colors.soft, RoundedCornerShape(ACTION_CORNER_DP.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = TILE_PADDING_DP.dp)
+    val icon = @Composable { ShellIcon(tileIcon(tile.action), colors.ink, Modifier.size(TILE_ICON_DP.dp)) }
+    val label = @Composable { BasicText(text = tile.label, style = labelStyle, softWrap = false, maxLines = 1) }
+    if (stacked) {
+        Column(
+            modifier = tileModifier.padding(vertical = TILE_PADDING_DP.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            icon()
+            label()
+        }
+    } else {
+        Row(
+            modifier = tileModifier,
+            horizontalArrangement = Arrangement.spacedBy(TILE_ICON_GAP_DP.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            icon()
+            label()
+        }
     }
 }
 
@@ -491,6 +527,7 @@ private const val PANE_TITLE_KEY = "place_card_pane_title"
 private const val SHEET_CHROME_HEIGHT_DP = 300
 private const val TILE_TARGET_DP = 48
 private const val TILE_GAP_DP = 8
+private const val TILE_PADDING_DP = 4
 private const val TILE_ICON_GAP_DP = 6
 private const val TILE_ICON_DP = 20
 private const val TILE_VIEWPORT = 24f

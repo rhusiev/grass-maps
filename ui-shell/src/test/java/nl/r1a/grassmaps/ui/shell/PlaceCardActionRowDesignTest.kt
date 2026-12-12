@@ -47,6 +47,16 @@ class PlaceCardActionRowDesignTest {
     }
 
     @Test
+    fun aTileLabelKeepsItsWordWholeInsideAnEqualTile() {
+        assertEquals(152.dp, tileLabelSlot(328.dp, 2))
+        assertEquals(96.dp, tileLabelSlot(328.dp, 3))
+
+        val tiles = host.substringAfter("private fun Tiles(").substringBefore("private fun Line(")
+        assertTrue("the labels no longer share one fitted size", tiles.contains("fitFontSp("))
+        assertTrue("a tile label wraps inside its word", tiles.contains("softWrap = false"))
+    }
+
+    @Test
     fun aLongNameLeavesTheCloseButtonItsWidth() {
         val header = host.substringAfter("private fun CardHeader(").substringBefore("private fun Section(")
         val name = header.substringBefore("SheetCloseButton(")

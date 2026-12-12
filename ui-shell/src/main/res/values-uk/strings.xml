@@ -17,6 +17,7 @@
     <string name="place_card_share">Поділитися</string>
     <string name="place_card_open_action">Відкрити</string>
     <string name="place_card_copy">Копіювати</string>
+    <string name="place_card_note">Нотатка</string>
     <string name="place_card_walk_estimate">орієнтовно %1$s пішки</string>
 
     <string name="favourites_lists_close">Закрити списки</string>
@@ -62,6 +63,7 @@
     <string name="saved_screen_create">Створити</string>
     <string name="saved_screen_cancel">Скасувати</string>
     <string name="saved_screen_recolour">Колір для %1$s</string>
+    <string name="saved_screen_place_actions">Дії для «%1$s»</string>
     <string name="saved_screen_show_on_map">Показати на карті</string>
     <string name="saved_screen_set_home">Позначити як дім</string>
     <string name="saved_screen_set_work">Позначити як роботу</string>

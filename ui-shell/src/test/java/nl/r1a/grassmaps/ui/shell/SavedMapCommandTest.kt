@@ -28,16 +28,16 @@ class SavedMapCommandTest {
             host.contains("onShowOnMap: () -> Unit = {}"),
         )
         assertTrue(
-            "the map callback does not carry coordinates",
-            host.contains("onShowOnMap: (GeoPoint) -> Unit"),
+            "the map callback does not carry the saved place",
+            host.contains("onShowOnMap: (SavedPlaceRow) -> Unit"),
         )
         assertTrue(
             "the host does not resolve the selected point",
-            host.contains("selectedPlacePosition(state, selectedPoint)"),
+            host.contains("savedPlaceRow(state, it, strings) }?.takeIf { it.position != null }"),
         )
         assertTrue(
             "the button can be enabled with no coordinate to show",
-            host.contains("placeSelected = selectedPosition != null"),
+            host.contains("placeSelected = selectedPlace != null"),
         )
         assertTrue("the persisted visibility read was lost", host.contains("hiddenGroups = hiddenGroups"))
     }
@@ -54,10 +54,9 @@ class SavedMapCommandTest {
                     ),
             )
 
-        assertEquals(point, selectedPlacePosition(state, "one"))
-        assertNull(selectedPlacePosition(state, null))
-        assertNull(selectedPlacePosition(state, "missing"))
-        assertNull(selectedPlacePosition(FavouriteListsState(), "one"))
+        assertEquals(point, savedPlaceRow(state, "one", STRINGS)?.position)
+        assertNull(savedPlaceRow(state, "missing", STRINGS))
+        assertNull(savedPlaceRow(FavouriteListsState(), "one", STRINGS))
     }
 
     @Test
@@ -69,10 +68,38 @@ class SavedMapCommandTest {
                 browse = FavouriteBrowseState(rows = emptyList()),
             )
 
-        assertEquals(point, selectedPlacePosition(state, "two"))
+        assertEquals(point, savedPlaceRow(state, "two", STRINGS)?.position)
+    }
+
+    @Test
+    fun theRowCarriesWhatThePlaceCardShows() {
+        val row =
+            FavouritePointRow(id = "one", name = "Flat", list = "Coffee", description = "Second floor", position = GeoPoint(49.5, 25.5))
+        val state = FavouriteListsState(browse = FavouriteBrowseState(rows = listOf(row)))
+
+        val place = savedPlaceRow(state, "one", STRINGS)
+
+        assertEquals("Coffee", place?.group)
+        assertEquals("Second floor", place?.detail)
+        assertNull(place?.special)
+    }
+
+    @Test
+    fun aRowTapOpensThePlaceAndTheTrailingControlOpensItsActions() {
+        val section = File(SECTION_FILE).readText()
+        val row = section.substringAfter("private fun SavedPlace(").substringBefore("internal fun PlaceActions(")
+        assertTrue("a row tap does not open the place", row.contains("clickable(role = Role.Button) { actions.onOpenPlace(place) }"))
+        assertTrue("the actions have no control of their own", row.contains("onClick = { actions.onToggleActions(place) }"))
+        assertTrue("the control does not name the place", row.contains("label = actions.actionsLabel(place)"))
+        assertTrue(
+            "a row tap does not use the Show on map path",
+            host.contains("onOpenPlace = { place -> if (place.position != null) showOnMap(place) else toggleActions(place) }"),
+        )
     }
 
     private companion object {
+        const val SECTION_FILE = "src/main/java/nl/r1a/grassmaps/ui/shell/SavedScreenHost.kt"
+        val STRINGS = TestStringCatalog.read("src/main/res/values/strings.xml").resolver()
         const val HOST_FILE = "src/main/java/nl/r1a/grassmaps/ui/shell/FavouritesListsHost.kt"
     }
 }

@@ -74,6 +74,15 @@ class PlaceCardActionRowDesignTest {
     }
 
     @Test
+    fun aSavedPlaceOffersNoSecondSave() {
+        val english = strings(ENGLISH, ENGLISH_APP)
+        val tiles = { card: PlaceCard -> placeCardSheet(placeCardContent(card, english), english).tiles.map { it.action } }
+
+        assertEquals(listOf(PlaceCardTileAction.Save), tiles(PlaceCard(name = "cafe")))
+        assertEquals(emptyList<PlaceCardTileAction>(), tiles(PlaceCard(name = "cafe", saved = true)))
+    }
+
+    @Test
     fun withoutAPositionTheRouteLabelStaysUntimed() {
         val english = strings(ENGLISH, ENGLISH_APP)
         val sheet = placeCardSheet(placeCardContent(PlaceCard(name = "cafe"), english), english)

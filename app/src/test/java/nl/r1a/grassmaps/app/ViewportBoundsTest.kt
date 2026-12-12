@@ -26,10 +26,34 @@ class ViewportBoundsTest {
         assertTrue(close.northEast.latitude - close.southWest.latitude < wide.northEast.latitude - wide.southWest.latitude)
     }
 
+    @Test
+    fun aPlaceIsCentredAboveTheSheet() {
+        val camera = Camera(KYIV, zoom = ZOOM)
+        val center = centerAboveSheet(camera, LVIV, SHEET_DP)
+        // The sheet leaves the top 300 of 800 dp, so the place belongs at 150 dp.
+        val box = viewportBounds(Camera(center, zoom = ZOOM), WIDTH_DP, HEIGHT_DP)
+        val fromTop =
+            (box.northEast.latitude - LVIV.latitude) / (box.northEast.latitude - box.southWest.latitude) * HEIGHT_DP
+
+        assertEquals(150.0, fromTop, 1.0)
+        assertEquals(LVIV.longitude, center.longitude, TOLERANCE)
+    }
+
+    @Test
+    fun aRotatedMapMovesTheCentreAlongTheScreen() {
+        // East is up, so down the screen is west.
+        val center = centerAboveSheet(Camera(KYIV, zoom = ZOOM, bearing = 90.0), LVIV, SHEET_DP)
+
+        assertTrue(center.longitude < LVIV.longitude)
+        assertEquals(LVIV.latitude, center.latitude, TOLERANCE)
+        assertEquals(LVIV, centerAboveSheet(Camera(KYIV, zoom = ZOOM), LVIV, sheetDp = 0f))
+    }
+
     private companion object {
         const val ZOOM = 10.0
         const val WIDTH_DP = 400
         const val HEIGHT_DP = 800
+        const val SHEET_DP = 500f
         const val TOLERANCE = 1e-9
         val LVIV = GeoPoint(49.84, 24.03)
         val KYIV = GeoPoint(50.45, 30.52)

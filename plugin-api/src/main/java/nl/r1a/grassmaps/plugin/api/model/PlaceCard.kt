@@ -32,6 +32,12 @@ data class PlaceCard(
      * a row: the coordinate notations the shell draws stay the three text rows.
      */
     val position: GeoPoint? = null,
+    /**
+     * True when the card shows a place that is already saved. The shell offers
+     * no Save action on it, because a second save would store a copy. A
+     * provider leaves this false.
+     */
+    val saved: Boolean = false,
 ) {
     /** True when the card has no field or action to draw at all. */
     val isEmpty: Boolean

@@ -44,7 +44,8 @@ data class SavedBarActionRow(
 
 /**
  * One place row under a group. [detail] is the rendered description, or null
- * when the place has none; [special] is the Home or Work label.
+ * when the place has none; [special] is the Home or Work label; [group] is the
+ * stored group name, or null for a place without one.
  */
 data class SavedPlaceRow(
     val id: String,
@@ -52,6 +53,7 @@ data class SavedPlaceRow(
     val detail: String?,
     val special: String?,
     val position: GeoPoint? = null,
+    val group: String? = null,
 )
 
 /**
@@ -186,10 +188,13 @@ private data class SavedGroupKey(
  */
 private fun browseRows(state: FavouriteListsState): List<SavedPoint> =
     if (state.browse.rows.isEmpty() && state.browse.query.isBlank()) {
-        state.points.map { SavedPoint(it.id, it.name, it.list, it.special, null, it.position) }
+        storedPoints(state)
     } else {
         state.browse.rows.map { SavedPoint(it.id, it.name, it.list, it.special, it.description, it.position) }
     }
+
+private fun storedPoints(state: FavouriteListsState): List<SavedPoint> =
+    state.points.map { SavedPoint(it.id, it.name, it.list, it.special, null, it.position) }
 
 private fun subtitle(
     placeCount: Int,
@@ -276,7 +281,21 @@ private fun placeRow(
         detail = point.description?.takeIf { it.isNotBlank() },
         special = specialLabel(point.special, strings),
         position = point.position,
+        group = point.list,
     )
+
+/**
+ * The row of the saved place [id], or null when the state has none. The browse
+ * view comes first because only its rows carry the description; a place the
+ * current search hides is still found among the stored points.
+ */
+internal fun savedPlaceRow(
+    state: FavouriteListsState,
+    id: String,
+    strings: Strings,
+): SavedPlaceRow? =
+    (browseRows(state).firstOrNull { it.id == id } ?: storedPoints(state).firstOrNull { it.id == id })
+        ?.let { placeRow(it, strings) }
 
 private fun savedActions(
     commands: SavedCommands,
@@ -315,6 +334,12 @@ data class SavedSheetText(
     val setHome: String,
     val setWork: String,
 )
+
+/** The spoken name of the control that opens one place's own actions. */
+fun savedPlaceActionsLabel(
+    place: String,
+    strings: Strings,
+): String = strings.resolve(SAVED_PLACE_ACTIONS_KEY, listOf(place))
 
 fun savedSheetText(strings: Strings): SavedSheetText =
     SavedSheetText(
@@ -407,6 +432,7 @@ internal const val SAVED_GROUP_NAME_KEY = "saved_screen_group_name"
 internal const val SAVED_CREATE_KEY = "saved_screen_create"
 internal const val SAVED_CANCEL_KEY = "saved_screen_cancel"
 internal const val SAVED_RECOLOUR_KEY = "saved_screen_recolour"
+internal const val SAVED_PLACE_ACTIONS_KEY = "saved_screen_place_actions"
 internal const val SAVED_SHOW_ON_MAP_KEY = "saved_screen_show_on_map"
 internal const val SAVED_SET_HOME_KEY = "saved_screen_set_home"
 internal const val SAVED_SET_WORK_KEY = "saved_screen_set_work"

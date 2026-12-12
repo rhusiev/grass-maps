@@ -25,25 +25,8 @@ import androidx.compose.ui.unit.dp
 import nl.r1a.grassmaps.plugin.api.model.FavouriteListsState
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSort
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
-import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
-
-/**
- * The stored coordinates of the selected place, or null when it has none. The
- * browse rows carry the position through from the persisted point (T-0304);
- * the full library is the fallback for a point a query has filtered out.
- */
-internal fun selectedPlacePosition(
-    state: FavouriteListsState,
-    selectedPoint: String?,
-): GeoPoint? {
-    if (selectedPoint == null) return null
-    return state.browse.rows
-        .firstOrNull { it.id == selectedPoint }
-        ?.position
-        ?: state.points.firstOrNull { it.id == selectedPoint }?.position
-}
 
 /**
  * The Saved screen (T-0213, round 8 `x-saved`, round 9 `k-saved`). The plugin
@@ -67,8 +50,8 @@ internal fun selectedPlacePosition(
  * The screen fills the window with a back chevron and opens the panels over
  * a scrim.
  *
- * [onShowOnMap] receives the selected place's coordinates and
- * [onToggleGroupShown] writes an eye tap to the persisted store. Neither has a
+ * [onShowOnMap] receives the saved place to present over the map, from a tap on
+ * its row and from Show on map, and [onToggleGroupShown] writes an eye tap to the persisted store. Neither has a
  * default: the app supplies both actions, so an unwired screen cannot compile.
  * [onOpenTracks] opens the track library from the Tracks segment; without it
  * the segment shows where saved tracks are.
@@ -88,7 +71,7 @@ fun FavouritesListsHost(
     onSortChange: (FavouriteSort) -> Unit,
     onClose: () -> Unit,
     onToggleGroupShown: (String, Boolean) -> Unit,
-    onShowOnMap: (GeoPoint) -> Unit,
+    onShowOnMap: (SavedPlaceRow) -> Unit,
     onOpenTracks: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -135,7 +118,7 @@ internal class SavedHostActions(
     val onSortChange: (FavouriteSort) -> Unit,
     val onClose: () -> Unit,
     val onToggleGroupShown: (String, Boolean) -> Unit,
-    val onShowOnMap: (GeoPoint) -> Unit,
+    val onShowOnMap: (SavedPlaceRow) -> Unit,
     val onOpenTracks: (() -> Unit)?,
 )
 
@@ -170,23 +153,27 @@ internal fun FavouritesListsBody(
     var panel by remember { mutableStateOf(SavedPanel.NONE) }
     val commands = SAVED_COMMANDS
     val savedContent = savedScreenContent(state, strings, commands, hiddenGroups, segment)
-    val selectedPosition = selectedPlacePosition(state, selectedPoint)
-    val showOnMap = { point: GeoPoint ->
-        actions.onShowOnMap(point)
-        // The screen hides the map, so the camera move is only seen once it closes.
+    val selectedPlace = selectedPoint?.let { savedPlaceRow(state, it, strings) }?.takeIf { it.position != null }
+    val toggleActions = { place: SavedPlaceRow -> selectedPoint = if (selectedPoint == place.id) null else place.id }
+    val showOnMap = { place: SavedPlaceRow ->
+        actions.onShowOnMap(place)
+        // The screen hides the map, so the place is only seen once it closes.
         actions.onClose()
     }
     val rowActions =
         SavedRowActions(
             selectedPlace = selectedPoint,
-            onSelectPlace = { place -> selectedPoint = if (selectedPoint == place.id) null else place.id },
+            // A place without a point has nothing to show on the map.
+            onOpenPlace = { place -> if (place.position != null) showOnMap(place) else toggleActions(place) },
+            onToggleActions = toggleActions,
+            actionsLabel = { place -> savedPlaceActionsLabel(place.name, strings) },
             onRecolour = actions.onRecolourList,
             placeActions = { place ->
                 PlaceActions(
                     text = text,
                     place = place,
                     moveTargets = savedMoveTargets(state, place.id, strings),
-                    onShowOnMap = { place.position?.let(showOnMap) },
+                    onShowOnMap = { showOnMap(place) },
                     onSetHome = { actions.onSetSpecial(place.id, FavouriteSpecial.HOME) },
                     onSetWork = { actions.onSetSpecial(place.id, FavouriteSpecial.WORK) },
                     onMove = { list ->
@@ -251,7 +238,7 @@ internal fun FavouritesListsBody(
             content = savedContent,
             query = query,
             undo = lists.undo.takeIf { lists.undoAvailable },
-            placeSelected = selectedPosition != null,
+            placeSelected = selectedPlace != null,
             onUndo = actions.onUndo,
             onChooseSegment = { chosen ->
                 val openTracks = actions.onOpenTracks
@@ -263,7 +250,7 @@ internal fun FavouritesListsBody(
             },
             onSort = { panel = SavedPanel.SORT },
             onAdd = { panel = SavedPanel.NEW_GROUP },
-            onShowOnMap = { selectedPosition?.let(showOnMap) },
+            onShowOnMap = { selectedPlace?.let(showOnMap) },
             modifier = bottomModifier,
         )
     }

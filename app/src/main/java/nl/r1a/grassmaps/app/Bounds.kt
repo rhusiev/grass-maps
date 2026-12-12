@@ -5,6 +5,7 @@ import nl.r1a.grassmaps.plugin.api.model.Camera
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.WebMercator
 import kotlin.math.cos
+import kotlin.math.sin
 
 /** The north-up box around [points], or null when there is nothing to fit. */
 internal fun boundsOf(points: List<GeoPoint>?): BoundingBox? {
@@ -39,6 +40,27 @@ internal fun viewportBounds(
     val west = (camera.center.longitude - halfLon).coerceIn(-MAX_LONGITUDE, MAX_LONGITUDE)
     val east = (camera.center.longitude + halfLon).coerceIn(-MAX_LONGITUDE, MAX_LONGITUDE)
     return BoundingBox(GeoPoint(south, west), GeoPoint(north, east))
+}
+
+/**
+ * The centre that keeps the zoom and bearing of [camera] and draws [point] in
+ * the middle of the map a bottom sheet of [sheetDp] leaves visible. The tilt is
+ * ignored, so on a tilted map the point sits only near that middle.
+ */
+internal fun centerAboveSheet(
+    camera: Camera,
+    point: GeoPoint,
+    sheetDp: Float,
+): GeoPoint {
+    val meters = WebMercator.metersPerPixel(point.latitude, camera.zoom) * sheetDp / HALF
+    val bearing = Math.toRadians(camera.bearing)
+    val latScale = cos(Math.toRadians(point.latitude)).coerceAtLeast(MIN_COS)
+    return GeoPoint(
+        latitude = (point.latitude - meters * cos(bearing) / METERS_PER_DEGREE).coerceIn(-MAX_LATITUDE, MAX_LATITUDE),
+        longitude =
+            (point.longitude - meters * sin(bearing) / (METERS_PER_DEGREE * latScale))
+                .coerceIn(-MAX_LONGITUDE, MAX_LONGITUDE),
+    )
 }
 
 private const val MIN_COS = 0.01

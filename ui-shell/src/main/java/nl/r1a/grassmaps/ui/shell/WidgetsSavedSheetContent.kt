@@ -14,11 +14,11 @@ enum class SavedTileGlyph { Home, Place, Track }
 sealed interface SavedTileTarget {
     val center: GeoPoint?
 
-    /** A saved place: the map moves to [position]. */
+    /** A saved place: the map opens the card of [place] and moves to it. */
     data class Place(
-        val position: GeoPoint,
+        val place: SavedPlaceRow,
     ) : SavedTileTarget {
-        override val center: GeoPoint get() = position
+        override val center: GeoPoint? get() = place.position
     }
 
     /** A saved track: the map opens the track's card and moves to its [start]. */
@@ -81,7 +81,11 @@ fun savedSheetContent(
     val special = FavouriteSpecial.entries.mapNotNull { kind -> places.firstOrNull { it.special == kind } }
     val others = orderedPlaces(places - special.toSet(), input.origin, format)
     val tracks = input.tracks.filterNot { it.hidden }.sortedByDescending { it.savedAtMillis }
-    val placeTile = { point: FavouritePointSummary -> point.position?.let { placeTile(point, it, input, format) } }
+    val placeTile = { point: FavouritePointSummary ->
+        point.position?.let { position ->
+            savedPlaceRow(input.places, point.id, format.strings)?.let { row -> placeTile(point, position, row, input, format) }
+        }
+    }
     val tiles =
         special.mapNotNull(placeTile) +
             tracks.take(1).map { trackTile(it, format) } +
@@ -105,6 +109,7 @@ private fun orderedPlaces(
 private fun placeTile(
     point: FavouritePointSummary,
     position: GeoPoint,
+    row: SavedPlaceRow,
     input: SavedSheetInput,
     format: SavedSheetFormat,
 ): SavedTile {
@@ -124,7 +129,7 @@ private fun placeTile(
         detail = detail,
         glyph = if (point.special == FavouriteSpecial.HOME) SavedTileGlyph.Home else SavedTileGlyph.Place,
         colour = colour,
-        target = SavedTileTarget.Place(position),
+        target = SavedTileTarget.Place(row),
     )
 }
 

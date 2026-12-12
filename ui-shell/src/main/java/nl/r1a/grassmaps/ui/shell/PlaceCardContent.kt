@@ -39,6 +39,8 @@ data class PlaceCardContent(
     val attributes: List<PlaceCardRow>,
     val coordinates: List<PlaceCardRow>,
     val shortcuts: List<PlaceCardShortcutRow>,
+    /** True for a place that is already saved: the sheet then offers no Save tile. */
+    val saved: Boolean = false,
 ) {
     val isEmpty: Boolean
         get() =
@@ -120,7 +122,9 @@ fun placeCardSheet(
     }
     val tiles =
         buildList {
-            add(PlaceCardTile(PlaceCardTileAction.Save, strings.resolve(SAVE_ACTION_LABEL)))
+            if (!content.saved) {
+                add(PlaceCardTile(PlaceCardTileAction.Save, strings.resolve(SAVE_ACTION_LABEL)))
+            }
             shortcutLink(PlaceCardAction.SHARE)?.let { link ->
                 add(PlaceCardTile(PlaceCardTileAction.Share, strings.resolve(SHARE_ACTION_LABEL), link))
             }
@@ -190,6 +194,7 @@ fun placeCardContent(
         attributes = card.attributes.rows(strings),
         coordinates = card.coordinates.rows(strings),
         shortcuts = card.shortcuts.shortcutRows(strings),
+        saved = card.saved,
     )
 
 private fun List<PlaceCardEntry>.rows(strings: Strings): List<PlaceCardRow> =

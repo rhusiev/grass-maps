@@ -15,15 +15,23 @@ class SavedMapWiringTest {
     private val mapScreen = File(MAP_SCREEN).readText()
 
     @Test
-    fun theSavedSheetGetsACameraActionForTheSelectedPoint() {
+    fun theSavedScreenPresentsThePlaceOverTheMap() {
         val call =
             mapScreen
                 .substringAfter("FavouritesListsHost(")
                 .substringBefore("modifier = modifier,")
-        assertTrue("the Saved sheet has no map callback", call.contains("onShowOnMap = { point ->"))
-        assertTrue("the map callback does not launch", call.contains("scope.launch"))
-        assertTrue("the map callback does not move the camera", call.contains("CameraUpdate(center = point)"))
-        assertTrue("the camera failure is not logged", call.contains("onFailure"))
+        assertTrue("the Saved sheet has no map callback", call.contains("onShowOnMap = { place ->"))
+        val action = call.substringAfter("onShowOnMap = { place ->").substringBefore("\n        },")
+        assertTrue("the place card is not shown", action.contains("savedPlaceCard(place)?.let(PlaceCardSession::show)"))
+        val present = mapScreen.substringAfter("LaunchedEffect(placeCard, surface.host) {").substringBefore("\n    }\n")
+        assertTrue("another card would move the camera", present.contains("placeCard?.takeIf { it.saved }?.position"))
+        assertTrue("a followed fix would pull the map back", present.contains("container.cameraModes.free()"))
+        assertTrue("the sheet would cover the place", present.contains("centerOnSaved(surface, centerAboveSheet("))
+        assertTrue("opening a place plans or starts a route", !Regex("(?i)plan|navig").containsMatchIn(present))
+        assertTrue("Show on map plans or starts a route", !Regex("(?i)plan|nav").containsMatchIn(action))
+        val center = mapScreen.substringAfter("private suspend fun centerOnSaved(").substringBefore("\n}\n")
+        assertTrue("the camera does not move", center.contains("CameraUpdate(center = point)"))
+        assertTrue("the camera failure is not logged", center.contains("onFailure"))
 
         val helper =
             mapScreen
@@ -50,10 +58,15 @@ class SavedMapWiringTest {
     fun theChevronSheetTilesMoveTheCamera() {
         val tile = mapScreen.substringAfter("val openSavedTile:").substringBefore("\n    }\n")
         assertTrue("a track tile does not open the track card", tile.contains("openTrack(target.id)"))
-        assertTrue("a tile does not move the camera", tile.contains("CameraUpdate(center = point)"))
-        assertTrue("the camera failure is not logged", tile.contains("onFailure"))
+        assertTrue("a place tile does not open the card", tile.contains("savedPlaceCard(target.place)?.let(PlaceCardSession::show)"))
+        assertTrue("a track tile does not move the camera", tile.contains("centerOnSaved(surface, point)"))
         val sheet = mapScreen.substringAfter("if (widgetsSavedSheetOpen && !navigationActive) {")
         assertTrue("the sheet does not route tile taps", sheet.contains("openSavedTile(tile.target)"))
+    }
+
+    @Test
+    fun backClosesThePlaceCardInsteadOfTheApp() {
+        assertTrue(mapScreen.contains("BackHandler(enabled = placeCard != null) { PlaceCardSession.hide() }"))
     }
 
     private companion object {

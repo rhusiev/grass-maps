@@ -17,6 +17,7 @@
     <string name="place_card_share">Share</string>
     <string name="place_card_open_action">Open</string>
     <string name="place_card_copy">Copy</string>
+    <string name="place_card_note">Note</string>
     <string name="place_card_walk_estimate">estimated %1$s on foot</string>
 
     <string name="favourites_lists_close">Close the lists</string>
@@ -60,6 +61,7 @@
     <string name="saved_screen_create">Create</string>
     <string name="saved_screen_cancel">Cancel</string>
     <string name="saved_screen_recolour">Color for %1$s</string>
+    <string name="saved_screen_place_actions">Actions for %1$s</string>
     <string name="saved_screen_show_on_map">Show on map</string>
     <string name="saved_screen_set_home">Set as Home</string>
     <string name="saved_screen_set_work">Set as Work</string>

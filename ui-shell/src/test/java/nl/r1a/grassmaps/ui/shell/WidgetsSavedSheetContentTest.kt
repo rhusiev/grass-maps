@@ -70,7 +70,8 @@ class WidgetsSavedSheetContentTest {
     fun aTileTapMovesTheMapToThePlaceOrTheTrackStart() {
         val tiles = savedSheetContent(input(origin = ORIGIN), FORMAT).tiles.associateBy { it.key }
 
-        assertEquals(SavedTileTarget.Place(NEAR), tiles.getValue("place:near").target)
+        val place = tiles.getValue("place:near").target as SavedTileTarget.Place
+        assertEquals("near", place.place.id)
         assertEquals(NEAR, tiles.getValue("place:near").target.center)
         val track = tiles.getValue("track:new").target
         assertEquals(SavedTileTarget.Track("new", TRACK_START), track)

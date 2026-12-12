@@ -1163,15 +1163,17 @@ private fun MapContent(
             }
         }
     }
-    // A Saved tile in the chevron's sheet: a place moves the map to it, a
-    // track opens its card and moves the map to its start.
+    // A Saved tile in the chevron's sheet opens the item's card. A place's card
+    // moves the map itself; a track moves it to the track's start here.
     val openSavedTile: (SavedTileTarget) -> Unit = { target ->
-        if (target is SavedTileTarget.Track) openTrack(target.id)
-        target.center?.let { point ->
-            scope.launch {
-                surface.host
-                    .animateCamera(CameraUpdate(center = point))
-                    .onFailure { error -> Log.w(TAG, "show saved item on map failed: $error") }
+        when (target) {
+            is SavedTileTarget.Place -> {
+                savedPlaceCard(target.place)?.let(PlaceCardSession::show)
+            }
+
+            is SavedTileTarget.Track -> {
+                openTrack(target.id)
+                target.center?.let { point -> scope.launch { centerOnSaved(surface, point) } }
             }
         }
     }
@@ -1376,6 +1378,18 @@ private fun MapContent(
                     Log.w(TAG, "route not fitted: $error")
                 }
             }
+        }
+    }
+    // An opened saved place is drawn above its own card, and following stops
+    // first, so the next fix does not pull the map back to the user.
+    LaunchedEffect(placeCard, surface.host) {
+        val point = placeCard?.takeIf { it.saved }?.position ?: return@LaunchedEffect
+        container.cameraModes.free().onFailure { error -> Log.w(TAG, "following not stopped: $error") }
+        fitAfterSheetSettles(
+            insets = snapshotFlow { bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0 },
+            camera = surface.host.camera,
+        ) { sheetPx ->
+            centerOnSaved(surface, centerAboveSheet(surface.host.camera.value, point, with(density) { sheetPx.toDp().value }))
         }
     }
     // T-0612: one Save path and one Start path. The planner sheet and the
@@ -1991,10 +2005,13 @@ private fun MapContent(
             )
         }
         if (!navigationActive) {
+            BackHandler(enabled = placeCard != null) { PlaceCardSession.hide() }
             PlaceCardHost(
                 card = placeCard,
                 strings = container.strings,
-                origin = lastFix?.position ?: cameraNow().center,
+                // The camera sits on an opened saved place, so without a fix its
+                // distance would read zero: that card then shows no distance.
+                origin = lastFix?.position ?: cameraNow().center.takeUnless { placeCard?.saved == true },
                 units = units,
                 onClose = { PlaceCardSession.hide() },
                 onAction = { link ->
@@ -3055,6 +3072,15 @@ private fun MapContent(
     }
 }
 
+private suspend fun centerOnSaved(
+    surface: MapSurface,
+    point: GeoPoint,
+) {
+    surface.host
+        .animateCamera(CameraUpdate(center = point))
+        .onFailure { error -> Log.w(TAG, "show saved item on map failed: $error") }
+}
+
 /** The full Saved screen over the map, with its commands and the persisted visibility store. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -3132,12 +3158,8 @@ private fun MapSavedListsHost(
                 }
             }
         },
-        onShowOnMap = { point ->
-            scope.launch {
-                surface.host
-                    .animateCamera(CameraUpdate(center = point))
-                    .onFailure { error -> Log.w(TAG, "show saved place on map failed: $error") }
-            }
+        onShowOnMap = { place ->
+            savedPlaceCard(place)?.let(PlaceCardSession::show)
         },
         onOpenTracks = {
             onClose()

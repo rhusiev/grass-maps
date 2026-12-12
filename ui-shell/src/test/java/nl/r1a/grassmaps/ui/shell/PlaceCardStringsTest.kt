@@ -47,6 +47,8 @@ class PlaceCardStringsTest {
                 "place_card_open_action",
                 "place_card_copy",
                 "place_card_walk_estimate",
+                "place_card_note",
+                "saved_screen_place_actions",
                 "favourites_lists_close",
                 "favourites_lists_undo",
                 "favourites_lists_no_list",

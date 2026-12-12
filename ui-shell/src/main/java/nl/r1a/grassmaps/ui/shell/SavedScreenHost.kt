@@ -57,10 +57,15 @@ import nl.r1a.grassmaps.plugin.ui.api.selectedSegment
 internal val SAVED_COMMANDS: SavedCommands =
     SavedCommands(search = true, map = true, sort = true, add = true, visibility = true)
 
-/** What a tap on a saved row asks the host to do. */
+/**
+ * What a saved row asks the host to do: a tap on the row opens the place, and
+ * its trailing control opens the place's own actions under the row.
+ */
 internal class SavedRowActions(
     val selectedPlace: String?,
-    val onSelectPlace: (SavedPlaceRow) -> Unit,
+    val onOpenPlace: (SavedPlaceRow) -> Unit,
+    val onToggleActions: (SavedPlaceRow) -> Unit,
+    val actionsLabel: (SavedPlaceRow) -> String,
     val onRecolour: (list: String, color: String) -> Unit,
     val placeActions: @Composable (SavedPlaceRow) -> Unit,
 )
@@ -508,26 +513,41 @@ private fun SavedPlace(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
                 .background(
                     if (selected) colors.accent.copy(alpha = SELECTED_ALPHA) else Color.Transparent,
                     RoundedCornerShape(FIELD_CORNER_DP.dp),
-                ).selectable(selected = selected, role = Role.Button) { actions.onSelectPlace(place) }
-                .padding(start = PLACE_INDENT_DP.dp, end = SMALL_GAP_DP.dp, top = SMALL_GAP_DP.dp, bottom = SMALL_GAP_DP.dp),
+                ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
     ) {
-        Box(
+        Row(
             modifier =
                 Modifier
-                    .size(PLACE_DOT_DP.dp)
-                    .background(colour?.let { Color(it) } ?: colors.muted, CircleShape),
-        )
-        Column(modifier = Modifier.weight(ListChromeMetrics.WEIGHT_ONE)) {
-            BasicText(text = place.name, style = bodyStyle())
-            place.detail?.let { detail -> BasicText(text = detail, style = noteStyle()) }
+                    .weight(ListChromeMetrics.WEIGHT_ONE)
+                    .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
+                    .clickable(role = Role.Button) { actions.onOpenPlace(place) }
+                    .padding(start = PLACE_INDENT_DP.dp, end = SMALL_GAP_DP.dp, top = SMALL_GAP_DP.dp, bottom = SMALL_GAP_DP.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(PLACE_DOT_DP.dp)
+                        .background(colour?.let { Color(it) } ?: colors.muted, CircleShape),
+            )
+            Column(modifier = Modifier.weight(ListChromeMetrics.WEIGHT_ONE)) {
+                BasicText(text = place.name, style = bodyStyle())
+                place.detail?.let { detail -> BasicText(text = detail, style = noteStyle()) }
+            }
+            place.special?.let { special -> BasicText(text = special, style = bodyStyle().copy(fontWeight = FontWeight.SemiBold)) }
         }
-        place.special?.let { special -> BasicText(text = special, style = bodyStyle().copy(fontWeight = FontWeight.SemiBold)) }
+        IconButton(
+            icon = if (selected) ShellIcons.ChevronUp else ShellIcons.ChevronDown,
+            label = actions.actionsLabel(place),
+            filled = false,
+            tint = colors.muted,
+            onClick = { actions.onToggleActions(place) },
+        )
     }
     if (selected) {
         actions.placeActions(place)

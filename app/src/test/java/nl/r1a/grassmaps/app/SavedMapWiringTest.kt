@@ -26,6 +26,8 @@ class SavedMapWiringTest {
         val present = mapScreen.substringAfter("LaunchedEffect(placeCard, surface.host) {").substringBefore("\n    }\n")
         assertTrue("another card would move the camera", present.contains("placeCard?.takeIf { it.saved }?.position"))
         assertTrue("a followed fix would pull the map back", present.contains("container.cameraModes.free()"))
+        assertTrue("the last followed position would cancel the move", present.contains("movement = mapPans"))
+        assertTrue("a pan is not counted", mapScreen.substringAfter("onManualPan = {").startsWith("\n                mapPans.value += 1"))
         assertTrue("the sheet would cover the place", present.contains("centerOnSaved(surface, centerAboveSheet("))
         assertTrue("opening a place plans or starts a route", !Regex("(?i)plan|navig").containsMatchIn(present))
         assertTrue("Show on map plans or starts a route", !Regex("(?i)plan|nav").containsMatchIn(action))

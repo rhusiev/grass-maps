@@ -166,6 +166,40 @@ class MapContentStateTest {
         }
 
     @Test
+    fun aCameraStillSettlingFromFollowingDoesNotCancelTheFit() =
+        runTest {
+            val camera = MutableStateFlow(CAMERA)
+            val fits = mutableListOf<Int>()
+            val followed =
+                flow {
+                    emit(520)
+                    camera.value = CAMERA.copy(center = GeoPoint(49.85, 24.04))
+                    awaitCancellation()
+                }
+
+            fitAfterSheetSettles(followed, camera, movement = MutableStateFlow(0)) { sheetPx -> fits += sheetPx }
+
+            assertEquals(listOf(520), fits)
+        }
+
+    @Test
+    fun aUserPanDuringTheWaitCancelsTheFitAfterFollowing() =
+        runTest {
+            val pans = MutableStateFlow(0)
+            val fits = mutableListOf<Int>()
+            val panned =
+                flow {
+                    emit(520)
+                    pans.value += 1
+                    awaitCancellation()
+                }
+
+            fitAfterSheetSettles(panned, MutableStateFlow(CAMERA), movement = pans) { sheetPx -> fits += sheetPx }
+
+            assertEquals(emptyList<Int>(), fits)
+        }
+
+    @Test
     fun aSheetThatGrowsAfterTheFirstFitIsFittedAgain() =
         runTest {
             val fits = mutableListOf<Int>()

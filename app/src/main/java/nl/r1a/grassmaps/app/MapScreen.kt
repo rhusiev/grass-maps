@@ -85,6 +85,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
@@ -1380,6 +1381,7 @@ private fun MapContent(
             }
         }
     }
+    val mapPans = remember { MutableStateFlow(0) }
     // An opened saved place is drawn above its own card, and following stops
     // first, so the next fix does not pull the map back to the user.
     LaunchedEffect(placeCard, surface.host) {
@@ -1388,6 +1390,7 @@ private fun MapContent(
         fitAfterSheetSettles(
             insets = snapshotFlow { bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0 },
             camera = surface.host.camera,
+            movement = mapPans,
         ) { sheetPx ->
             centerOnSaved(surface, centerAboveSheet(surface.host.camera.value, point, with(density) { sheetPx.toDp().value }))
         }
@@ -1519,6 +1522,7 @@ private fun MapContent(
                 }
             },
             onManualPan = {
+                mapPans.value += 1
                 if (navigationActive) {
                     cameraPanned = true
                     panSequence += 1
@@ -4034,50 +4038,58 @@ internal suspend fun settledBottomInsetPx(insets: Flow<Int>): Int =
     } ?: 0
 
 /**
- * Fits the camera once the sheet has settled, unless the camera moved while
+ * Fits the camera once the sheet has settled, unless [movement] changed while
  * waiting. A pan or zoom during the wait is the user's, and a late fit would
  * snatch it back.
  *
+ * [movement] is the camera itself by default. A caller that stops following
+ * first passes a count of the user's own pans: the engine still reports the
+ * last followed position after the stop, and the camera alone cannot tell that
+ * from a pan.
+ *
  * The sheet can still grow after it first held its height, because its route
  * summary and warnings arrive later. For [INSET_REFIT_WINDOW_MS] after the
- * first fit, every new settled height fits again, as long as the camera is
- * where the previous fit left it.
+ * first fit, every new settled height fits again, as long as [movement] holds
+ * the value it had once the previous fit came to rest.
  */
 @OptIn(FlowPreview::class)
 internal suspend fun fitAfterSheetSettles(
     insets: Flow<Int>,
     camera: StateFlow<Camera>,
+    movement: StateFlow<Any> = camera,
     fit: suspend (sheetPx: Int) -> Unit,
 ) {
-    val before = camera.value
+    val before = movement.value
     var fittedPx = settledBottomInsetPx(insets)
-    if (camera.value != before) {
+    if (movement.value != before) {
         return
     }
     fit(fittedPx)
-    var expected = settledCamera(camera)
+    awaitSettled(camera)
+    var expected = movement.value
     withTimeoutOrNull(INSET_REFIT_WINDOW_MS) {
         insets
             .debounce(INSET_SETTLE_MS)
             .filter { inset -> inset > 0 && inset != fittedPx }
-            .takeWhile { camera.value == expected }
+            .takeWhile { movement.value == expected }
             .collect { inset ->
                 fit(inset)
                 fittedPx = inset
-                expected = settledCamera(camera)
+                awaitSettled(camera)
+                expected = movement.value
             }
     }
 }
 
 /**
- * The camera once its animation stopped. The fit animates, so a read right
+ * Waits until the camera's animation stopped. The fit animates, so a read right
  * after it still shows the position the animation started from, and that would
  * make every later comparison fail.
  */
-private suspend fun settledCamera(camera: StateFlow<Camera>): Camera =
-    withTimeoutOrNull(INSET_SETTLE_TIMEOUT_MS) {
-        camera.debounce(INSET_SETTLE_MS).first()
-    } ?: camera.value
+@OptIn(FlowPreview::class)
+private suspend fun awaitSettled(camera: StateFlow<Camera>) {
+    withTimeoutOrNull(INSET_SETTLE_TIMEOUT_MS) { camera.debounce(INSET_SETTLE_MS).first() }
+}
 
 private const val INSET_SETTLE_MS = 150L
 private const val INSET_SETTLE_TIMEOUT_MS = 1_500L

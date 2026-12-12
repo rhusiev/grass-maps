@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.ui.shell
 
+import androidx.compose.ui.unit.dp
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.PlaceCard
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
@@ -59,11 +60,24 @@ class PlaceCardActionRowDesignTest {
         assertTrue("the Route label wraps", route.contains("FittedLabel("))
         assertTrue("the Route label touches the button's edges", route.contains("padding(horizontal = ACTION_PADDING_DP.dp)"))
 
-        val copy = host.substringAfter("trailingAction?.let { trailing ->").substringBefore("private fun Tiles(")
+        val copy = host.substringAfter("private fun CopyButton(").substringBefore("private fun Tiles(")
         assertTrue("the Copy target lost its minimum", copy.contains(".sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp"))
         assertFalse("a fixed box cuts the Copy label", copy.contains(".size("))
         assertTrue("the Copy label wraps", copy.contains("FittedLabel("))
-        assertTrue("a long Copy label squeezes the coordinate", copy.contains("coerceAtMost(COPY_LABEL_MAX_DP.dp)"))
+        assertTrue("a long Copy label squeezes the coordinate", copy.contains("coerceAtMost(maxLabelWidth)"))
+        assertEquals("a long Copy label squeezes the coordinate", 88.dp, copyTargetWidth(140.dp))
+        assertEquals("a short Copy label shrinks its target", 48.dp, copyTargetWidth(20.dp))
+    }
+
+    @Test
+    fun coordinatesGoUnderTheirLabelsWhenANumberDoesNotFit() {
+        val numbers = listOf(136.dp, 177.dp, 150.dp)
+        val ukrainianCopy = copyTargetWidth(140.dp)
+
+        assertTrue("a 360 dp screen breaks the number", coordinatesStack(328.dp, ukrainianCopy, numbers))
+        assertFalse("a 411 dp screen has room beside the label", coordinatesStack(379.dp, ukrainianCopy, numbers))
+        assertTrue("a later row breaks its number", coordinatesStack(328.dp, 0.dp, listOf(136.dp, 200.dp)))
+        assertFalse("Copy narrows a row it is not in", coordinatesStack(328.dp, ukrainianCopy, listOf(100.dp, 190.dp)))
     }
 
     @Test

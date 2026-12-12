@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
@@ -126,13 +128,13 @@ fun PlaceCardHost(
         content.openingState?.let { row ->
             LabeledRow(label = row.label, value = row.value, colors = colors, onAction = onAction)
         }
-        Section(
+        CoordinateSection(
             title = strings.resolve(COORDINATES_TITLE),
             rows = sheet.coordinates,
             colors = colors,
             onAction = onAction,
-            trailingAction = sheet.copyLink,
-            trailingLabel = strings.resolve(COPY_ACTION_LABEL),
+            copyLink = sheet.copyLink,
+            copyLabel = strings.resolve(COPY_ACTION_LABEL),
         )
         Section(title = strings.resolve(CONTACT_TITLE), rows = content.contacts, colors = colors, onAction = onAction)
         Section(
@@ -186,6 +188,7 @@ private fun Section(
     onAction: (PlaceCardLink) -> Unit,
     trailingAction: PlaceCardLink? = null,
     trailingLabel: String = "",
+    stacked: Boolean = false,
 ) {
     if (rows.isEmpty()) {
         return
@@ -203,8 +206,70 @@ private fun Section(
             onAction = onAction,
             trailingAction = if (index == 0) trailingAction else null,
             trailingLabel = trailingLabel,
+            stacked = stacked,
         )
     }
+}
+
+/**
+ * The coordinate rows with Copy beside the first one. When a number does not
+ * fit between its label and Copy, every value goes under its label, so no
+ * number breaks and the rows keep one layout.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun CoordinateSection(
+    title: String,
+    rows: List<PlaceCardRow>,
+    colors: ShellColors,
+    onAction: (PlaceCardLink) -> Unit,
+    copyLink: PlaceCardLink?,
+    copyLabel: String,
+) {
+    if (rows.isEmpty()) {
+        return
+    }
+    val copyWidth = if (copyLink == null) 0.dp else copyTargetWidth(textWidth(copyLabel, copyStyle(colors)))
+    val numberWidths = rows.map { row -> row.value.split(' ').maxOf { textWidth(it, valueStyle(colors)) } }
+    BoxWithConstraints {
+        val stacked = coordinatesStack(maxWidth, copyWidth, numberWidths)
+        Column(verticalArrangement = Arrangement.spacedBy(SHEET_SECTION_GAP_DP.dp)) {
+            Section(
+                title = title,
+                rows = rows,
+                colors = colors,
+                onAction = onAction,
+                trailingAction = copyLink,
+                trailingLabel = copyLabel,
+                stacked = stacked,
+            )
+        }
+    }
+}
+
+/** Whether one of [numberWidths] overruns its value column; [copyWidth] narrows only the first row. */
+internal fun coordinatesStack(
+    rowWidth: Dp,
+    copyWidth: Dp,
+    numberWidths: List<Dp>,
+): Boolean {
+    val column = rowWidth - ROW_LABEL_WIDTH_DP.dp
+    return numberWidths.withIndex().any { (index, width) -> width > if (index == 0) column - copyWidth else column }
+}
+
+/** The Copy target's width beside a value, for a label [labelWidth] wide. */
+internal fun copyTargetWidth(labelWidth: Dp): Dp =
+    (labelWidth.coerceAtMost(COPY_LABEL_MAX_DP.dp) + (COPY_PADDING_DP * 2).dp)
+        .coerceAtLeast(MapControlMetrics.TAP_TARGET_DP.dp)
+
+/** The width of [text] on one line, at the current font scale. */
+@Composable
+private fun textWidth(
+    text: String,
+    style: TextStyle,
+): Dp {
+    val measured = rememberTextMeasurer().measure(text, style, softWrap = false, maxLines = 1)
+    return with(LocalDensity.current) { measured.size.width.toDp() }
 }
 
 @Suppress("ktlint:standard:function-naming")
@@ -217,54 +282,53 @@ private fun LabeledRow(
     onAction: (PlaceCardLink) -> Unit = {},
     trailingAction: PlaceCardLink? = null,
     trailingLabel: String = "",
+    stacked: Boolean = false,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = if (link == null) 0.dp else MapControlMetrics.TAP_TARGET_DP.dp)
-                .then(if (link == null) Modifier else Modifier.clickable(role = Role.Button) { onAction(link) }),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(
-            text = label,
-            modifier = Modifier.width(ROW_LABEL_WIDTH_DP.dp),
-            style = secondaryStyle(colors),
-        )
-        BasicText(
-            text = value,
-            modifier = Modifier.weight(1f),
-            style = TextStyle(color = colors.ink, fontSize = ROW_FONT_SP.sp),
-        )
-        trailingAction?.let { trailing ->
-            Box(
-                modifier =
-                    Modifier
-                        .sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp, minHeight = MapControlMetrics.TAP_TARGET_DP.dp)
-                        .clickable(role = Role.Button) { onAction(trailing) }
-                        .padding(horizontal = COPY_PADDING_DP.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CopyLabel(trailingLabel, colors)
+    val rowModifier =
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = if (link == null) 0.dp else MapControlMetrics.TAP_TARGET_DP.dp)
+            .then(if (link == null) Modifier else Modifier.clickable(role = Role.Button) { onAction(link) })
+    if (stacked) {
+        Column(modifier = rowModifier, verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(text = label, modifier = Modifier.weight(1f), style = secondaryStyle(colors))
+                trailingAction?.let { CopyButton(trailingLabel, colors, Dp.Infinity) { onAction(it) } }
             }
+            BasicText(text = value, style = valueStyle(colors))
+        }
+    } else {
+        Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
+            BasicText(text = label, modifier = Modifier.width(ROW_LABEL_WIDTH_DP.dp), style = secondaryStyle(colors))
+            BasicText(text = value, modifier = Modifier.weight(1f), style = valueStyle(colors))
+            trailingAction?.let { CopyButton(trailingLabel, colors, COPY_LABEL_MAX_DP.dp) { onAction(it) } }
         }
     }
 }
 
 /**
- * The Copy label at its own width, up to [COPY_LABEL_MAX_DP]. A longer one
- * shrinks there, so the coordinate beside it never breaks inside a number.
+ * The Copy action at its label's own width, up to [maxLabelWidth]. A longer
+ * label shrinks there, so it leaves the value beside it its column.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun CopyLabel(
+private fun CopyButton(
     text: String,
     colors: ShellColors,
+    maxLabelWidth: Dp,
+    onClick: () -> Unit,
 ) {
-    val style = TextStyle(color = colors.accent, fontSize = ACTION_FONT_SP.sp)
-    val measured = rememberTextMeasurer().measure(text, style, softWrap = false, maxLines = 1)
-    val width = with(LocalDensity.current) { measured.size.width.toDp() }
-    FittedLabel(text = text, style = style, modifier = Modifier.width(width.coerceAtMost(COPY_LABEL_MAX_DP.dp)))
+    val style = copyStyle(colors)
+    Box(
+        modifier =
+            Modifier
+                .sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp, minHeight = MapControlMetrics.TAP_TARGET_DP.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = COPY_PADDING_DP.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        FittedLabel(text = text, style = style, modifier = Modifier.width(textWidth(text, style).coerceAtMost(maxLabelWidth)))
+    }
 }
 
 /** The single row of Save, Share and Open tiles above the pinned Route action. */
@@ -337,6 +401,10 @@ private fun Line(
 }
 
 private fun secondaryStyle(colors: ShellColors): TextStyle = TextStyle(color = colors.muted, fontSize = ROW_FONT_SP.sp)
+
+private fun valueStyle(colors: ShellColors): TextStyle = TextStyle(color = colors.ink, fontSize = ROW_FONT_SP.sp)
+
+private fun copyStyle(colors: ShellColors): TextStyle = TextStyle(color = colors.accent, fontSize = ACTION_FONT_SP.sp)
 
 // ShellIcons has no bookmark/share/open glyph, and the icon set belongs to
 // plugin-ui-api. These three vectors follow the place-card prototype paths so

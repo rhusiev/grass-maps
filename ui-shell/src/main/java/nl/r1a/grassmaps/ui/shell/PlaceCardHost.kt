@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
@@ -147,7 +148,7 @@ private fun CardHeader(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(HEADER_GAP_DP.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         content.name?.let { name ->
@@ -159,7 +160,10 @@ private fun CardHeader(
                         fontSize = TITLE_FONT_SP.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                modifier = Modifier.semantics { heading() },
+                maxLines = TITLE_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
+                // The name takes what the close button leaves, so a long one wraps instead of pushing it out.
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
         }
         SheetCloseButton(label = strings.resolve(CLOSE_DESCRIPTION), onClick = onClose)
@@ -405,7 +409,9 @@ private const val TILE_ICON_STROKE = 2f
 private const val TILE_FONT_SP = 13
 private const val ROW_LABEL_WIDTH_DP = 132
 private const val ACTION_CORNER_DP = 8
+private const val HEADER_GAP_DP = 8
 private const val TITLE_FONT_SP = 20
+private const val TITLE_MAX_LINES = 3
 private const val SECTION_FONT_SP = 13
 private const val ROW_FONT_SP = 15
 private const val ACTION_FONT_SP = 12

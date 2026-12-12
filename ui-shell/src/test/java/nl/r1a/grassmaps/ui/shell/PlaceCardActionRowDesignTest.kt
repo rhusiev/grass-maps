@@ -46,6 +46,14 @@ class PlaceCardActionRowDesignTest {
     }
 
     @Test
+    fun aLongNameLeavesTheCloseButtonItsWidth() {
+        val header = host.substringAfter("private fun CardHeader(").substringBefore("private fun Section(")
+        val name = header.substringBefore("SheetCloseButton(")
+        assertTrue("the name takes the close button's width", name.contains("Modifier.weight(1f)"))
+        assertTrue("a very long name grows without a bound", name.contains("maxLines = TITLE_MAX_LINES"))
+    }
+
+    @Test
     fun theThreeTileLabelsExistInBothLanguages() {
         val english = TestStringCatalog.read(ENGLISH).resolver()
         val ukrainian = TestStringCatalog.read(UKRAINIAN).resolver()

@@ -39,6 +39,14 @@ class MapDebugPanelPlacementTest {
         )
     }
 
+    @Test
+    fun thePanelLeavesTheThumbArcFree() {
+        assertTrue(
+            "the panel can cover Plan a route and take its tap",
+            panel.contains("end = BAR_PADDING_DP.dp + THUMB_ARC_WIDTH"),
+        )
+    }
+
     private companion object {
         const val HOST_FILE = "src/main/java/nl/r1a/grassmaps/app/MapScreen.kt"
     }

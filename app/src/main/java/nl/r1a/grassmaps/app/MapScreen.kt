@@ -258,6 +258,7 @@ import nl.r1a.grassmaps.ui.shell.RoutePreviewTime
 import nl.r1a.grassmaps.ui.shell.RouteSummaryCardContent
 import nl.r1a.grassmaps.ui.shell.SavedTileTarget
 import nl.r1a.grassmaps.ui.shell.SearchScreenHost
+import nl.r1a.grassmaps.ui.shell.THUMB_ARC_WIDTH
 import nl.r1a.grassmaps.ui.shell.TrackAnalysisPanel
 import nl.r1a.grassmaps.ui.shell.TrackImportConfirmSheet
 import nl.r1a.grassmaps.ui.shell.TrackImportNoticeBar
@@ -1846,11 +1847,13 @@ private fun MapContent(
         if (devToolsVisible && !navigationActive && devToolsPanel != null) {
             // A fixed middle-left anchor keeps the debug tools above the bottom
             // controls and clear of their changing reach. Sheets compose later
-            // and cover it, so it never moves as they open (T-0612).
+            // and cover it, so it never moves as they open (T-0612). The end
+            // padding keeps it beside the thumb arc: a panel over "Plan a
+            // route" took that button's tap and started the device check.
             devToolsPanel(
                 Modifier
                     .align(Alignment.CenterStart)
-                    .padding(start = BAR_PADDING_DP.dp),
+                    .padding(start = BAR_PADDING_DP.dp, end = BAR_PADDING_DP.dp + THUMB_ARC_WIDTH + WIDGET_GRID_GAP_DP.dp),
             )
         }
         val searchMode = searchOverlayMode(navigationActive, searchExpanded)

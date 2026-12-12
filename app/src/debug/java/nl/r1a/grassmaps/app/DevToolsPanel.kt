@@ -5,7 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -85,7 +86,7 @@ internal fun DevToolsPanel(
                 stringResource(R.string.dev_tools_memory, usedMemoryMb),
             ).joinToString(PANEL_SEPARATOR),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp)) {
+        PanelRow {
             PanelText(
                 stringResource(
                     if (state.replayActive) {
@@ -97,7 +98,7 @@ internal fun DevToolsPanel(
             )
             PanelText(stringResource(R.string.dev_check_build, BuildConfig.BUILD_COMMIT, BuildConfig.BUILD_COMMIT_TIME))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp)) {
+        PanelRow {
             PanelAction(stringResource(R.string.dev_tools_start_replay)) {
                 scope.launch { container.commandBus.invoke(DevToolsContract.startReplayCommand) }
             }
@@ -108,6 +109,17 @@ internal fun DevToolsPanel(
         }
         DeviceCheckState(checkUi)
     }
+}
+
+/** A row that wraps, because the panel is only as wide as the space beside the thumb arc. */
+@OptIn(ExperimentalLayoutApi::class)
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun PanelRow(content: @Composable () -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp),
+    ) { content() }
 }
 
 @Suppress("ktlint:standard:function-naming")

@@ -38,4 +38,17 @@ class ThumbArcTest {
             assertTrue("$later must be further left than $earlier", later.x < earlier.x)
         }
     }
+
+    @Test
+    fun theArcWidthHoldsEveryButton() {
+        for (count in 1..MAX_BUTTONS) {
+            val reach = thumbArcOffsets(count).maxOf { MapControlMetrics.TAP_TARGET_DP - it.x.value }
+            assertTrue("$count buttons reach $reach dp", reach <= THUMB_ARC_WIDTH.value + DELTA)
+        }
+    }
+
+    private companion object {
+        const val MAX_BUTTONS = 8
+        const val DELTA = 0.001f
+    }
 }

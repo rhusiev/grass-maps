@@ -46,3 +46,6 @@ fun thumbArcOffsets(
 private const val ARC_RADIUS_DP = 140
 private const val ARC_LIFT_DP = 20
 private const val QUARTER_TURN_DEGREES = 90.0
+
+/** The width the arc's buttons take from the bar anchor towards the start. */
+val THUMB_ARC_WIDTH: Dp = (ARC_RADIUS_DP + MapControlMetrics.TAP_TARGET_DP).dp

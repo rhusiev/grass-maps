@@ -62,7 +62,8 @@ class PlaceCardActionRowDesignTest {
         val copy = host.substringAfter("trailingAction?.let { trailing ->").substringBefore("private fun Tiles(")
         assertTrue("the Copy target lost its minimum", copy.contains(".sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp"))
         assertFalse("a fixed box cuts the Copy label", copy.contains(".size("))
-        assertTrue("the Copy label wraps", copy.contains("softWrap = false"))
+        assertTrue("the Copy label wraps", copy.contains("FittedLabel("))
+        assertTrue("a long Copy label squeezes the coordinate", copy.contains("coerceAtMost(COPY_LABEL_MAX_DP.dp)"))
     }
 
     @Test

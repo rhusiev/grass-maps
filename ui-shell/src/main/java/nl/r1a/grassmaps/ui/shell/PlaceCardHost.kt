@@ -24,11 +24,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -243,15 +245,26 @@ private fun LabeledRow(
                         .padding(horizontal = COPY_PADDING_DP.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(
-                    text = trailingLabel,
-                    style = TextStyle(color = colors.accent, fontSize = ACTION_FONT_SP.sp),
-                    softWrap = false,
-                    maxLines = 1,
-                )
+                CopyLabel(trailingLabel, colors)
             }
         }
     }
+}
+
+/**
+ * The Copy label at its own width, up to [COPY_LABEL_MAX_DP]. A longer one
+ * shrinks there, so the coordinate beside it never breaks inside a number.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun CopyLabel(
+    text: String,
+    colors: ShellColors,
+) {
+    val style = TextStyle(color = colors.accent, fontSize = ACTION_FONT_SP.sp)
+    val measured = rememberTextMeasurer().measure(text, style, softWrap = false, maxLines = 1)
+    val width = with(LocalDensity.current) { measured.size.width.toDp() }
+    FittedLabel(text = text, style = style, modifier = Modifier.width(width.coerceAtMost(COPY_LABEL_MAX_DP.dp)))
 }
 
 /** The single row of Save, Share and Open tiles above the pinned Route action. */
@@ -419,6 +432,7 @@ private const val ROW_LABEL_WIDTH_DP = 132
 private const val ACTION_CORNER_DP = 8
 private const val ACTION_PADDING_DP = 16
 private const val COPY_PADDING_DP = 4
+private const val COPY_LABEL_MAX_DP = 80
 private const val HEADER_GAP_DP = 8
 private const val TITLE_FONT_SP = 20
 private const val TITLE_MAX_LINES = 3

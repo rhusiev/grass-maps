@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -27,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -100,14 +103,16 @@ fun PlaceCardHost(
                         .clickable(role = Role.Button) { invokePlaceCardPrimary(sheet.primaryAction, onRoute) },
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(
+                FittedLabel(
                     text = sheet.routeLabel,
                     style =
                         TextStyle(
                             color = inkOn(colors.accent, colors),
                             fontSize = ROW_FONT_SP.sp,
                             fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
                         ),
+                    modifier = Modifier.padding(horizontal = ACTION_PADDING_DP.dp).fillMaxWidth(),
                 )
             }
         },
@@ -233,13 +238,16 @@ private fun LabeledRow(
             Box(
                 modifier =
                     Modifier
-                        .size(MapControlMetrics.TAP_TARGET_DP.dp)
-                        .clickable(role = Role.Button) { onAction(trailing) },
+                        .sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp, minHeight = MapControlMetrics.TAP_TARGET_DP.dp)
+                        .clickable(role = Role.Button) { onAction(trailing) }
+                        .padding(horizontal = COPY_PADDING_DP.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(
                     text = trailingLabel,
                     style = TextStyle(color = colors.accent, fontSize = ACTION_FONT_SP.sp),
+                    softWrap = false,
+                    maxLines = 1,
                 )
             }
         }
@@ -409,6 +417,8 @@ private const val TILE_ICON_STROKE = 2f
 private const val TILE_FONT_SP = 13
 private const val ROW_LABEL_WIDTH_DP = 132
 private const val ACTION_CORNER_DP = 8
+private const val ACTION_PADDING_DP = 16
+private const val COPY_PADDING_DP = 4
 private const val HEADER_GAP_DP = 8
 private const val TITLE_FONT_SP = 20
 private const val TITLE_MAX_LINES = 3

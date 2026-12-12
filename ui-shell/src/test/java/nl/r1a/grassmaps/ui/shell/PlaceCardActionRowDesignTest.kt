@@ -54,6 +54,18 @@ class PlaceCardActionRowDesignTest {
     }
 
     @Test
+    fun theRouteAndCopyLabelsStayWholeAtALargeFontScale() {
+        val route = host.substringAfter("invokePlaceCardPrimary(").substringBefore("content.address?.let")
+        assertTrue("the Route label wraps", route.contains("FittedLabel("))
+        assertTrue("the Route label touches the button's edges", route.contains("padding(horizontal = ACTION_PADDING_DP.dp)"))
+
+        val copy = host.substringAfter("trailingAction?.let { trailing ->").substringBefore("private fun Tiles(")
+        assertTrue("the Copy target lost its minimum", copy.contains(".sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp"))
+        assertFalse("a fixed box cuts the Copy label", copy.contains(".size("))
+        assertTrue("the Copy label wraps", copy.contains("softWrap = false"))
+    }
+
+    @Test
     fun theThreeTileLabelsExistInBothLanguages() {
         val english = TestStringCatalog.read(ENGLISH).resolver()
         val ukrainian = TestStringCatalog.read(UKRAINIAN).resolver()

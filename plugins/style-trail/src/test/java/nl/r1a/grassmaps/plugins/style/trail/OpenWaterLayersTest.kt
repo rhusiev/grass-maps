@@ -32,11 +32,24 @@ class OpenWaterLayersTest {
     fun aWaterPolygonBelowTheSurfaceDoesNotReachTheWaterFill() {
         val fill = filter("water__region")
 
-        assertFalse(StyleFilters.matches(fill, mapOf("kind" to "water", "layer" to -1)))
-        assertFalse(StyleFilters.matches(fill, mapOf("kind" to "water", "tunnel" to "culvert")))
-        assertTrue(StyleFilters.matches(fill, mapOf("kind" to "water")))
-        assertTrue(StyleFilters.matches(fill, mapOf("kind" to "lake", "layer" to 0)))
+        assertFalse(StyleFilters.matches(fill, polygon("kind" to "water", "layer" to -1)))
+        assertFalse(StyleFilters.matches(fill, polygon("kind" to "water", "tunnel" to "culvert")))
+        assertTrue(StyleFilters.matches(fill, polygon("kind" to "water")))
+        assertTrue(StyleFilters.matches(fill, polygon("kind" to "lake", "layer" to 0)))
     }
+
+    @Test
+    fun aRiverLineDoesNotReachTheWaterFill() {
+        val fill = filter("water__region")
+
+        assertFalse(StyleFilters.matches(fill, line("kind" to "river")))
+        assertFalse(StyleFilters.matches(fill, line("kind" to "stream", "layer" to 0)))
+        assertTrue(StyleFilters.matches(fill, polygon("kind" to "river")))
+    }
+
+    private fun polygon(vararg tags: Pair<String, Any>) = mapOf("\$type" to "Polygon", *tags)
+
+    private fun line(vararg tags: Pair<String, Any>) = mapOf("\$type" to "LineString", *tags)
 
     private fun filter(id: String): JsonElement? =
         provider

@@ -509,6 +509,11 @@
       "filter": [
         "all",
         [
+          "==",
+          "$type",
+          "Polygon"
+        ],
+        [
           "!=",
           "tunnel",
           "culvert"

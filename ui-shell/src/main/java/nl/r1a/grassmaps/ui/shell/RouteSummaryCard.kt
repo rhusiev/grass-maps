@@ -63,7 +63,8 @@ data class RouteSummaryCard(
 
 /**
  * Builds the read-only card from one published plan. The ends use the stop
- * list's label rule: a point without a label shows its coordinates.
+ * list's label rule: a point without a label shows its coordinates. An end the
+ * plan does not have yet is empty, and the card then says the start is not set.
  */
 fun routeSummaryCard(state: RoutePlanState): RouteSummaryCard =
     RouteSummaryCard(
@@ -109,10 +110,11 @@ private fun RouteEnds(
     card: RouteSummaryCard,
     strings: Strings,
 ) {
+    val from = card.from.ifEmpty { strings.resolve(START_UNSET_KEY) }
     Column(verticalArrangement = Arrangement.spacedBy(ENDS_ROW_GAP_DP.dp)) {
         EndRow(
-            text = card.from,
-            description = strings.resolve(FROM_DESCRIPTION_KEY, listOf(card.from)),
+            text = from,
+            description = strings.resolve(FROM_DESCRIPTION_KEY, listOf(from)),
             muted = true,
             glyph = { OriginGlyph() },
         )
@@ -220,6 +222,7 @@ private fun ConnectorGlyph() {
 
 private const val FROM_DESCRIPTION_KEY = "route_summary_from"
 private const val TO_DESCRIPTION_KEY = "route_summary_to"
+private const val START_UNSET_KEY = "route_summary_start_unset"
 private const val CARD_CORNER_DP = 10
 private const val CARD_PADDING_DP = 12
 private const val CARD_MAX_WIDTH_DP = 360

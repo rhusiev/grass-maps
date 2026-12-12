@@ -527,8 +527,12 @@ internal data class LayoutSheetOpen(
     val fromHalfSheet: Boolean = false,
 )
 
-/** Whether the read-only route card is composed for the plan's state (T-0612). */
-internal fun routeSummaryCardShown(status: RoutePlanStatus): Boolean = status == RoutePlanStatus.Ready
+/**
+ * Whether the read-only route card is composed for [plan] (T-0612). It names the
+ * destination from the moment one is set, so picking a start, planning and a
+ * failure never leave the user without the place the route goes to.
+ */
+internal fun routeSummaryCardShown(plan: RoutePlanState): Boolean = routePlanSheetShown(plan.status) && plan.destination != null
 
 /**
  * Whether any bottom sheet lies over the map. The flags cover the sheets whose
@@ -552,7 +556,7 @@ internal fun mapControlsShown(
     navigationActive: Boolean,
     status: RoutePlanStatus,
     sheetOpen: Boolean,
-): Boolean = !navigationActive && !routeSummaryCardShown(status) && !sheetOpen
+): Boolean = !navigationActive && status != RoutePlanStatus.Ready && !sheetOpen
 
 /**
  * The widget grid's top inset under the status bar. A shown route card sits at
@@ -1072,6 +1076,11 @@ private fun MapContent(
     // it to Stops, Details or Preferences and back; the sheet composes the
     // editable header only while Stops is in use. A cleared plan closes them.
     var routeSheetView by remember { mutableStateOf(RoutePlanSheetView.Summary) }
+    val planFromPosition by PlanFromPosition.start.collectAsState()
+    val shownPlan =
+        remember(plan, planFromPosition, container.strings) {
+            plan.namingMyPosition(planFromPosition, container.strings.resolve(MY_POSITION_KEY))
+        }
     var plannerWarningsVisible by remember { mutableStateOf(false) }
     var routeCardHeightPx by remember { mutableStateOf<Int?>(null) }
     var widgetsBottomPx by remember { mutableIntStateOf(0) }
@@ -1451,7 +1460,7 @@ private fun MapContent(
         }
     }
     val plannerSheetShown = routePlanSheetShown(plan.status)
-    val routeCardShown = !navigationActive && routeSummaryCardShown(plan.status)
+    val routeCardShown = !navigationActive && routeSummaryCardShown(plan)
     val bottomSheetShown =
         !navigationActive &&
             (
@@ -1607,7 +1616,7 @@ private fun MapContent(
         if (routeCardShown) {
             val cardInsets = routeCardInsets(with(density) { controlBarWidthPx.toDp() }, layout.arc)
             RouteSummaryCardContent(
-                card = routeSummaryCard(plan),
+                card = routeSummaryCard(shownPlan),
                 strings = container.strings,
                 modifier =
                     Modifier
@@ -2028,8 +2037,15 @@ private fun MapContent(
                     val position = place?.position
                     if (position != null) {
                         PlaceCardSession.hide()
+                        // The card timed the walk from this fix, so the plan starts there.
+                        // The destination goes first: one undo then asks for another start.
+                        val from = lastFix?.position
                         scope.launch {
                             setPlanPoint(container, RoutePlanRole.Destination, position, label = place.name)
+                            if (from != null) {
+                                PlanFromPosition.set(from)
+                                setPlanPoint(container, RoutePlanRole.Start, from, label = null)
+                            }
                         }
                     }
                 },
@@ -2225,7 +2241,7 @@ private fun MapContent(
         }
         if (!navigationActive && plannerSheetShown) {
             RoutePlanPanel(
-                state = plan,
+                state = shownPlan,
                 strings = container.strings,
                 recent = recentRoutes,
                 turnIndex = turnIndex,
@@ -4094,6 +4110,7 @@ private suspend fun awaitSettled(camera: StateFlow<Camera>) {
 private const val INSET_SETTLE_MS = 150L
 private const val INSET_SETTLE_TIMEOUT_MS = 1_500L
 private const val INSET_REFIT_WINDOW_MS = 3_000L
+private const val MY_POSITION_KEY = "route_summary_my_position"
 
 /**
  * The route a trip draws. A shown fixture owns the screen, so its state is the

@@ -186,6 +186,8 @@
     <string name="route_preferences_profile_car">car</string>
     <string name="route_preview_start">Start</string>
     <string name="route_preview_save">Save</string>
+    <string name="route_summary_my_position">My position</string>
+    <string name="route_summary_start_unset">Start not set</string>
     <string name="route_summary_from">From: %1$s</string>
     <string name="route_summary_to">To: %1$s</string>
     <string name="route_summary_details">Details</string>

@@ -193,6 +193,8 @@
     <string name="route_preferences_profile_car">авто</string>
     <string name="route_preview_start">Старт</string>
     <string name="route_preview_save">Зберегти</string>
+    <string name="route_summary_my_position">Моя позиція</string>
+    <string name="route_summary_start_unset">Початок не задано</string>
     <string name="route_summary_from">Звідки: %1$s</string>
     <string name="route_summary_to">Куди: %1$s</string>
     <string name="route_summary_details">Подробиці</string>

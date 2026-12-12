@@ -63,6 +63,16 @@ class RouteSummaryCardTest {
         assertEquals("Куди: Stryiskyi Park", ukrainian.resolve("route_summary_to", listOf("Stryiskyi Park")))
     }
 
+    @Test
+    fun anUnsetStartSaysSoBesideTheNamedDestination() {
+        val card = routeSummaryCard(READY.copy(start = null))
+
+        assertEquals("", card.from)
+        assertEquals("Stryiskyi Park", card.to)
+        assertEquals("Start not set", TestStringCatalog.read(APP_ENGLISH).resolver().resolve("route_summary_start_unset"))
+        assertEquals("Початок не задано", TestStringCatalog.read(APP_UKRAINIAN).resolver().resolve("route_summary_start_unset"))
+    }
+
     private companion object {
         const val NOW_MILLIS = 1_700_000_000_000L
         const val DISTANCE_METERS = 7_052.0

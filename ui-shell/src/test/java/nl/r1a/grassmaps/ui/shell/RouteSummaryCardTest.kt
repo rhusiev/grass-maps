@@ -7,6 +7,7 @@ import nl.r1a.grassmaps.plugin.api.model.RoutePlanState
 import nl.r1a.grassmaps.plugin.api.model.RoutePlanStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -37,6 +38,16 @@ class RouteSummaryCardTest {
 
         assertFalse("the top card must hold no press", "clickable" in content)
         assertFalse("the top card must hold no press", "onClick" in content)
+    }
+
+    @Test
+    fun aLongEndWrapsToASecondLineBeforeItIsCut() {
+        val source = File("src/main/java/nl/r1a/grassmaps/ui/shell/RouteSummaryCard.kt").readText()
+        val row = source.substringAfter("private fun EndRow(").substringBefore("private fun OriginGlyph(")
+
+        assertEquals("2", Regex("""const val ENDS_MAX_LINES = (\d+)""").find(source)?.groupValues?.get(1))
+        assertTrue("a long end stays on one line", row.contains("maxLines = ENDS_MAX_LINES"))
+        assertTrue("a very long end is clipped", row.contains("overflow = TextOverflow.Ellipsis"))
     }
 
     @Test

@@ -155,7 +155,7 @@ private fun EndRow(
                     fontSize = ENDS_FONT_SP.sp,
                     fontWeight = if (muted) FontWeight.Normal else FontWeight.SemiBold,
                 ),
-            maxLines = 1,
+            maxLines = ENDS_MAX_LINES,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -227,6 +227,7 @@ private const val CARD_CORNER_DP = 10
 private const val CARD_PADDING_DP = 12
 private const val CARD_MAX_WIDTH_DP = 360
 private const val ENDS_FONT_SP = 14
+private const val ENDS_MAX_LINES = 2
 private const val ENDS_ROW_GAP_DP = 2
 private const val ENDS_GAP_DP = 10
 private const val ENDS_ICON_COLUMN_DP = 14

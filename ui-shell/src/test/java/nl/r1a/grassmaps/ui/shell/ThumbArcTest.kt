@@ -47,6 +47,20 @@ class ThumbArcTest {
         }
     }
 
+    @Test
+    fun anEditedArcLeavesItsCornerToTheAddBox() {
+        // Round 7: beside Done, Add covered the end of the map credit. Above Done it needs the arc's corner.
+        for (count in 1..MAX_BUTTONS) {
+            val rise = arcEditRise(count)
+            val covered =
+                thumbArcOffsets(count).filter { it.x > -WIDE_BUTTON_WIDTH_DP.dp && rise - it.y < EDIT_BOX_PITCH_DP.dp }
+
+            assertEquals("$count buttons", emptyList<ThumbArcOffset>(), covered)
+        }
+        assertEquals("the default three buttons stay in place", 0.dp, arcEditRise(3))
+        assertEquals(0.dp, arcEditRise(0))
+    }
+
     private companion object {
         const val MAX_BUTTONS = 8
         const val DELTA = 0.001f

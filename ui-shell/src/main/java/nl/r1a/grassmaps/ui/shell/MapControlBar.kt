@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.contract.CommandId
@@ -79,8 +79,8 @@ data class ControlBarLabels(
  * The bar never moves a button while editing. Normal mode draws the zoom
  * slider pill above the placed buttons in slot order. Edit mode hides the
  * pill and draws every slot in the same order, a free slot as a dashed box,
- * then Add and Done. The round 9 "Edit layout" text button is not in the
- * stack: the layout sheet owns that entry point. The arc arrangement places
+ * then Add and Done; [ArcEditor] is the edited arc. The round 9 "Edit layout"
+ * text button is not in the stack: the layout sheet owns that entry point. The arc arrangement places
  * the placed buttons on [thumbArcOffsets]; the arc's order is the slot order.
  * Invoking is disabled while editing, so an edit cannot fire a command.
  */
@@ -100,6 +100,10 @@ fun MapControlBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalShellColors.current
+    if (arc && isEditing) {
+        ArcEditor(slots.filterNotNull(), labels, onAdd, onEditingChange, modifier)
+        return
+    }
     if (arc) {
         Column(
             modifier = modifier,
@@ -108,17 +112,11 @@ fun MapControlBar(
         ) {
             ArcRow(
                 buttons = slots.filterNotNull(),
-                enabled = !isEditing,
+                enabled = true,
                 onInvoke = onInvoke,
             )
-            if (!isEditing && zoomSlider != null) {
+            if (zoomSlider != null) {
                 ZoomSliderPill(zoomSlider, onZoomChange, onZoomStep, floating = true)
-            }
-            if (isEditing) {
-                Row(horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP_DP.dp)) {
-                    AddBox(labels, onAdd, floating = true)
-                    EditBox(editing = true, labels, onEditingChange, floating = true)
-                }
             }
         }
         return
@@ -169,6 +167,39 @@ fun MapControlBar(
         }
     }
 }
+
+/**
+ * The arc while it is edited. Add stands above Done in the corner the arc leaves
+ * free, so the two stay inside the end strip the map credit keeps clear: side by
+ * side, Add covered the end of the credit.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun ArcEditor(
+    buttons: List<ControlButton>,
+    labels: ControlBarLabels,
+    onAdd: () -> Unit,
+    onEditingChange: (Boolean) -> Unit,
+    modifier: Modifier,
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.BottomEnd) {
+        Box(modifier = Modifier.padding(bottom = EDIT_BOX_PITCH_DP.dp + arcEditRise(buttons.size))) {
+            ArcRow(buttons = buttons, enabled = false, onInvoke = {})
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(BUTTON_GAP_DP.dp)) {
+            AddBox(labels, onAdd, floating = true)
+            EditBox(editing = true, labels, onEditingChange, floating = true)
+        }
+    }
+}
+
+/** How far an edited arc of [count] buttons rises, so no button lies under the Add box in its corner. */
+internal fun arcEditRise(count: Int): Dp =
+    thumbArcOffsets(count)
+        .filter { button -> button.x > -WIDE_BUTTON_WIDTH_DP.dp }
+        .maxOfOrNull { button -> EDIT_BOX_PITCH_DP.dp + button.y }
+        ?.coerceAtLeast(0.dp)
+        ?: 0.dp
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -408,5 +439,8 @@ private const val BUTTON_FONT_SP = 18
 private const val QUICK_ACCESS_SIZE_DP = MapControlMetrics.TAP_TARGET_DP
 private const val QUICK_ACCESS_FONT_SP = 16
 private const val DISABLED_ALPHA = 0.4f
-private const val WIDE_BUTTON_WIDTH_DP = 80
+internal const val WIDE_BUTTON_WIDTH_DP = 80
+
+/** One edit box and the gap above it. */
+internal const val EDIT_BOX_PITCH_DP = MapControlMetrics.TAP_TARGET_DP + BUTTON_GAP_DP
 private const val ICON_SIZE_DP = 24

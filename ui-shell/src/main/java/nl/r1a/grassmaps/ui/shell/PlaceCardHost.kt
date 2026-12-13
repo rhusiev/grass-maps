@@ -67,6 +67,7 @@ fun PlaceCardHost(
     strings: Strings,
     origin: GeoPoint? = null,
     units: UnitSystem = UnitSystem.Metric,
+    topReserve: Dp = 0.dp,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onAction: (PlaceCardLink) -> Unit = {},
@@ -85,6 +86,7 @@ fun PlaceCardHost(
         modifier = modifier,
         showHandle = sheet.hasHandle,
         chromeHeight = SHEET_CHROME_HEIGHT_DP.dp,
+        topReserve = topReserve,
         header = {
             Column(verticalArrangement = Arrangement.spacedBy(SHEET_SECTION_GAP_DP.dp)) {
                 CardHeader(content = content, strings = strings, colors = colors, onClose = onClose)

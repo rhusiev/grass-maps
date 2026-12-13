@@ -22,7 +22,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.MapCredits
@@ -173,18 +175,21 @@ internal fun markShiftPx(
 /**
  * Keeps this bottom-aligned mark's top at or below [topLimit] from its
  * parent's top. Where the bottom chrome lifts it higher, the mark moves down
- * and lies under that chrome instead of over the widgets.
+ * and lies under that chrome instead of over the widgets. The mark is measured
+ * without a height limit: a bottom inset close to the parent's height would
+ * otherwise cut the mark's own text.
  */
 internal fun Modifier.notAbove(topLimit: Dp): Modifier =
     layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
+        val placeable = measurable.measure(constraints.copy(maxHeight = Constraints.Infinity))
+        val height = constraints.constrainHeight(placeable.height)
         val shift =
             if (constraints.hasBoundedHeight) {
                 markShiftPx(constraints.maxHeight, placeable.height, topLimit.roundToPx())
             } else {
                 0
             }
-        layout(placeable.width, placeable.height) { placeable.place(0, shift) }
+        layout(placeable.width, height) { placeable.place(0, height - placeable.height + shift) }
     }
 
 private fun creditTextStyle(colors: ShellColors) = TextStyle(color = colors.ink, fontSize = ATTRIBUTION_FONT_SP.sp)

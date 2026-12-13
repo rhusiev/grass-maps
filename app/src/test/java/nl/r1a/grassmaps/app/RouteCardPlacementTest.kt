@@ -77,10 +77,10 @@ class RouteCardPlacementTest {
     }
 
     @Test
-    fun thePlannerSheetLeavesRoomForTheCardAndTheCredit() {
+    fun aSheetLeavesRoomForTheCardAndTheCredit() {
         // 360x640 dp, Ukrainian, font 2.0, two long ends: the card ends at 187 dp
         // and the sheet rose to 213 dp, which is less than the credit needs.
-        val reserve = plannerSheetTopReserve(cardBottom = 187.dp, creditLine = 27.dp)
+        val reserve = sheetTopReserve(topEdge = 187.dp, creditLine = 27.dp)
 
         assertEquals((187 + 27 + 2 * CREDIT_MIN_GAP_DP).dp, reserve)
     }

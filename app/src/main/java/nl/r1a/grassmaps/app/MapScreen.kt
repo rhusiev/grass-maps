@@ -589,11 +589,11 @@ internal fun widgetsYieldToCredit(
         creditLine > 0.dp &&
         widgetsBottom + (WIDGET_GRID_GAP_DP + CREDIT_MIN_GAP_DP).dp + creditLine > sheetTop
 
-/** The height at the top that the planner sheet leaves free: the route card and the credit line under it. */
-internal fun plannerSheetTopReserve(
-    cardBottom: Dp,
+/** The height a sheet leaves free at the top: what ends at [topEdge] and the credit line under it. */
+internal fun sheetTopReserve(
+    topEdge: Dp,
     creditLine: Dp,
-): Dp = cardBottom + creditLine + (CREDIT_MIN_GAP_DP * 2).dp
+): Dp = topEdge + creditLine + (CREDIT_MIN_GAP_DP * 2).dp
 
 /** Measures this content but leaves it out of the drawing, of touch and of the screen reader unless [shown]. */
 private fun Modifier.placedWhen(shown: Boolean): Modifier =
@@ -1539,16 +1539,17 @@ private fun MapContent(
             layersSheetShown -> dismissLayers()
         }
     }
-    val bottomMarks = bottomMarkInsets(layout.arc, navigationActive, bottomSheetShown)
+    val sheetReachPx = bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0
+    val bottomMarks = bottomMarkInsets(layout.arc, navigationActive, bottomSheetShown || sheetReachPx > 0)
     var creditReachPx by remember { mutableIntStateOf(0) }
     var creditLinePx by remember { mutableIntStateOf(0) }
     val creditLine = with(density) { creditLinePx.toDp() }
     val statusBar = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
-    val topCardBottom =
+    val topEdge =
         routeCardHeightPx?.takeIf { routeCardShown }?.let { height ->
             statusBar + ROUTE_CARD_TOP_DP.dp + with(density) { height.toDp() }
-        }
-    val sheetReachPx = bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0
+        } ?: statusBar
+    val topReserve = sheetTopReserve(topEdge, creditLine)
     val widgetsBottom = with(density) { widgetsBottomPx.toDp() }
     val widgetsYield =
         sheetReachPx > 0 &&
@@ -1562,7 +1563,7 @@ private fun MapContent(
     val marksTopLimit =
         when {
             navigationActive -> 0.dp
-            widgetsYield -> (topCardBottom ?: statusBar) + CREDIT_MIN_GAP_DP.dp
+            widgetsYield -> topEdge + CREDIT_MIN_GAP_DP.dp
             else -> widgetsBottom + WIDGET_GRID_GAP_DP.dp
         }
     Box(Modifier.fillMaxSize().onSizeChanged { viewport = it }) {
@@ -2083,6 +2084,7 @@ private fun MapContent(
             PlaceCardHost(
                 card = placeCard,
                 strings = container.strings,
+                topReserve = topReserve,
                 // The camera sits on an opened saved place, so without a fix its
                 // distance would read zero: that card then shows no distance.
                 origin = lastFix?.position ?: cameraNow().center.takeUnless { placeCard?.saved == true },
@@ -2303,7 +2305,7 @@ private fun MapContent(
         if (!navigationActive && plannerSheetShown) {
             RoutePlanPanel(
                 state = shownPlan,
-                topReserve = topCardBottom?.let { plannerSheetTopReserve(it, creditLine) } ?: 0.dp,
+                topReserve = topReserve,
                 strings = container.strings,
                 recent = recentRoutes,
                 turnIndex = turnIndex,

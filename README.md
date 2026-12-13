@@ -1867,17 +1867,18 @@ A ready route is the round 8 route preview (T-0612). A read-only card at the
 top shows the route's ends, and the widget grid moves below its measured height
 (`widgetGridTopInset`). When an open sheet leaves no room for the map credit
 under the widgets, the widgets hide and the credit takes their place
-(`widgetsYieldToCredit`); the planner sheet also stops below the card and the
-credit line, and its rows scroll (`plannerSheetTopReserve`). The planner sheet at the bottom is the shared
-`ShellBottomSheet` without a scrim: it scrolls the mode chip, the time,
-distance and arrival with Save, the alternatives, the warnings row and the
-Route preferences row, and pins Stops, Details and Start in a bar at its foot.
-`routePlanSheetLayout` is that decision for each view: Stops is the stop editor
-with Done, Details the chart and turns with Hide details and Start, and
-Preferences the one-route rows with Reset and Apply pinned, so they stay
-reachable at any font scale. The picking, planning and failed states show their
-status, hints and recovery actions with the preferences row. Back returns an
-open view to the preview before it clears the plan (`routePlanBackView`).
+(`widgetsYieldToCredit`); the planner sheet and the place card also stop below
+the credit line, and their rows scroll (`sheetTopReserve`). The planner sheet
+at the bottom is the shared `ShellBottomSheet` without a scrim: it scrolls the
+mode chip, the time, distance and arrival with Save, the alternatives, the
+warnings row and the Route preferences row, and pins Stops, Details and Start
+in a bar at its foot. `routePlanSheetLayout` is that decision for each view:
+Stops is the stop editor with Done, Details the chart and turns with Hide
+details and Start, and Preferences the one-route rows with Reset and Apply
+pinned, so they stay reachable at any font scale. The picking, planning and
+failed states show their status, hints and recovery actions with the
+preferences row. Back returns an open view to the preview before it clears the
+plan (`routePlanBackView`).
 
 A route preview frames the selected route in the map area above the planner
 sheet. `MapHost.fitBounds(bounds, bottomInsetDp)` pads the camera by the height

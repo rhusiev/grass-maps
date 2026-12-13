@@ -47,6 +47,15 @@ class OpenWaterLayersTest {
         assertTrue(StyleFilters.matches(fill, polygon("kind" to "river")))
     }
 
+    @Test
+    fun aCanalLineReachesTheRiverLineLayer() {
+        val river = filter("water_river__region")
+
+        assertTrue(StyleFilters.matches(river, line("kind" to "canal")))
+        assertFalse(StyleFilters.matches(river, line("kind" to "canal", "layer" to -1)))
+        assertFalse(StyleFilters.matches(filter("water__region"), line("kind" to "canal")))
+    }
+
     private fun polygon(vararg tags: Pair<String, Any>) = mapOf("\$type" to "Polygon", *tags)
 
     private fun line(vararg tags: Pair<String, Any>) = mapOf("\$type" to "LineString", *tags)

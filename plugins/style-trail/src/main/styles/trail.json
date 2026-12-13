@@ -583,7 +583,8 @@
         [
           "in",
           "kind",
-          "river"
+          "river",
+          "canal"
         ],
         [
           "!=",

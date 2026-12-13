@@ -555,13 +555,15 @@ internal fun mapSheetOpen(
  * Whether the map control rail and the quick-access button are composed. Round 8
  * `x-route-preview` draws none over a ready route, and round 9 `k-half` and
  * `k-layers` none while a sheet is open: the rail rides above the bottom sheet,
- * and a tall sheet pushed it into the top card and the status bar.
+ * and a tall sheet pushed it into the top card and the status bar. The open credit
+ * card hides them too: at a large font it reaches under the rail's lowest button.
  */
 internal fun mapControlsShown(
     navigationActive: Boolean,
     status: RoutePlanStatus,
     sheetOpen: Boolean,
-): Boolean = !navigationActive && status != RoutePlanStatus.Ready && !sheetOpen
+    creditCardOpen: Boolean,
+): Boolean = !navigationActive && status != RoutePlanStatus.Ready && !sheetOpen && !creditCardOpen
 
 /**
  * The widget grid's top inset under the status bar. A shown route card sits at
@@ -575,18 +577,19 @@ internal fun widgetGridTopInset(routeCardHeight: Dp?): Dp {
 }
 
 /**
- * Whether the widgets give their place to the map credit: an open sheet's top
- * edge leaves no room under the widgets for the credit, [creditMark] tall with
- * its card when that is open. The credit is required, the widgets are not, even
- * while they are edited: they return when the sheet closes.
+ * Whether the widgets give their place to the map credit: between the widgets
+ * and [creditFloor], an open sheet's top edge or the credit's own place without
+ * one, there is no room for the credit, [creditMark] tall with its card when
+ * that is open. The credit is required, the widgets are not, even while they are
+ * edited: they return when the sheet or the card closes.
  */
 internal fun widgetsYieldToCredit(
     widgetsBottom: Dp,
     creditMark: Dp,
-    sheetTop: Dp,
+    creditFloor: Dp,
 ): Boolean =
     creditMark > 0.dp &&
-        widgetsBottom + (WIDGET_GRID_GAP_DP + CREDIT_MIN_GAP_DP).dp + creditMark > sheetTop
+        widgetsBottom + (WIDGET_GRID_GAP_DP + CREDIT_MIN_GAP_DP).dp + creditMark > creditFloor
 
 /** The height a sheet leaves free at the top: what ends at [topEdge] and the credit, [creditHeight] tall, under it. */
 internal fun sheetTopReserve(
@@ -1544,6 +1547,7 @@ private fun MapContent(
     var creditLinePx by remember { mutableIntStateOf(0) }
     var creditMarkPx by remember { mutableIntStateOf(0) }
     val creditMark = with(density) { creditMarkPx.toDp() }
+    val creditCardOpen = creditMarkPx > creditLinePx
     val statusBar = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
     val topEdge =
         routeCardHeightPx?.takeIf { routeCardShown }?.let { height ->
@@ -1555,12 +1559,17 @@ private fun MapContent(
     val placeCardReserve = sheetTopReserve(topEdge, with(density) { creditLinePx.toDp() })
     val plannerReserve = sheetTopReserve(topEdge, creditMark)
     val widgetsBottom = with(density) { widgetsBottomPx.toDp() }
+    val creditInset = with(density) { (LocalBottomChrome.current?.insetPx ?: 0).toDp() + MAP_CREDIT_CLEARANCE_DP.dp }
+    val screenHeight = with(density) { viewport.height.toDp() }
+    // Without a sheet only the open card needs the widgets' place: pushed below tall
+    // widgets, its closing line slid under the bottom bar.
     val widgetsYield =
-        sheetReachPx > 0 &&
+        (sheetReachPx > 0 || creditCardOpen) &&
             widgetsYieldToCredit(
                 widgetsBottom = widgetsBottom,
                 creditMark = creditMark,
-                sheetTop = with(density) { (viewport.height - sheetReachPx).toDp() },
+                creditFloor =
+                    screenHeight - if (sheetReachPx > 0) with(density) { sheetReachPx.toDp() } else creditInset + bottomMarks.credit,
             )
     // The credit and the logo never rise into the widget grid (round 10 P2, font 2.0).
     val marksTopLimit =
@@ -1573,10 +1582,7 @@ private fun MapContent(
         MapSurfaceView(
             surface = surface,
             modifier = Modifier.fillMaxSize(),
-            creditBottomInset =
-                with(density) {
-                    (LocalBottomChrome.current?.insetPx ?: 0).toDp() + MAP_CREDIT_CLEARANCE_DP.dp + bottomMarks.credit
-                },
+            creditBottomInset = creditInset + bottomMarks.credit,
             logoBottomInset =
                 with(density) {
                     (LocalBottomChrome.current?.insetPx ?: 0).toDp() + LOGO_CLEARANCE_DP.dp + bottomMarks.logo
@@ -1731,7 +1737,7 @@ private fun MapContent(
                 )
             }
         }
-        if (mapControlsShown(navigationActive, plan.status, sheetOpen)) {
+        if (mapControlsShown(navigationActive, plan.status, sheetOpen, creditCardOpen)) {
             val dispatchMapButton: (CommandId, JsonObject) -> Unit = { id, params ->
                 dispatchLayoutButton(
                     id = id,

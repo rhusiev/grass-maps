@@ -71,9 +71,9 @@ class RouteCardPlacementTest {
     fun theWidgetsYieldWhenTheCreditDoesNotFitAboveTheSheet() {
         // Round 6 H1, 360x800 dp, Ukrainian, font 2.0, one long end: the widgets
         // end at 282 dp, the credit is 27 dp tall and the sheet starts at 298 dp.
-        assertTrue("the sheet covers the credit", widgetsYieldToCredit(282.dp, 27.dp, sheetTop = 298.dp))
-        assertFalse("the credit fits below the widgets", widgetsYieldToCredit(282.dp, 27.dp, sheetTop = 321.dp))
-        assertFalse("no credit is drawn", widgetsYieldToCredit(282.dp, 0.dp, sheetTop = 285.dp))
+        assertTrue("the sheet covers the credit", widgetsYieldToCredit(282.dp, 27.dp, creditFloor = 298.dp))
+        assertFalse("the credit fits below the widgets", widgetsYieldToCredit(282.dp, 27.dp, creditFloor = 321.dp))
+        assertFalse("no credit is drawn", widgetsYieldToCredit(282.dp, 0.dp, creditFloor = 285.dp))
     }
 
     @Test
@@ -93,7 +93,7 @@ class RouteCardPlacementTest {
 
         assertTrue("the planner sheet does not yield to the open card", planner.contains("topReserve = plannerReserve"))
         assertTrue("the reserve leaves out the open card", screen.contains("plannerReserve = sheetTopReserve(topEdge, creditMark)"))
-        assertTrue("the widgets stay over the open card", widgetsYieldToCredit(150.dp, 120.dp, sheetTop = 270.dp))
+        assertTrue("the widgets stay over the open card", widgetsYieldToCredit(150.dp, 120.dp, creditFloor = 270.dp))
     }
 
     @Test
@@ -102,11 +102,11 @@ class RouteCardPlacementTest {
             assertEquals(
                 "status $status",
                 status != RoutePlanStatus.Ready,
-                mapControlsShown(navigationActive = false, status, sheetOpen = false),
+                mapControlsShown(navigationActive = false, status, sheetOpen = false, creditCardOpen = false),
             )
             assertFalse(
                 "status $status during navigation",
-                mapControlsShown(navigationActive = true, status, sheetOpen = false),
+                mapControlsShown(navigationActive = true, status, sheetOpen = false, creditCardOpen = false),
             )
         }
     }
@@ -116,9 +116,24 @@ class RouteCardPlacementTest {
         for (status in RoutePlanStatus.entries) {
             assertFalse(
                 "status $status with a sheet open",
-                mapControlsShown(navigationActive = false, status, sheetOpen = true),
+                mapControlsShown(navigationActive = false, status, sheetOpen = true, creditCardOpen = false),
             )
         }
+    }
+
+    @Test
+    fun theMapControlsGiveWayToTheOpenCreditCard() {
+        // At font 2.0 the route button covered the card's OpenStreetMap credit.
+        assertFalse(mapControlsShown(navigationActive = false, RoutePlanStatus.Idle, sheetOpen = false, creditCardOpen = true))
+    }
+
+    @Test
+    fun theWidgetsYieldToTheOpenCreditCardWithoutASheet() {
+        // 360x640 dp, font 2.0, edit mode: the edited widgets pushed the card's closing line under the bottom bar.
+        val screen = File("src/main/java/nl/r1a/grassmaps/app/MapScreen.kt").readText()
+
+        assertTrue("only a sheet makes the widgets yield", screen.contains("(sheetReachPx > 0 || creditCardOpen) &&"))
+        assertTrue("the edited widgets push the card down", widgetsYieldToCredit(398.dp, 192.dp, creditFloor = 446.dp))
     }
 
     @Test

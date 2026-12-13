@@ -1869,7 +1869,9 @@ top shows the route's ends, and the widget grid moves below its measured height
 under the widgets, the widgets hide and the credit takes their place
 (`widgetsYieldToCredit`); the planner sheet and the place card also stop below
 the credit line, and their rows scroll beside a scroll bar
-(`sheetTopReserve`). The planner sheet at the bottom is the shared
+(`sheetTopReserve`). A tap on the line opens the card with the full credits,
+which wrap; the planner sheet then yields to the whole card, so the line that
+closes it stays in reach. The planner sheet at the bottom is the shared
 `ShellBottomSheet` without a scrim: it scrolls the mode chip, the time, distance and arrival with Save, the alternatives, the
 warnings row and the Route preferences row, and pins Stops, Details and Start
 in a bar at its foot. `routePlanSheetLayout` is that decision for each view:

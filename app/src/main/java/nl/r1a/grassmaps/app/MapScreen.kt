@@ -576,24 +576,25 @@ internal fun widgetGridTopInset(routeCardHeight: Dp?): Dp {
 
 /**
  * Whether the widgets give their place to the map credit: an open sheet's top
- * edge leaves no room for the credit line under the widgets. The credit is
- * required, the widgets are not. While they are edited they stay.
+ * edge leaves no room under the widgets for the credit, [creditMark] tall with
+ * its card when that is open. The credit is required, the widgets are not.
+ * While they are edited they stay.
  */
 internal fun widgetsYieldToCredit(
     isEditing: Boolean,
     widgetsBottom: Dp,
-    creditLine: Dp,
+    creditMark: Dp,
     sheetTop: Dp,
 ): Boolean =
     !isEditing &&
-        creditLine > 0.dp &&
-        widgetsBottom + (WIDGET_GRID_GAP_DP + CREDIT_MIN_GAP_DP).dp + creditLine > sheetTop
+        creditMark > 0.dp &&
+        widgetsBottom + (WIDGET_GRID_GAP_DP + CREDIT_MIN_GAP_DP).dp + creditMark > sheetTop
 
-/** The height a sheet leaves free at the top: what ends at [topEdge] and the credit line under it. */
+/** The height a sheet leaves free at the top: what ends at [topEdge] and the credit, [creditHeight] tall, under it. */
 internal fun sheetTopReserve(
     topEdge: Dp,
-    creditLine: Dp,
-): Dp = topEdge + creditLine + (CREDIT_MIN_GAP_DP * 2).dp
+    creditHeight: Dp,
+): Dp = topEdge + creditHeight + (CREDIT_MIN_GAP_DP * 2).dp
 
 /** Measures this content but leaves it out of the drawing, of touch and of the screen reader unless [shown]. */
 private fun Modifier.placedWhen(shown: Boolean): Modifier =
@@ -1543,20 +1544,25 @@ private fun MapContent(
     val bottomMarks = bottomMarkInsets(layout.arc, navigationActive, bottomSheetShown || sheetReachPx > 0)
     var creditReachPx by remember { mutableIntStateOf(0) }
     var creditLinePx by remember { mutableIntStateOf(0) }
-    val creditLine = with(density) { creditLinePx.toDp() }
+    var creditMarkPx by remember { mutableIntStateOf(0) }
+    val creditMark = with(density) { creditMarkPx.toDp() }
     val statusBar = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
     val topEdge =
         routeCardHeightPx?.takeIf { routeCardShown }?.let { height ->
             statusBar + ROUTE_CARD_TOP_DP.dp + with(density) { height.toDp() }
         } ?: statusBar
-    val topReserve = sheetTopReserve(topEdge, creditLine)
+    // The place card dims the map and a tap there closes it, so it keeps room for the
+    // line only. The planner sheet leaves the map usable: the open credit card keeps
+    // its closing line above it.
+    val placeCardReserve = sheetTopReserve(topEdge, with(density) { creditLinePx.toDp() })
+    val plannerReserve = sheetTopReserve(topEdge, creditMark)
     val widgetsBottom = with(density) { widgetsBottomPx.toDp() }
     val widgetsYield =
         sheetReachPx > 0 &&
             widgetsYieldToCredit(
                 isEditing = isEditing,
                 widgetsBottom = widgetsBottom,
-                creditLine = creditLine,
+                creditMark = creditMark,
                 sheetTop = with(density) { (viewport.height - sheetReachPx).toDp() },
             )
     // The credit and the logo never rise into the widget grid (round 10 P2, font 2.0).
@@ -1581,6 +1587,7 @@ private fun MapContent(
             marksTopLimit = marksTopLimit,
             onCreditReach = { reach -> creditReachPx = reach },
             onCreditLineHeight = { height -> creditLinePx = height },
+            onCreditMarkHeight = { height -> creditMarkPx = height },
             distanceByTap = container.distanceByTap,
             onDistanceMeasured = { meters -> distance = MapDistance.readout(meters) },
             onPointSelected = { point ->
@@ -2084,7 +2091,7 @@ private fun MapContent(
             PlaceCardHost(
                 card = placeCard,
                 strings = container.strings,
-                topReserve = topReserve,
+                topReserve = placeCardReserve,
                 // The camera sits on an opened saved place, so without a fix its
                 // distance would read zero: that card then shows no distance.
                 origin = lastFix?.position ?: cameraNow().center.takeUnless { placeCard?.saved == true },
@@ -2305,7 +2312,7 @@ private fun MapContent(
         if (!navigationActive && plannerSheetShown) {
             RoutePlanPanel(
                 state = shownPlan,
-                topReserve = topReserve,
+                topReserve = plannerReserve,
                 strings = container.strings,
                 recent = recentRoutes,
                 turnIndex = turnIndex,

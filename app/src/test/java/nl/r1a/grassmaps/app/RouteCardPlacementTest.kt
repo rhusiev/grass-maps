@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * The over-map route card must stay clear of the map control bar and must not
@@ -80,9 +81,20 @@ class RouteCardPlacementTest {
     fun aSheetLeavesRoomForTheCardAndTheCredit() {
         // 360x640 dp, Ukrainian, font 2.0, two long ends: the card ends at 187 dp
         // and the sheet rose to 213 dp, which is less than the credit needs.
-        val reserve = sheetTopReserve(topEdge = 187.dp, creditLine = 27.dp)
+        val reserve = sheetTopReserve(topEdge = 187.dp, creditHeight = 27.dp)
 
         assertEquals((187 + 27 + 2 * CREDIT_MIN_GAP_DP).dp, reserve)
+    }
+
+    @Test
+    fun theOpenCreditCardKeepsItsClosingLineAboveThePlannerSheet() {
+        // Round 7 J2: only the closed line was reserved, so the taller open card slid its line under the sheet.
+        val screen = File("src/main/java/nl/r1a/grassmaps/app/MapScreen.kt").readText()
+        val planner = screen.substringAfter("            RoutePlanPanel(").substringBefore("strings =")
+
+        assertTrue("the planner sheet does not yield to the open card", planner.contains("topReserve = plannerReserve"))
+        assertTrue("the reserve leaves out the open card", screen.contains("plannerReserve = sheetTopReserve(topEdge, creditMark)"))
+        assertTrue("the widgets stay over the open card", widgetsYieldToCredit(false, 150.dp, 120.dp, sheetTop = 270.dp))
     }
 
     @Test

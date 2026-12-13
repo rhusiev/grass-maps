@@ -2,7 +2,9 @@ package nl.r1a.grassmaps.map
 
 import nl.r1a.grassmaps.plugin.api.model.MapCredits
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class MapAttributionOverlayTest {
     @Test
@@ -103,6 +105,15 @@ class MapAttributionOverlayTest {
             "\u00A9 OpenStreetMap contributors \u00B7 Copernicus \u00B7 EOxCloudless",
             collapsedLabel(credits),
         )
+    }
+
+    @Test
+    fun theOpenCardWrapsALongCredit() {
+        // Round 7 J3: the Copernicus notice ended at "Space GmbH, pro". Wrapping is off by default in the library.
+        val overlay = File("src/main/java/nl/r1a/grassmaps/map/MapAttributionOverlay.kt").readText()
+        val card = overlay.substringAfter("AttributionLinks(").substringBefore("BasicText(")
+
+        assertTrue("a long credit is cut", card.contains("breakWithinAttribution = true"))
     }
 
     @Test

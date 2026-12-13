@@ -96,7 +96,8 @@ internal fun collapsedLabel(credits: List<String>): String =
  * the widgets above. [onReach] receives, in pixels, how far the line or its open
  * card reaches up from this overlay's bottom, so centred notices can sit above
  * it; 0 when nothing is drawn. [onLineHeight] receives the closed line's own
- * height in pixels, so the host can keep room for it; 0 when nothing is drawn.
+ * height in pixels and [onMarkHeight] the height with the open card above it, so
+ * the host can keep room for either; 0 when nothing is drawn.
  *
  * This is ordinary Compose content drawn over the map, never a node inside it.
  * The map's content lambda accepts map nodes only, so a layout emitted there
@@ -112,12 +113,14 @@ internal fun MapAttributionOverlay(
     topLimit: Dp = 0.dp,
     onReach: (Int) -> Unit = {},
     onLineHeight: (Int) -> Unit = {},
+    onMarkHeight: (Int) -> Unit = {},
 ) {
     val credits = mergeCredits(sourceCredits, style.attributions())
     if (credits.isEmpty()) {
         SideEffect {
             onReach(0)
             onLineHeight(0)
+            onMarkHeight(0)
         }
         return
     }
@@ -133,7 +136,8 @@ internal fun MapAttributionOverlay(
                         start = ATTRIBUTION_MARGIN_DP.dp,
                         end = ATTRIBUTION_END_CLEARANCE_DP.dp,
                         bottom = maxOf(ATTRIBUTION_BOTTOM_INSET_DP.dp, bottomInset + ATTRIBUTION_CLEARANCE_DP.dp),
-                    ).onGloballyPositioned { line ->
+                    ).onSizeChanged { mark -> onMarkHeight(mark.height) }
+                    .onGloballyPositioned { line ->
                         line.parentLayoutCoordinates?.let { box ->
                             onReach(box.size.height - box.localBoundingBoxOf(line).top.toInt())
                         }
@@ -144,6 +148,8 @@ internal fun MapAttributionOverlay(
                     attributions = credits,
                     modifier = creditSurface(colors),
                     textStyle = creditTextStyle(colors),
+                    // Off, the library draws each credit on one line and cuts a long one.
+                    breakWithinAttribution = true,
                 )
             }
             BasicText(

@@ -577,17 +577,15 @@ internal fun widgetGridTopInset(routeCardHeight: Dp?): Dp {
 /**
  * Whether the widgets give their place to the map credit: an open sheet's top
  * edge leaves no room under the widgets for the credit, [creditMark] tall with
- * its card when that is open. The credit is required, the widgets are not.
- * While they are edited they stay.
+ * its card when that is open. The credit is required, the widgets are not, even
+ * while they are edited: they return when the sheet closes.
  */
 internal fun widgetsYieldToCredit(
-    isEditing: Boolean,
     widgetsBottom: Dp,
     creditMark: Dp,
     sheetTop: Dp,
 ): Boolean =
-    !isEditing &&
-        creditMark > 0.dp &&
+    creditMark > 0.dp &&
         widgetsBottom + (WIDGET_GRID_GAP_DP + CREDIT_MIN_GAP_DP).dp + creditMark > sheetTop
 
 /** The height a sheet leaves free at the top: what ends at [topEdge] and the credit, [creditHeight] tall, under it. */
@@ -1560,7 +1558,6 @@ private fun MapContent(
     val widgetsYield =
         sheetReachPx > 0 &&
             widgetsYieldToCredit(
-                isEditing = isEditing,
                 widgetsBottom = widgetsBottom,
                 creditMark = creditMark,
                 sheetTop = with(density) { (viewport.height - sheetReachPx).toDp() },

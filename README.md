@@ -1869,8 +1869,10 @@ top shows the route's ends, and the widget grid moves below its measured height
 under the widgets, the widgets hide and the credit takes their place
 (`widgetsYieldToCredit`); the planner sheet and the place card also stop below
 the credit line, and their rows scroll beside a scroll bar (`sheetTopReserve`).
-A tap on the line opens the card with the full credits, which wrap; the planner
-sheet then yields to the whole card, so the line that closes it stays in reach.
+A tap on the line opens the card with the full credits, which wrap. The card
+takes at most half of the room it shares with the planner sheet or navigation
+(`creditMaxOpenHeight`) and scrolls beside a scroll bar when its text is longer;
+the planner sheet yields to it, so the line that closes it stays in reach.
 The map controls hide while that card is open, and the widgets hide when it
 does not fit under them. The planner sheet at the bottom is the shared
 `ShellBottomSheet` without a scrim: it scrolls the mode chip, the time,

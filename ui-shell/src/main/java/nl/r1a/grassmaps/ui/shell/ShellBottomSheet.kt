@@ -28,13 +28,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -50,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
+import nl.r1a.grassmaps.plugin.ui.api.scrollIndicator
 import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
 
 private const val SHEET_MAX_WIDTH_DP = 560
@@ -71,8 +68,6 @@ private const val CLOSE_SIZE_DP = 48
 private const val CLOSE_FONT_SP = 20
 private const val CLOSE_GLYPH = "×"
 private const val DISMISS_DRAG_DP = 56
-private const val SCROLL_TRACK_WIDTH_DP = 4
-private const val SCROLL_THUMB_MIN_DP = 24
 private val DEFAULT_CHROME_HEIGHT =
     (HANDLE_TOP_DP + HANDLE_HEIGHT_DP + HANDLE_BOTTOM_DP + CLOSE_SIZE_DP + SHEET_SECTION_GAP_DP * 2).dp
 
@@ -106,48 +101,11 @@ internal fun sheetScrollLimit(
     max: Dp,
 ): Dp = stops.filter { it <= max }.maxOrNull() ?: max
 
-/** A scroll thumb's [top] and [length] in px along a track as tall as the scrolling rows. */
-internal data class SheetScrollThumb(
-    val top: Float,
-    val length: Float,
-)
-
-/**
- * The thumb for rows scrolled [scrollPx] of [maxScrollPx] in a [viewportPx]
- * tall view, or null when the rows fit. Its length is the visible share of the
- * rows, at least [minLengthPx].
- */
-internal fun sheetScrollThumb(
-    viewportPx: Float,
-    maxScrollPx: Float,
-    scrollPx: Float,
-    minLengthPx: Float,
-): SheetScrollThumb? {
-    if (maxScrollPx <= 0f || viewportPx <= 0f) return null
-    val length = (viewportPx * viewportPx / (viewportPx + maxScrollPx)).coerceIn(minOf(minLengthPx, viewportPx), viewportPx)
-    val top = (viewportPx - length) * (scrollPx / maxScrollPx).coerceIn(0f, 1f)
-    return SheetScrollThumb(top, length)
-}
-
-/**
- * A track and thumb in the sheet's end padding while [state] can scroll, so a
- * sheet that opens on whole rows still shows that more rows lie below.
- */
+/** The shared [scrollIndicator] in the sheet's end padding. */
 internal fun Modifier.sheetScrollIndicator(
     state: ScrollState,
     colors: ShellColors,
-): Modifier =
-    drawWithContent {
-        drawContent()
-        val width = SCROLL_TRACK_WIDTH_DP.dp.toPx()
-        val thumb =
-            sheetScrollThumb(size.height, state.maxValue.toFloat(), state.value.toFloat(), SCROLL_THUMB_MIN_DP.dp.toPx())
-                ?: return@drawWithContent
-        val x = size.width + (SHEET_PADDING_DP.dp.toPx() - width) / 2
-        val corner = CornerRadius(width / 2)
-        drawRoundRect(colors.soft, Offset(x, 0f), Size(width, size.height), corner)
-        drawRoundRect(colors.muted, Offset(x, thumb.top), Size(width, thumb.length), corner)
-    }
+): Modifier = scrollIndicator(state, colors, endPadding = SHEET_PADDING_DP.dp)
 
 /** Whether a handle drag of [draggedPx], positive downward, is long enough to close the sheet. */
 internal fun dragDismissesSheet(

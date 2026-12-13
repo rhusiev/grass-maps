@@ -137,6 +137,18 @@ class RouteCardPlacementTest {
     }
 
     @Test
+    fun theOpenCreditCardLeavesThePlannerSheetHalfTheRoom() {
+        // 360x640 dp, font 2.0, two long ends: the card ends at 176 dp of 592 dp.
+        assertEquals(204.dp, creditMaxOpenHeight(topEdge = 176.dp, floor = 592.dp, shared = true))
+        assertEquals("alone, it takes the room", 408.dp, creditMaxOpenHeight(topEdge = 176.dp, floor = 592.dp, shared = false))
+        assertEquals(
+            "a low screen keeps the closing line",
+            CREDIT_MIN_OPEN_HEIGHT_DP.dp,
+            creditMaxOpenHeight(topEdge = 176.dp, floor = 200.dp, shared = true),
+        )
+    }
+
+    @Test
     fun everySheetKindCountsAsAnOpenSheet() {
         assertFalse(mapSheetOpen(widgetsSheetOpen = false, layersSheetShown = false, bottomSheetShown = false, sheetReachPx = 0))
         assertTrue("chevron sheet", mapSheetOpen(true, layersSheetShown = false, bottomSheetShown = false, sheetReachPx = 0))

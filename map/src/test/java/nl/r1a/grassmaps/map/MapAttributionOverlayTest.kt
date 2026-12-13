@@ -117,6 +117,16 @@ class MapAttributionOverlayTest {
     }
 
     @Test
+    fun aLongOpenCardScrollsAboveItsClosingLine() {
+        val overlay = File("src/main/java/nl/r1a/grassmaps/map/MapAttributionOverlay.kt").readText()
+        val card = overlay.substringAfter("AttributionLinks(").substringBefore("BasicText(")
+
+        assertTrue("the closing line does not keep its height", card.contains(".weight(1f, fill = false)"))
+        assertTrue("nothing shows that more text lies below", card.contains(".scrollIndicator("))
+        assertTrue("the scroll bar scrolls away", card.indexOf(".scrollIndicator(") < card.indexOf(".verticalScroll("))
+    }
+
+    @Test
     fun aMarkLiftedIntoTheWidgetsMovesDownToTheLimit() {
         // Round 10 P2: at font 2.0 a tall sheet lifted the credit into the widget pills.
         assertEquals("room to spare: no shift", 0, markShiftPx(parentHeightPx = 1000, heightPx = 300, topLimitPx = 200))

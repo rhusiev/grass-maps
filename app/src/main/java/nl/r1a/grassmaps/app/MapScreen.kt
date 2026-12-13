@@ -407,6 +407,9 @@ internal const val WIDGET_GRID_GAP_DP = 8
 /** The smallest gap the credit line keeps to the route card above it and to the sheet below it. */
 internal const val CREDIT_MIN_GAP_DP = 4
 
+/** The open credit keeps this height on the lowest screen: the closing line and two lines of the card at font 2.0. */
+internal const val CREDIT_MIN_OPEN_HEIGHT_DP = 96
+
 /** Gap between the permanent bar and the Layers button. */
 private const val LAYERS_GAP_DP = 8
 
@@ -596,6 +599,20 @@ internal fun sheetTopReserve(
     topEdge: Dp,
     creditHeight: Dp,
 ): Dp = topEdge + creditHeight + (CREDIT_MIN_GAP_DP * 2).dp
+
+/**
+ * The tallest the map credit may be with its card open, between [topEdge] and
+ * [floor]. [shared] says the route planner sheet or the navigation cards need
+ * part of that room, so the card takes half of it and scrolls.
+ */
+internal fun creditMaxOpenHeight(
+    topEdge: Dp,
+    floor: Dp,
+    shared: Boolean,
+): Dp {
+    val room = floor - topEdge - (CREDIT_MIN_GAP_DP * 2).dp
+    return maxOf(if (shared) room / 2 else room, CREDIT_MIN_OPEN_HEIGHT_DP.dp)
+}
 
 /** Measures this content but leaves it out of the drawing, of touch and of the screen reader unless [shown]. */
 private fun Modifier.placedWhen(shown: Boolean): Modifier =
@@ -1561,6 +1578,15 @@ private fun MapContent(
     val widgetsBottom = with(density) { widgetsBottomPx.toDp() }
     val creditInset = with(density) { (LocalBottomChrome.current?.insetPx ?: 0).toDp() + MAP_CREDIT_CLEARANCE_DP.dp }
     val screenHeight = with(density) { viewport.height.toDp() }
+    val creditSheetFloor = screenHeight - with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
+    val creditOpenHeight =
+        creditMaxOpenHeight(
+            topEdge = topEdge,
+            floor = if (sheetReachPx > 0) creditSheetFloor else screenHeight - creditInset - bottomMarks.credit,
+            shared = sheetReachPx > 0 || navigationActive,
+        )
+    // Without the arc, Layers and the scale bar stand at the bottom end.
+    val creditOpenToEnd = !navigationActive && (layout.arc || sheetReachPx > 0)
     // Without a sheet only the open card needs the widgets' place: pushed below tall
     // widgets, its closing line slid under the bottom bar.
     val widgetsYield =
@@ -1588,6 +1614,8 @@ private fun MapContent(
                     (LocalBottomChrome.current?.insetPx ?: 0).toDp() + LOGO_CLEARANCE_DP.dp + bottomMarks.logo
                 },
             marksTopLimit = marksTopLimit,
+            creditMaxOpenHeight = creditOpenHeight,
+            creditOpenToEnd = creditOpenToEnd,
             onCreditReach = { reach -> creditReachPx = reach },
             onCreditLineHeight = { height -> creditLinePx = height },
             onCreditMarkHeight = { height -> creditMarkPx = height },

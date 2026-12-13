@@ -5,9 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.MapCredits
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
+import nl.r1a.grassmaps.plugin.ui.api.scrollIndicator
 import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
 import org.maplibre.compose.map.MapStyleState
 import org.maplibre.compose.overlay.AttributionLinks
@@ -97,7 +101,10 @@ internal fun collapsedLabel(credits: List<String>): String =
  * card reaches up from this overlay's bottom, so centred notices can sit above
  * it; 0 when nothing is drawn. [onLineHeight] receives the closed line's own
  * height in pixels and [onMarkHeight] the height with the open card above it, so
- * the host can keep room for either; 0 when nothing is drawn.
+ * the host can keep room for either; 0 when nothing is drawn. The line and its
+ * open card take at most [maxOpenHeight]: the card scrolls beside a scroll bar and
+ * the line that closes it stays whole. [openToEnd] lets the open card use the
+ * full width, where the host has nothing at the bottom end beside it.
  *
  * This is ordinary Compose content drawn over the map, never a node inside it.
  * The map's content lambda accepts map nodes only, so a layout emitted there
@@ -111,6 +118,8 @@ internal fun MapAttributionOverlay(
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     topLimit: Dp = 0.dp,
+    maxOpenHeight: Dp = Dp.Unspecified,
+    openToEnd: Boolean = false,
     onReach: (Int) -> Unit = {},
     onLineHeight: (Int) -> Unit = {},
     onMarkHeight: (Int) -> Unit = {},
@@ -134,9 +143,10 @@ internal fun MapAttributionOverlay(
                     .notAbove(topLimit)
                     .padding(
                         start = ATTRIBUTION_MARGIN_DP.dp,
-                        end = ATTRIBUTION_END_CLEARANCE_DP.dp,
+                        end = (if (expanded && openToEnd) ATTRIBUTION_MARGIN_DP else ATTRIBUTION_END_CLEARANCE_DP).dp,
                         bottom = maxOf(ATTRIBUTION_BOTTOM_INSET_DP.dp, bottomInset + ATTRIBUTION_CLEARANCE_DP.dp),
-                    ).onSizeChanged { mark -> onMarkHeight(mark.height) }
+                    ).heightIn(max = if (expanded) maxOpenHeight else Dp.Unspecified)
+                    .onSizeChanged { mark -> onMarkHeight(mark.height) }
                     .onGloballyPositioned { line ->
                         line.parentLayoutCoordinates?.let { box ->
                             onReach(box.size.height - box.localBoundingBoxOf(line).top.toInt())
@@ -144,9 +154,15 @@ internal fun MapAttributionOverlay(
                     },
         ) {
             if (expanded) {
+                val scroll = rememberScrollState()
                 AttributionLinks(
                     attributions = credits,
-                    modifier = creditSurface(colors),
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .then(creditSurface(colors))
+                            .scrollIndicator(scroll, colors, endPadding = ATTRIBUTION_HORIZONTAL_PADDING_DP.dp)
+                            .verticalScroll(scroll),
                     textStyle = creditTextStyle(colors),
                     // Off, the library draws each credit on one line and cuts a long one.
                     breakWithinAttribution = true,

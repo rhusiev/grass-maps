@@ -299,7 +299,12 @@ private fun LabeledRow(
         }
     } else {
         Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
-            BasicText(text = label, modifier = Modifier.width(ROW_LABEL_WIDTH_DP.dp), style = secondaryStyle(colors))
+            BasicText(
+                text = label,
+                // A long label wraps before it touches the value.
+                modifier = Modifier.width(ROW_LABEL_WIDTH_DP.dp).padding(end = ROW_LABEL_GAP_DP.dp),
+                style = secondaryStyle(colors),
+            )
             BasicText(text = value, modifier = Modifier.weight(1f), style = valueStyle(colors))
             trailingAction?.let { CopyButton(trailingLabel, colors, COPY_LABEL_MAX_DP.dp) { onAction(it) } }
         }
@@ -534,6 +539,7 @@ private const val TILE_VIEWPORT = 24f
 private const val TILE_ICON_STROKE = 2f
 private const val TILE_FONT_SP = 13
 private const val ROW_LABEL_WIDTH_DP = 132
+private const val ROW_LABEL_GAP_DP = 8
 private const val ACTION_CORNER_DP = 8
 private const val ACTION_PADDING_DP = 16
 private const val COPY_PADDING_DP = 4

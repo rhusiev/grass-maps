@@ -753,7 +753,12 @@ The preset is OpenStreetMap's own tile server, z0-z19, with the credit its
 licence requires shown in the map's credit line, the one credit surface: the
 engine's own attribution button is off. The line reads "© OpenStreetMap
 contributors", plus "Copernicus" when contours are on, and a tap on it opens
-the full texts with their links. It sits above the engine's logo in the
+the full texts with their links. The Copernicus WorldDEM-30 licence fixes the
+wording of its notice (Article 6(b)) and of a liability sentence for the legal
+notice that carries it (Article 6(c)). The open card is that notice in the app,
+so it shows both word for word beside the contours they cover, in every
+language; `MapCreditsTest` pins them. The licence sets no rule for the short
+line. It sits above the engine's logo in the
 bottom-left corner and rises above any bottom bar or sheet that is showing
 (the navigation trip bar, the route, track and follow sheets, the layers
 card): each reports its top edge through `BottomChrome` in `ui-shell`, and

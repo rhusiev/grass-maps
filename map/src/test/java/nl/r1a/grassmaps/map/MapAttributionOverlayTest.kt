@@ -117,6 +117,15 @@ class MapAttributionOverlayTest {
     }
 
     @Test
+    fun theOpenCardAddsTheLiabilitySentenceToTheCopernicusNotice() {
+        val contours = listOf(MapCredits.OPENSTREETMAP, MapCredits.COPERNICUS_DEM)
+
+        assertEquals(contours + MapCredits.COPERNICUS_LIABILITY, cardTexts(contours))
+        assertEquals(listOf(MapCredits.OPENSTREETMAP), cardTexts(listOf(MapCredits.OPENSTREETMAP)))
+        assertEquals("Sentinel imagery is not the DEM", listOf(MapCredits.EOX_2016), cardTexts(listOf(MapCredits.EOX_2016)))
+    }
+
+    @Test
     fun aLongOpenCardScrollsAboveItsClosingLine() {
         val overlay = File("src/main/java/nl/r1a/grassmaps/map/MapAttributionOverlay.kt").readText()
         val card = overlay.substringAfter("AttributionLinks(").substringBefore("BasicText(")

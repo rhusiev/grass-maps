@@ -82,6 +82,13 @@ internal fun collapsedLabel(credits: List<String>): String =
     }
 
 /**
+ * The texts of the open card: every full credit, and after them the liability
+ * sentence the Copernicus licence asks for in the notice that carries its credit.
+ */
+internal fun cardTexts(credits: List<String>): List<String> =
+    if (MapCredits.COPERNICUS_DEM in credits) credits + MapCredits.COPERNICUS_LIABILITY else credits
+
+/**
  * The map's visible credit: one short line, "(c) OpenStreetMap contributors"
  * plus "Copernicus" when contours are on. The OSM policy asks for a visible
  * credit, so this is text on the map and not a hidden info button. A tap on the
@@ -156,7 +163,7 @@ internal fun MapAttributionOverlay(
             if (expanded) {
                 val scroll = rememberScrollState()
                 AttributionLinks(
-                    attributions = credits,
+                    attributions = cardTexts(credits),
                     modifier =
                         Modifier
                             .weight(1f, fill = false)

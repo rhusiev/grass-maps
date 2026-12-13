@@ -44,14 +44,22 @@ object MapSourceIds {
  * overlay parses. The ODbL asks for the OpenStreetMap credit to be visible
  * with the map and to link to the copyright page. The online OSM raster
  * preset uses the same string, so the overlay shows the credit once. The contours derive from
- * Copernicus DEM GLO-30, whose terms ask for the credit below
+ * Copernicus DEM GLO-30, whose licence sets the wording of the two texts below
  * (`ATTRIBUTION.md`). Natural Earth is public domain and needs none.
  */
 object MapCredits {
     const val OPENSTREETMAP: String =
         "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"
+
+    /** The notice for adapted Copernicus WorldDEM-30 data, word for word from its licence, Article 6(b). */
     const val COPERNICUS_DEM: String =
-        "© DLR e.V. and © Airbus Defence and Space GmbH, provided under Copernicus by the EU and ESA"
+        "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 " +
+            "provided under COPERNICUS by the European Union and ESA; all rights reserved"
+
+    /** The sentence a legal notice must carry beside [COPERNICUS_DEM], word for word from Article 6(c). */
+    const val COPERNICUS_LIABILITY: String =
+        "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability " +
+            "for any use of the Copernicus WorldDEM-30"
 
     /** The prefix every EOX credit starts with. The overlay keys its short form on it. */
     const val EOX_NAME: String = "EOxCloudless"

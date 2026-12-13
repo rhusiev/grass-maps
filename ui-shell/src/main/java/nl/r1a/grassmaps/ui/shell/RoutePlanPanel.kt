@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
@@ -149,6 +150,7 @@ fun RoutePlanPanel(
     onViewChange: (RoutePlanSheetView) -> Unit = {},
     warningsVisible: Boolean = false,
     onWarningsVisibleChange: (Boolean) -> Unit = {},
+    topReserve: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     if (state.status == RoutePlanStatus.Idle) return
@@ -173,6 +175,7 @@ fun RoutePlanPanel(
         onDismiss = onClose,
         modifier = modifier,
         backdrop = SheetBackdrop.None,
+        topReserve = topReserve,
         chromeHeight =
             sheetChromeHeight(
                 header = CONTROL_TARGET_DP.dp,

@@ -1865,7 +1865,10 @@ or labels.
 
 A ready route is the round 8 route preview (T-0612). A read-only card at the
 top shows the route's ends, and the widget grid moves below its measured height
-(`widgetGridTopInset`). The planner sheet at the bottom is the shared
+(`widgetGridTopInset`). When an open sheet leaves no room for the map credit
+under the widgets, the widgets hide and the credit takes their place
+(`widgetsYieldToCredit`); the planner sheet also stops below the card and the
+credit line, and its rows scroll (`plannerSheetTopReserve`). The planner sheet at the bottom is the shared
 `ShellBottomSheet` without a scrim: it scrolls the mode chip, the time,
 distance and arrival with Save, the alternatives, the warnings row and the
 Route preferences row, and pins Stops, Details and Start in a bar at its foot.

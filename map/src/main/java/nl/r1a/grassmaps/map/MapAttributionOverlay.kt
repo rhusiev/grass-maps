@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,7 +93,8 @@ internal fun collapsedLabel(credits: List<String>): String =
  * rise, from the top: a tall sheet at a large font scale never pushes it into
  * the widgets above. [onReach] receives, in pixels, how far the line or its open
  * card reaches up from this overlay's bottom, so centred notices can sit above
- * it; 0 when nothing is drawn.
+ * it; 0 when nothing is drawn. [onLineHeight] receives the closed line's own
+ * height in pixels, so the host can keep room for it; 0 when nothing is drawn.
  *
  * This is ordinary Compose content drawn over the map, never a node inside it.
  * The map's content lambda accepts map nodes only, so a layout emitted there
@@ -107,10 +109,14 @@ internal fun MapAttributionOverlay(
     bottomInset: Dp = 0.dp,
     topLimit: Dp = 0.dp,
     onReach: (Int) -> Unit = {},
+    onLineHeight: (Int) -> Unit = {},
 ) {
     val credits = mergeCredits(sourceCredits, style.attributions())
     if (credits.isEmpty()) {
-        SideEffect { onReach(0) }
+        SideEffect {
+            onReach(0)
+            onLineHeight(0)
+        }
         return
     }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -145,7 +151,10 @@ internal fun MapAttributionOverlay(
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
-                    creditSurface(colors).clickable(role = Role.Button) { expanded = !expanded },
+                    Modifier
+                        .onSizeChanged { line -> onLineHeight(line.height) }
+                        .then(creditSurface(colors))
+                        .clickable(role = Role.Button) { expanded = !expanded },
             )
         }
     }

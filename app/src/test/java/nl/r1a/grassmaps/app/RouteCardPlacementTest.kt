@@ -67,6 +67,25 @@ class RouteCardPlacementTest {
     }
 
     @Test
+    fun theWidgetsYieldWhenTheCreditDoesNotFitAboveTheSheet() {
+        // Round 6 H1, 360x800 dp, Ukrainian, font 2.0, one long end: the widgets
+        // end at 282 dp, the credit is 27 dp tall and the sheet starts at 298 dp.
+        assertTrue("the sheet covers the credit", widgetsYieldToCredit(false, 282.dp, 27.dp, sheetTop = 298.dp))
+        assertFalse("the credit fits below the widgets", widgetsYieldToCredit(false, 282.dp, 27.dp, sheetTop = 321.dp))
+        assertFalse("edited widgets disappear", widgetsYieldToCredit(true, 282.dp, 27.dp, sheetTop = 298.dp))
+        assertFalse("no credit is drawn", widgetsYieldToCredit(false, 282.dp, 0.dp, sheetTop = 285.dp))
+    }
+
+    @Test
+    fun thePlannerSheetLeavesRoomForTheCardAndTheCredit() {
+        // 360x640 dp, Ukrainian, font 2.0, two long ends: the card ends at 187 dp
+        // and the sheet rose to 213 dp, which is less than the credit needs.
+        val reserve = plannerSheetTopReserve(cardBottom = 187.dp, creditLine = 27.dp)
+
+        assertEquals((187 + 27 + 2 * CREDIT_MIN_GAP_DP).dp, reserve)
+    }
+
+    @Test
     fun theMapControlsGiveWayToTheReadyPreviewOnly() {
         for (status in RoutePlanStatus.entries) {
             assertEquals(

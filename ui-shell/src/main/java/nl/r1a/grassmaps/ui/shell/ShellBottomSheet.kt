@@ -263,6 +263,8 @@ enum class SheetBackdrop {
  * opens, so a host never shows a row cut in half; the rest scrolls into view.
  * [chromeHeight] is the height of the host's header and footer above the
  * scrolling area, so a sheet with pinned actions can bound its own content.
+ * [topReserve] is the height at the top of the screen the sheet never covers;
+ * its rows scroll instead.
  * [scrollIndicator] draws a track and thumb beside rows that can scroll.
  */
 @Suppress("ktlint:standard:function-naming")
@@ -278,6 +280,7 @@ fun ShellBottomSheet(
     handleLabel: String? = null,
     peekStops: List<Dp> = emptyList(),
     chromeHeight: Dp = DEFAULT_CHROME_HEIGHT,
+    topReserve: Dp = 0.dp,
     scrollIndicator: Boolean = false,
     header: @Composable ColumnScope.() -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
@@ -309,12 +312,13 @@ fun ShellBottomSheet(
                     .widthIn(max = SHEET_MAX_WIDTH_DP.dp),
         ) {
             val contentMaxHeight = maxHeight * SHEET_CONTENT_MAX_FRACTION
+            val sheetMaxHeight = minOf(contentMaxHeight + chromeHeight, maxHeight - topReserve)
             val focusRequester = remember { FocusRequester() }
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
             Column(
                 modifier =
                     Modifier
-                        .heightIn(max = contentMaxHeight + chromeHeight)
+                        .heightIn(max = sheetMaxHeight)
                         .reportsBottomChrome(key = BOTTOM_SHEET_KEY)
                         .sheetSurface(sheetShape)
                         .background(colors.surface, sheetShape)

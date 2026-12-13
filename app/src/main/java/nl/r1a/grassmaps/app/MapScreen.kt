@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -60,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -402,6 +404,9 @@ private const val DIVIDER_HEIGHT_DP = 28
 internal const val ARC_BOTTOM_CLEARANCE_DP = 120
 internal const val WIDGET_GRID_GAP_DP = 8
 
+/** The smallest gap the credit line keeps to the route card above it and to the sheet below it. */
+internal const val CREDIT_MIN_GAP_DP = 4
+
 /** Gap between the permanent bar and the Layers button. */
 private const val LAYERS_GAP_DP = 8
 
@@ -568,6 +573,38 @@ internal fun widgetGridTopInset(routeCardHeight: Dp?): Dp {
     val card = routeCardHeight ?: return base
     return maxOf(base, ROUTE_CARD_TOP_DP.dp + card + WIDGET_GRID_GAP_DP.dp)
 }
+
+/**
+ * Whether the widgets give their place to the map credit: an open sheet's top
+ * edge leaves no room for the credit line under the widgets. The credit is
+ * required, the widgets are not. While they are edited they stay.
+ */
+internal fun widgetsYieldToCredit(
+    isEditing: Boolean,
+    widgetsBottom: Dp,
+    creditLine: Dp,
+    sheetTop: Dp,
+): Boolean =
+    !isEditing &&
+        creditLine > 0.dp &&
+        widgetsBottom + (WIDGET_GRID_GAP_DP + CREDIT_MIN_GAP_DP).dp + creditLine > sheetTop
+
+/** The height at the top that the planner sheet leaves free: the route card and the credit line under it. */
+internal fun plannerSheetTopReserve(
+    cardBottom: Dp,
+    creditLine: Dp,
+): Dp = cardBottom + creditLine + (CREDIT_MIN_GAP_DP * 2).dp
+
+/** Measures this content but leaves it out of the drawing, of touch and of the screen reader unless [shown]. */
+private fun Modifier.placedWhen(shown: Boolean): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) {
+            if (shown) {
+                placeable.place(0, 0)
+            }
+        }
+    }
 
 private const val BANNER_CORNER_DP = 8
 private const val BANNER_HORIZONTAL_DP = 16
@@ -1504,8 +1541,30 @@ private fun MapContent(
     }
     val bottomMarks = bottomMarkInsets(layout.arc, navigationActive, bottomSheetShown)
     var creditReachPx by remember { mutableIntStateOf(0) }
+    var creditLinePx by remember { mutableIntStateOf(0) }
+    val creditLine = with(density) { creditLinePx.toDp() }
+    val statusBar = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
+    val topCardBottom =
+        routeCardHeightPx?.takeIf { routeCardShown }?.let { height ->
+            statusBar + ROUTE_CARD_TOP_DP.dp + with(density) { height.toDp() }
+        }
+    val sheetReachPx = bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0
+    val widgetsBottom = with(density) { widgetsBottomPx.toDp() }
+    val widgetsYield =
+        sheetReachPx > 0 &&
+            widgetsYieldToCredit(
+                isEditing = isEditing,
+                widgetsBottom = widgetsBottom,
+                creditLine = creditLine,
+                sheetTop = with(density) { (viewport.height - sheetReachPx).toDp() },
+            )
     // The credit and the logo never rise into the widget grid (round 10 P2, font 2.0).
-    val marksTopLimit = if (navigationActive) 0.dp else with(density) { widgetsBottomPx.toDp() + WIDGET_GRID_GAP_DP.dp }
+    val marksTopLimit =
+        when {
+            navigationActive -> 0.dp
+            widgetsYield -> (topCardBottom ?: statusBar) + CREDIT_MIN_GAP_DP.dp
+            else -> widgetsBottom + WIDGET_GRID_GAP_DP.dp
+        }
     Box(Modifier.fillMaxSize().onSizeChanged { viewport = it }) {
         MapSurfaceView(
             surface = surface,
@@ -1520,6 +1579,7 @@ private fun MapContent(
                 },
             marksTopLimit = marksTopLimit,
             onCreditReach = { reach -> creditReachPx = reach },
+            onCreditLineHeight = { height -> creditLinePx = height },
             distanceByTap = container.distanceByTap,
             onDistanceMeasured = { meters -> distance = MapDistance.readout(meters) },
             onPointSelected = { point ->
@@ -1608,7 +1668,8 @@ private fun MapContent(
                             start = BAR_PADDING_DP.dp,
                             top = widgetGridTopInset(routeCardHeightPx.takeIf { routeCardShown }?.let { with(density) { it.toDp() } }),
                             end = topControlBarEndInset(with(density) { controlBarWidthPx.toDp() }),
-                        ).onGloballyPositioned { grid -> widgetsBottomPx = grid.boundsInRoot().bottom.roundToInt() },
+                        ).onGloballyPositioned { grid -> widgetsBottomPx = grid.boundsInRoot().bottom.roundToInt() }
+                        .placedWhen(!widgetsYield),
             )
         }
         // T-0612: the read-only card over the map holds the route's ends only.
@@ -2242,6 +2303,7 @@ private fun MapContent(
         if (!navigationActive && plannerSheetShown) {
             RoutePlanPanel(
                 state = shownPlan,
+                topReserve = topCardBottom?.let { plannerSheetTopReserve(it, creditLine) } ?: 0.dp,
                 strings = container.strings,
                 recent = recentRoutes,
                 turnIndex = turnIndex,

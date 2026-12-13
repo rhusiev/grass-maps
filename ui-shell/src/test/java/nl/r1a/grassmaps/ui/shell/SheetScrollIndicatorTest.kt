@@ -57,11 +57,23 @@ class SheetScrollIndicatorTest {
         )
     }
 
+    @Test
+    fun thePlaceCardAndThePlannerSheetAskForTheIndicator() {
+        // Round 7 J1: at a large font the place card ended on "DMS" with its value below the fold and no cue.
+        for (host in listOf(PLACE_CARD_FILE, PLANNER_FILE)) {
+            val call = File(host).readText().substringAfter("    ShellBottomSheet(").substringBefore("header = {")
+
+            assertTrue("$host does not ask for the indicator", call.contains("scrollIndicator = true"))
+        }
+    }
+
     private companion object {
         const val VIEWPORT = 400f
         const val MIN = 24f
         const val DELTA = 0.01f
         const val SHEET_FILE = "src/main/java/nl/r1a/grassmaps/ui/shell/WidgetsSavedSheet.kt"
+        const val PLACE_CARD_FILE = "src/main/java/nl/r1a/grassmaps/ui/shell/PlaceCardHost.kt"
+        const val PLANNER_FILE = "src/main/java/nl/r1a/grassmaps/ui/shell/RoutePlanPanel.kt"
         const val CHROME_FILE = "src/main/java/nl/r1a/grassmaps/ui/shell/ShellBottomSheet.kt"
     }
 }

@@ -87,6 +87,7 @@ fun PlaceCardHost(
         showHandle = sheet.hasHandle,
         chromeHeight = SHEET_CHROME_HEIGHT_DP.dp,
         topReserve = topReserve,
+        scrollIndicator = true,
         header = {
             Column(verticalArrangement = Arrangement.spacedBy(SHEET_SECTION_GAP_DP.dp)) {
                 CardHeader(content = content, strings = strings, colors = colors, onClose = onClose)

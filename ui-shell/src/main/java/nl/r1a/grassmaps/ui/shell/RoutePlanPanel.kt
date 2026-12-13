@@ -176,6 +176,7 @@ fun RoutePlanPanel(
         modifier = modifier,
         backdrop = SheetBackdrop.None,
         topReserve = topReserve,
+        scrollIndicator = true,
         chromeHeight =
             sheetChromeHeight(
                 header = CONTROL_TARGET_DP.dp,

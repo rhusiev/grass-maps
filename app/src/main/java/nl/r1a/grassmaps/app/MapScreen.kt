@@ -176,6 +176,7 @@ import nl.r1a.grassmaps.plugin.api.provider.Route
 import nl.r1a.grassmaps.plugin.api.provider.RouteOptions
 import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.NetworkSwitches
+import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.widget.SpeedWidgetValue
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartAxis
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartRange
@@ -718,10 +719,12 @@ internal fun MapScreen(
     val mutableStrings = remember(baseContext) { (baseContext.applicationContext as GrassMapsApplication).mutableStrings }
     // Swap before the content composes, so key-based strings use the new locale
     // in the same frame as the composable ones. No activity configuration changes.
-    remember(localizedContext, mutableStrings) {
-        mutableStrings.use(AndroidStrings(localizedContext, localizedContext.resources))
-        localizedContext
-    }
+    // The content takes this instance, not the container's stable reference: a
+    // `remember` keyed on the reference would keep the old language.
+    val strings =
+        remember(localizedContext, mutableStrings) {
+            AndroidStrings(localizedContext, localizedContext.resources).also(mutableStrings::use)
+        }
     CompositionLocalProvider(
         LocalContext provides localizedContext,
         LocalConfiguration provides localizedContext.resources.configuration,
@@ -729,6 +732,7 @@ internal fun MapScreen(
         GrassMapsTheme(dark = decision.shellDark) {
             MapScreenContent(
                 container = container,
+                strings = strings,
                 harness = harness,
                 activity = activity,
                 mapDark = decision.mapDark,
@@ -744,6 +748,7 @@ internal fun MapScreen(
 @Composable
 private fun MapScreenContent(
     container: AppContainer,
+    strings: Strings,
     harness: MapHarness,
     activity: Activity,
     mapDark: Boolean,
@@ -849,7 +854,7 @@ private fun MapScreenContent(
     val shown = remember(loaded, sources) { loaded.copy(sources = sources) }
     BindMapSession(container, container.mapSession, surface)
     CompositionLocalProvider(LocalBottomChrome provides remember { BottomChrome() }) {
-        MapContent(container, surface, shown, harness, activity, mapDark, systemDark, screenSettings, sunTimes)
+        MapContent(container, strings, surface, shown, harness, activity, mapDark, systemDark, screenSettings, sunTimes)
     }
 }
 
@@ -889,6 +894,7 @@ private fun BindMapSession(
 @Composable
 private fun MapContent(
     container: AppContainer,
+    strings: Strings,
     surface: MapSurface,
     bundle: MapBundle,
     harness: MapHarness,
@@ -1009,7 +1015,7 @@ private fun MapContent(
             }
         }
     val controlBarTexts = remember(context) { controlBarLabels(context) }
-    val layoutSheetLabels = remember(container.strings) { layoutSheetLabels(container.strings) }
+    val layoutSheetLabels = remember(strings) { layoutSheetLabels(strings) }
     var distance by remember { mutableStateOf<DistanceReadout?>(null) }
     val placeCard by PlaceCardSession.card.collectAsState()
     val listsVisible by FavouritesListsSession.visible.collectAsState()
@@ -1105,7 +1111,7 @@ private fun MapContent(
     val settingsVisible by ScreenSettingsSession.visible.collectAsState()
     val settingsIndexVisible by SettingsIndexSession.visible.collectAsState()
     val sheetOpenLabel = stringResource(R.string.map_bottom_bar_open_sheet)
-    val settingsIndexPage = remember(container.strings) { settingsIndexContent(container.strings) }
+    val settingsIndexPage = remember(strings) { settingsIndexContent(strings) }
     val styleChoice by container.mapStyleSettings.active.collectAsState()
     val dark = LocalShellColors.current.dark
     val active = bundle.styles.getValue(mapStyleId(styleChoice, mapDark))
@@ -1134,8 +1140,8 @@ private fun MapContent(
     var routeSheetView by remember { mutableStateOf(RoutePlanSheetView.Summary) }
     val planFromPosition by PlanFromPosition.start.collectAsState()
     val shownPlan =
-        remember(plan, planFromPosition, container.strings) {
-            plan.namingMyPosition(planFromPosition, container.strings.resolve(MY_POSITION_KEY))
+        remember(plan, planFromPosition, strings) {
+            plan.namingMyPosition(planFromPosition, strings.resolve(MY_POSITION_KEY))
         }
     var plannerWarningsVisible by remember { mutableStateOf(false) }
     var routeCardHeightPx by remember { mutableStateOf<Int?>(null) }
@@ -1156,7 +1162,7 @@ private fun MapContent(
     val recentRoutes by historyFlow.collectAsState(initial = emptyList())
     var turnIndex by remember(plan.selected) { mutableIntStateOf(0) }
     var turnRequest by remember(plan.selected) { mutableIntStateOf(0) }
-    val turns = remember(plan.selected, container.strings) { routePlanTurns(plan, container.strings) }
+    val turns = remember(plan.selected, strings) { routePlanTurns(plan, strings) }
     // The selected route's chart (T-0404): the analysis engine profiles the
     // engine's own geometry and the chart only chooses the axis. A cancelled
     // profile never replaces a newer one.
@@ -1186,12 +1192,12 @@ private fun MapContent(
     // model's name beside the time. A missing profile keeps the engine's own
     // duration through the flat fallback.
     val routePreviewTime =
-        remember(routeProfile, plan.selected, plan.profile, container.strings) {
+        remember(routeProfile, plan.selected, plan.profile, strings) {
             plan.selected?.let { option ->
                 routeTimeEstimate(routeProfile, option, plan.profile)?.let { estimate ->
                     RoutePreviewTime(
                         seconds = estimate.seconds,
-                        model = timeModelLabel(estimate.model, container.strings),
+                        model = timeModelLabel(estimate.model, strings),
                     )
                 }
             }
@@ -1499,7 +1505,7 @@ private fun MapContent(
             when (val result = saveRoute(container.tracks, plan)) {
                 is RouteSaveResult.Saved -> {
                     Toast
-                        .makeText(context, container.strings.resolve(ROUTE_SAVED_KEY), Toast.LENGTH_SHORT)
+                        .makeText(context, strings.resolve(ROUTE_SAVED_KEY), Toast.LENGTH_SHORT)
                         .show()
                 }
 
@@ -1508,7 +1514,7 @@ private fun MapContent(
                     Toast
                         .makeText(
                             context,
-                            container.strings.resolve(ROUTE_SAVE_FAILED_KEY, listOf(result.error.toString())),
+                            strings.resolve(ROUTE_SAVE_FAILED_KEY, listOf(result.error.toString())),
                             Toast.LENGTH_LONG,
                         ).show()
                 }
@@ -1696,6 +1702,7 @@ private fun MapContent(
         if (!navigationActive) {
             WidgetGridHost(
                 container = container,
+                strings = strings,
                 units = units,
                 isEditing = isEditing,
                 onOpenPicker = { layoutSheet = LayoutSheetOpen(MapLayoutTab.Widgets) },
@@ -1717,7 +1724,7 @@ private fun MapContent(
             val cardInsets = routeCardInsets(with(density) { controlBarWidthPx.toDp() }, layout.arc)
             RouteSummaryCardContent(
                 card = routeSummaryCard(shownPlan),
-                strings = container.strings,
+                strings = strings,
                 modifier =
                     Modifier
                         .align(Alignment.TopCenter)
@@ -1866,10 +1873,10 @@ private fun MapContent(
             layoutSheet?.let { open ->
                 val tab = open.tab
                 MapLayoutSheet(
-                    content = layoutSheetContent(layout, widgetState.layout, container.strings),
+                    content = layoutSheetContent(layout, widgetState.layout, strings),
                     tab = tab,
                     labels = layoutSheetLabels,
-                    quickAccessTitle = layoutQuickAccessTitle(layout, container.strings),
+                    quickAccessTitle = layoutQuickAccessTitle(layout, strings),
                     arc = layout.arc,
                     onTab = { selected -> layoutSheet = open.copy(tab = selected) },
                     onItem = { item ->
@@ -1957,8 +1964,8 @@ private fun MapContent(
             val share = trackShare
             if (share != null && !navigationActive) {
                 val notice =
-                    remember(share.outcome, container.strings) {
-                        trackImportNotice(share.outcome, container.strings)
+                    remember(share.outcome, strings) {
+                        trackImportNotice(share.outcome, strings)
                     }
                 TrackImportNoticeBar(
                     notice = notice,
@@ -2121,7 +2128,7 @@ private fun MapContent(
             BackHandler(enabled = placeCard != null) { PlaceCardSession.hide() }
             PlaceCardHost(
                 card = placeCard,
-                strings = container.strings,
+                strings = strings,
                 topReserve = placeCardReserve,
                 // The camera sits on an opened saved place, so without a fix its
                 // distance would read zero: that card then shows no distance.
@@ -2344,7 +2351,7 @@ private fun MapContent(
             RoutePlanPanel(
                 state = shownPlan,
                 topReserve = plannerReserve,
-                strings = container.strings,
+                strings = strings,
                 recent = recentRoutes,
                 turnIndex = turnIndex,
                 parseCoordinate = container.coordinateParser,
@@ -2488,7 +2495,7 @@ private fun MapContent(
                         hidden = trackCardSummary?.hidden ?: trackCardTrack.hidden,
                         colours = TrackPalette.COLOURS,
                     ),
-                strings = container.strings,
+                strings = strings,
                 units = units,
                 onAction = { action ->
                     when (action) {
@@ -2544,7 +2551,7 @@ private fun MapContent(
             RelationAnalysisPanel(
                 summary = relationSummaryNow,
                 chart = relationChart,
-                strings = container.strings,
+                strings = strings,
                 units = units,
                 dark = dark,
                 onClose = { selectedRelation = null },
@@ -2560,7 +2567,7 @@ private fun MapContent(
             TrackAnalysisPanel(
                 summary = analysisSummaryNow,
                 chart = analysisChart,
-                strings = container.strings,
+                strings = strings,
                 units = units,
                 dark = dark,
                 onAxis = { axis -> analysisAxis = axis },
@@ -2592,7 +2599,7 @@ private fun MapContent(
                         distanceMeters = openFollowSheet.track.analysis.distanceMeters,
                         ascentMeters = openFollowSheet.track.analysis.ascentMeters,
                         selected = openFollowSheet.selected,
-                        strings = container.strings,
+                        strings = strings,
                         units = units,
                     ),
                 dark = dark,
@@ -2628,6 +2635,7 @@ private fun MapContent(
         if (navigationActive) {
             NavigationOverlay(
                 container = container,
+                strings = strings,
                 surface = surface,
                 units = units,
                 sheet = navigationSheet,
@@ -2649,9 +2657,9 @@ private fun MapContent(
                         settings = alertProfile.settings,
                         channels = alertProfile.channels,
                         poiKinds = alertProfile.poiKinds,
-                        strings = container.strings,
+                        strings = strings,
                     ),
-                strings = container.strings,
+                strings = strings,
                 dark = dark,
                 onBack = { alertsPageVisible = false },
                 onDone = { alertsPageVisible = false },
@@ -2695,6 +2703,7 @@ private fun MapContent(
             BackHandler { FavouritesListsSession.hide() }
             MapSavedListsHost(
                 container = container,
+                strings = strings,
                 scope = scope,
                 surface = surface,
                 querySequence = listsQuerySequence,
@@ -2709,6 +2718,7 @@ private fun MapContent(
             val closeSheet = { widgetsSavedSheetOpen = false }
             WidgetsSavedSheetHost(
                 container = container,
+                strings = strings,
                 units = units,
                 origin = lastFix?.position,
                 hiddenGroups = favouritesLayerSettings.hiddenGroups,
@@ -2762,7 +2772,7 @@ private fun MapContent(
             val libraryState by libraryFlow.collectAsState(initial = TrackLibraryState())
             TrackLibraryHost(
                 state = libraryState,
-                strings = container.strings,
+                strings = strings,
                 dark = dark,
                 onClose = { TrackLibraryScreen.hide() },
                 onCreateFolder = { name ->
@@ -2831,7 +2841,7 @@ private fun MapContent(
                         when (val result = saveTrack(container.trackExport, TrackId(trackId))) {
                             TrackSaveResult.Saved -> {
                                 Toast
-                                    .makeText(context, container.strings.resolve(TRACK_EXPORT_SAVED_KEY), Toast.LENGTH_SHORT)
+                                    .makeText(context, strings.resolve(TRACK_EXPORT_SAVED_KEY), Toast.LENGTH_SHORT)
                                     .show()
                             }
 
@@ -2845,7 +2855,7 @@ private fun MapContent(
                                 Toast
                                     .makeText(
                                         context,
-                                        container.strings.resolve(TRACK_EXPORT_FAILED_KEY, listOf(result.error.toString())),
+                                        strings.resolve(TRACK_EXPORT_FAILED_KEY, listOf(result.error.toString())),
                                         Toast.LENGTH_LONG,
                                     ).show()
                             }
@@ -2922,7 +2932,7 @@ private fun MapContent(
                     )
                 }
             ScreenSettingsHost(
-                content = screenSettingsContent(pageState, container.strings),
+                content = screenSettingsContent(pageState, strings),
                 dark = dark,
                 onBack = { ScreenSettingsSession.hide() },
                 onChoice = { key, index ->
@@ -2975,7 +2985,7 @@ private fun MapContent(
             BackHandler { PluginManagerScreenSession.hide() }
             PluginManagerScreen(
                 statuses = pluginStatuses,
-                resolve = { key -> container.strings.resolve(key) },
+                resolve = { key -> strings.resolve(key) },
                 onSetEnabled = { id, enabled ->
                     scope.launch { setPluginEnabled(container, id, enabled) }
                 },
@@ -3098,11 +3108,11 @@ private fun MapContent(
         val shareConfirmation = trackShareConfirmation
         if (shareConfirmation != null) {
             val confirmContent =
-                remember(shareConfirmation, container.strings) {
+                remember(shareConfirmation, strings) {
                     trackImportConfirmContent(
                         fileName = shareConfirmation.fileName,
                         trackCount = shareConfirmation.trackCount,
-                        strings = container.strings,
+                        strings = strings,
                     )
                 }
             TrackImportConfirmSheet(
@@ -3208,6 +3218,7 @@ private suspend fun centerOnSaved(
 @Composable
 private fun MapSavedListsHost(
     container: AppContainer,
+    strings: Strings,
     scope: CoroutineScope,
     surface: MapSurface,
     querySequence: LongArray,
@@ -3222,7 +3233,7 @@ private fun MapSavedListsHost(
     val listsState by listsFlow.collectAsState(initial = FavouriteListsState())
     FavouritesListsHost(
         state = listsState,
-        strings = container.strings,
+        strings = strings,
         hiddenGroups = hiddenGroups,
         onCreateList = { name, color ->
             scope.launch {
@@ -3513,6 +3524,7 @@ private fun SearchOverlay(
 @Composable
 private fun NavigationOverlay(
     container: AppContainer,
+    strings: Strings,
     surface: MapSurface,
     units: UnitSystem,
     sheet: NavigationSheet,
@@ -3581,7 +3593,7 @@ private fun NavigationOverlay(
         }
     }
     val guidance =
-        remember(active, container.strings, units) {
+        remember(active, strings, units) {
             val route = active.activeRoute
             if (route == null) {
                 null
@@ -3594,13 +3606,14 @@ private fun NavigationOverlay(
                         active.relation == RouteRelation.OffRoute -> GuidanceStatus.OffRoute
                         else -> GuidanceStatus.Following
                     }
-                guidancePanel(GuidanceInput(route, along, status, units), container.strings)
+                guidancePanel(GuidanceInput(route, along, status, units), strings)
             }
         }
     val navigationScreen =
         remember(
             active,
             guidance,
+            strings,
             units,
             speedCurrent,
             speedAverage,
@@ -3631,7 +3644,7 @@ private fun NavigationOverlay(
                     alertSettings = alertSettings,
                     units = units,
                 ),
-                container.strings,
+                strings,
                 Locale.getDefault(),
                 ZoneId.systemDefault(),
             ).copy(recentreVisible = cameraPanned)
@@ -3641,7 +3654,7 @@ private fun NavigationOverlay(
     var previousScreen by remember { mutableStateOf<NavigationScreenState?>(null) }
     var announcement by remember { mutableStateOf<NavigationAnnouncement?>(null) }
     LaunchedEffect(navigationScreen) {
-        val next = navigationAnnouncement(previousScreen, navigationScreen, container.strings)
+        val next = navigationAnnouncement(previousScreen, navigationScreen, strings)
         previousScreen = navigationScreen
         if (next != null) {
             announcement = next
@@ -3649,11 +3662,11 @@ private fun NavigationOverlay(
     }
     NavigationScreenHost(
         state = navigationScreen,
-        strings = container.strings,
+        strings = strings,
         sheet = sheet,
         dark = dark,
         turnCard = { modifier ->
-            GuidancePanelContent(navigationScreen.turn, container.strings, modifier)
+            GuidancePanelContent(navigationScreen.turn, strings, modifier)
         },
         onSheetChange = onSheetChange,
         onEnd = {

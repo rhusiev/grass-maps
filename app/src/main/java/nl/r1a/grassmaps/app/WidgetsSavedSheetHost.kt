@@ -35,13 +35,13 @@ import java.util.Locale
 @Composable
 internal fun WidgetsSavedSheetHost(
     container: AppContainer,
+    strings: Strings,
     units: UnitSystem,
     origin: GeoPoint?,
     hiddenGroups: Set<String>,
     actions: WidgetsSavedSheetActions,
     bar: @Composable () -> Unit,
 ) {
-    val strings = container.strings
     val access = container.streamAccess
     val profile by container.activeProfile.active.collectAsState()
     val profiles by remember(access) { access.subscribe<ProfilesState>(ProfilesUiContract.stateStream) }
@@ -52,7 +52,7 @@ internal fun WidgetsSavedSheetHost(
         .collectAsState(initial = TrackLibraryState())
     val controller = rememberActiveWidgetController(container)
     val widgetState by controller.state.collectAsState()
-    val cells = rememberWidgetCells(container, widgetState.layout, isEditing = false, units = units)
+    val cells = rememberWidgetCells(container, strings, widgetState.layout, isEditing = false, units = units)
     val format =
         remember(strings, units) {
             SavedSheetFormat(strings, ::distanceMeters) { meters -> UnitText.distance(meters, units, strings, Locale.getDefault()) }

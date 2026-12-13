@@ -860,7 +860,9 @@ disable-animations sets the platform animator scale to zero; a `DisposableEffect
 clears the flag and restores the original scale when the screen leaves. The
 language changes the composition's context and the key-based strings through
 `MutableStrings`, without sending a configuration change to the activity, so the
-map surface survives it. There is no map-button entry point yet: debug builds
+map surface survives it. The screens take the strings instance of the current
+language as a parameter, never `container.strings`: that reference stays the same
+across a change, so content remembered under it would keep the old language. There is no map-button entry point yet: debug builds
 open the page with `core.settings.show` and close it with `core.settings.hide`;
 `core.settings.screen` sets any row by `key` and `value`.
 

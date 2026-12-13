@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flowOf
 import nl.r1a.grassmaps.plugin.api.contract.StreamId
 import nl.r1a.grassmaps.plugin.api.host.StreamAccess
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
+import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.widget.AltitudeWidgetValue
 import nl.r1a.grassmaps.plugin.api.widget.CoordinatesWidgetValue
 import nl.r1a.grassmaps.plugin.api.widget.GpsInfoWidgetValue
@@ -36,6 +37,7 @@ import java.util.Locale
 @Composable
 internal fun WidgetGridHost(
     container: AppContainer,
+    strings: Strings,
     units: UnitSystem,
     isEditing: Boolean,
     onOpenPicker: () -> Unit,
@@ -43,9 +45,8 @@ internal fun WidgetGridHost(
 ) {
     val controller = rememberActiveWidgetController(container)
     val state by controller.state.collectAsState()
-    val strings = container.strings
     val showsEdit = isEditing && state.isEditable
-    val cells = rememberWidgetCells(container, state.layout, showsEdit, units)
+    val cells = rememberWidgetCells(container, strings, state.layout, showsEdit, units)
     WidgetGrid(
         cells = cells,
         isEditing = showsEdit,
@@ -74,12 +75,12 @@ internal fun rememberActiveWidgetController(container: AppContainer): WidgetLayo
 @Composable
 internal fun rememberWidgetCells(
     container: AppContainer,
+    strings: Strings,
     layout: WidgetLayout,
     isEditing: Boolean,
     units: UnitSystem,
 ): List<WidgetCell> {
     val readings = rememberWidgetReadings(container, layout)
-    val strings = container.strings
     return remember(layout, readings, isEditing, strings, units) {
         widgetCells(layout, readings, isEditing, strings, Locale.getDefault(), units)
     }

@@ -1,6 +1,7 @@
 package nl.r1a.grassmaps.plugins.favourites.ui
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import nl.r1a.grassmaps.plugin.api.command.Command
 import nl.r1a.grassmaps.plugin.api.contract.PluginContext
@@ -89,6 +90,14 @@ internal class FakeListsAccess : FavouritesListsAccess {
     val calls = mutableListOf<String>()
     var undoResult: FavouriteListUndo = FavouriteListUndo.APPLIED
     var lastUndoReceipt: String? = null
+
+    override val revision = MutableStateFlow(0L)
+
+    /** A library write that does not go through this access, such as a favourites command. */
+    fun writeOutside(points: List<FavouritePointSummary>) {
+        current = current.copy(points = points)
+        revision.value += 1
+    }
 
     override suspend fun state(): Outcome<FavouriteListsState> = Outcome.Success(current)
 

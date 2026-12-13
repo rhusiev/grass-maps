@@ -3393,6 +3393,9 @@ depends on `:plugin-api` only. It writes through `FavouritesListsAccess` in
 merged favourites store, so every action writes `favourites/favourites.gpx` and
 its `<osmand:points_groups>` definitions before the plugin publishes a new
 state. The plugin never parses GPX and there is no second store.
+`FavouritesStore.revision` rises after every write, and the plugin reloads on it.
+A `core.favourite.*` command, an import or a restore therefore reaches an open
+Saved sheet without a restart.
 
 The published `FavouriteListsState` keeps the library's file-order `points` and
 adds a derived `browse` view: the trimmed query, one of four fixed sorts and the

@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.app
 
+import kotlinx.coroutines.flow.StateFlow
 import nl.r1a.grassmaps.places.FavouriteId
 import nl.r1a.grassmaps.places.FavouriteMutation
 import nl.r1a.grassmaps.places.FavouriteUndo
@@ -30,6 +31,10 @@ import nl.r1a.grassmaps.places.FavouriteSpecial as StoredSpecial
 class StoreFavouritesLists(
     private val favourites: () -> FavouritesAccess,
 ) : FavouritesListsAccess {
+    /** The store's revision, so a favourites command, an import or a restore reloads the screen. */
+    override val revision: StateFlow<Long>
+        get() = favourites().revision
+
     override suspend fun state(): Outcome<FavouriteListsState> =
         when (val loaded = favourites().load()) {
             is Outcome.Failure -> loaded

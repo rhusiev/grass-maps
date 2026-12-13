@@ -1,8 +1,10 @@
 package nl.r1a.grassmaps.plugins.favourites.ui
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nl.r1a.grassmaps.plugin.api.error.Outcome
@@ -55,6 +57,16 @@ class FavouritesUiSession(
                 }
             }
         }
+
+    /**
+     * Reloads the persisted library on every host revision, so a favourite
+     * added, deleted or imported outside this session reaches the open screen.
+     */
+    fun refreshOnWrite(scope: CoroutineScope) {
+        scope.launch {
+            access.revision.collect { load() }
+        }
+    }
 
     suspend fun createList(
         name: String,

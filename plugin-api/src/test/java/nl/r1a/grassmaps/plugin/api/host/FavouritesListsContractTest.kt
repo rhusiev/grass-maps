@@ -40,6 +40,11 @@ class FavouritesListsContractTest {
         }
 
     @Test
+    fun theInertAccessKeepsOneRevision() {
+        assertEquals(0L, NoFavouritesListsAccess.revision.value)
+    }
+
+    @Test
     fun theScreenStateRoundTripsThroughItsSerializer() {
         val state =
             FavouriteListsState(

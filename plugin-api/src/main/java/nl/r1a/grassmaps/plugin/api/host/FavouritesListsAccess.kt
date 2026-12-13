@@ -1,9 +1,14 @@
 package nl.r1a.grassmaps.plugin.api.host
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.model.FavouriteListsState
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
+
+/** The revision a build without a favourites library reports; it never changes. */
+private val NO_LIBRARY_REVISION = MutableStateFlow(0L)
 
 /** One applied lists action: the new screen state and the receipt that undoes it. */
 data class FavouriteListChange(
@@ -33,6 +38,13 @@ enum class FavouriteListUndo {
  */
 interface FavouritesListsAccess {
     suspend fun state(): Outcome<FavouriteListsState>
+
+    /**
+     * Increases after every write to the library, whatever wrote it: this
+     * access, a favourites command, an import or a restore. A screen that
+     * caches the state reloads when the number changes.
+     */
+    val revision: StateFlow<Long> get() = NO_LIBRARY_REVISION
 
     suspend fun createList(
         name: String,

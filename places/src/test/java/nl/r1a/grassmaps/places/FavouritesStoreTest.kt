@@ -36,6 +36,25 @@ class FavouritesStoreTest {
         }
 
     @Test
+    fun everyWriteRaisesTheRevisionAndAReadOrAFailureDoesNot() =
+        runTest {
+            val store = FavouritesStore(file)
+            store.load()
+            store.add(favourite(UNWRITABLE_LATITUDE, 24.03, "Nowhere"))
+            assertEquals(0L, store.revision.value)
+
+            store.add(favourite(49.84, 24.03, "New"))
+            val added = (store.load() as Outcome.Success).value
+            assertEquals(1L, store.revision.value)
+
+            store.delete(added.favourites.single().id)
+            assertEquals(2L, store.revision.value)
+
+            store.save(added)
+            assertEquals(3L, store.revision.value)
+        }
+
+    @Test
     fun aCorruptStoreFileIsATypedErrorAndIsNotOverwritten() =
         runTest {
             file.parentFile?.mkdirs()
@@ -292,4 +311,8 @@ class FavouritesStoreTest {
                     ),
                 ),
         )
+
+    private companion object {
+        const val UNWRITABLE_LATITUDE = 91.0
+    }
 }

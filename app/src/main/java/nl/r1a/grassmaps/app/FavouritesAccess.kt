@@ -1,5 +1,7 @@
 package nl.r1a.grassmaps.app
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import nl.r1a.grassmaps.places.DeletedFavourite
 import nl.r1a.grassmaps.places.Favourite
 import nl.r1a.grassmaps.places.FavouriteDocument
@@ -25,6 +27,9 @@ class FavouritesAccess internal constructor(
     root: File?,
 ) {
     private val store: FavouritesStore? = root?.let { FavouritesStore(File(it, UserDataLayout.FAVOURITES_PATH)) }
+
+    /** The store's revision; a build without a files root never changes it. */
+    val revision: StateFlow<Long> = store?.revision ?: MutableStateFlow(0L)
 
     suspend fun load(): Outcome<FavouritesSnapshot> = access { store -> store.load() }
 

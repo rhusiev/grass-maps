@@ -1,5 +1,8 @@
 package nl.r1a.grassmaps.places
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nl.r1a.grassmaps.plugin.api.error.AppError
@@ -35,6 +38,10 @@ class FavouritesStore(
     private val receipts = LinkedHashMap<FavouriteId, DeletedFavourite>()
     private val listReceipts = LinkedHashMap<String, ListReceipt>()
     private var listSequence = 0
+    private val revisionState = MutableStateFlow(0L)
+
+    /** Increases after every write to the library, whatever wrote it. */
+    val revision: StateFlow<Long> = revisionState.asStateFlow()
 
     /** Reads the file once; later calls return the cached snapshot. */
     suspend fun load(): Outcome<FavouritesSnapshot> = mutex.withLock { snapshot() }
@@ -570,6 +577,7 @@ class FavouritesStore(
 
             is Outcome.Success -> {
                 cached = canonical
+                revisionState.value += 1
                 Outcome.Success(canonical)
             }
         }

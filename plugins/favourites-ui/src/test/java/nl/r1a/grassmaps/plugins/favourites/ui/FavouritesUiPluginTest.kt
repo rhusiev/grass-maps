@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.plugins.favourites.ui
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -248,6 +249,26 @@ class FavouritesUiPluginTest {
                 Outcome.Failure(AppError.InvalidInput),
                 context.command(FavouritesUiContract.setSort).invokeRaw(listParams("sort" to "colour")),
             )
+        }
+
+    @Test
+    fun aWriteOutsideTheSessionReloadsTheListsAndKeepsTheSearchUntilDeactivation() =
+        runTest {
+            val access = FakeListsAccess()
+            val context = context(access)
+            val plugin = FavouritesUiPlugin(Dispatchers.Unconfined)
+            plugin.activate(context)
+            context.command(FavouritesUiContract.setQuery).invokeRaw(listParams("query" to "office"))
+
+            access.writeOutside(access.current.points + FavouritePointSummary("p2", "Office", "Lviv"))
+
+            val added = context.lists().first()
+            assertEquals(listOf("p1", "p2"), added.points.map { it.id })
+            assertEquals(listOf("p2"), added.browse.rows.map { it.id })
+
+            plugin.deactivate()
+            access.writeOutside(emptyList())
+            assertEquals(added, context.lists().first())
         }
 
     private fun context(access: FakeListsAccess = FakeListsAccess()): RecordingContext = RecordingContext(FakeServices(access))

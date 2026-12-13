@@ -1,5 +1,10 @@
 package nl.r1a.grassmaps.plugins.favourites.ui
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import nl.r1a.grassmaps.plugin.api.contract.Plugin
 import nl.r1a.grassmaps.plugin.api.contract.PluginContext
 import nl.r1a.grassmaps.plugin.api.error.Outcome
@@ -15,17 +20,29 @@ import nl.r1a.grassmaps.plugin.api.model.FavouriteListsState
  * which writes the merged favourites library; the plugin never parses GPX and
  * keeps no second store.
  *
+ * The state also follows the host's revision, so a favourites command, an import
+ * or a restore that writes the library reaches the open screen.
+ *
  * Undo is scoped per action, like the favourites delete receipt, and is not the
  * global T-0304 history. The plugin depends only on `:plugin-api`; `ui-shell`
  * draws the sheet.
  */
-class FavouritesUiPlugin : Plugin {
+class FavouritesUiPlugin(
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : Plugin {
+    private var scope: CoroutineScope? = null
+
     override suspend fun activate(context: PluginContext): Outcome<Unit> {
+        val pluginScope = CoroutineScope(SupervisorJob() + dispatcher)
+        scope?.cancel()
+        scope = pluginScope
+
         val session = FavouritesUiSession(context.services.favouritesLists)
 
         // A missing library is a typed failure on every action, not a reason to
         // fail activation: the map screen keeps the stream subscribed either way.
         session.load()
+        session.refreshOnWrite(pluginScope)
 
         context.addCommand(CreateFavouriteListCommand(session))
         context.addCommand(MoveFavouritePointCommand(session))
@@ -43,5 +60,10 @@ class FavouritesUiPlugin : Plugin {
             ),
         )
         return Outcome.Success(Unit)
+    }
+
+    override fun deactivate() {
+        scope?.cancel()
+        scope = null
     }
 }

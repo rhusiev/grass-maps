@@ -3446,7 +3446,9 @@ T-0304 history: each action returns one receipt and the plugin keeps them on a
 small stack. An undo whose point or list no longer matches is a typed no-op
 (`FavouriteUndo.NOT_APPLICABLE`), never an error and never a partial write.
 Delete takes effect at once. `undoDeletes` names the place the next undo puts
-back at its old position, and the undo bar shows that name. Home or Work given to
+back at its old position, and the undo bar shows that name; `undoSpecial` and
+`undoSpecialName` likewise name a Home or Work the next undo takes back, and
+the bar shows that instead of a bare Undo. Home or Work given to
 another place meanwhile stays there. Every write from this screen schedules the
 local backup copy, as the `core.favourite.*` commands do.
 

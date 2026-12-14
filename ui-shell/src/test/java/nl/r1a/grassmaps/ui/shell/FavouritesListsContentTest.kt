@@ -1,6 +1,7 @@
 package nl.r1a.grassmaps.ui.shell
 
 import nl.r1a.grassmaps.plugin.api.model.FavouriteListsState
+import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +28,23 @@ class FavouritesListsContentTest {
         assertEquals("Deleted Svit Kavy", message("src/main/res/values/strings.xml"))
         assertEquals("Видалено: Svit Kavy", message("src/main/res/values-uk/strings.xml"))
         assertEquals("", favouritesListsContent(FavouriteListsState(undoAvailable = true), MapStrings(ENGLISH)).undoMessage)
+    }
+
+    /** After Set as Home the bar names the action instead of showing a bare Undo. */
+    @Test
+    fun theUndoOfSettingHomeOrWorkNamesThePlace() {
+        val home =
+            FavouriteListsState(undoAvailable = true, undoSpecial = FavouriteSpecial.HOME, undoSpecialName = "Svit Kavy")
+        val work =
+            FavouriteListsState(undoAvailable = true, undoSpecial = FavouriteSpecial.WORK, undoSpecialName = "Svit Kavy")
+        val message = { state: FavouriteListsState, path: String ->
+            favouritesListsContent(state, TestStringCatalog.read(path).resolver()).undoMessage
+        }
+
+        assertEquals("Set as Home: Svit Kavy", message(home, "src/main/res/values/strings.xml"))
+        assertEquals("Позначено як дім: Svit Kavy", message(home, "src/main/res/values-uk/strings.xml"))
+        assertEquals("Set as Work: Svit Kavy", message(work, "src/main/res/values/strings.xml"))
+        assertEquals("Позначено як роботу: Svit Kavy", message(work, "src/main/res/values-uk/strings.xml"))
     }
 
     @Test

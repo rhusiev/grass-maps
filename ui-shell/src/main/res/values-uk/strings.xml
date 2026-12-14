@@ -24,6 +24,8 @@
     <string name="favourites_lists_close">Закрити списки</string>
     <string name="favourites_lists_undo">Скасувати</string>
     <string name="favourites_lists_undo_deleted">Видалено: %1$s</string>
+    <string name="favourites_lists_undo_home">Позначено як дім: %1$s</string>
+    <string name="favourites_lists_undo_work">Позначено як роботу: %1$s</string>
     <string name="favourites_lists_no_list">Без списку</string>
     <string name="favourites_lists_home">Дім</string>
     <string name="favourites_lists_work">Робота</string>

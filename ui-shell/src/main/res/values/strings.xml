@@ -24,6 +24,8 @@
     <string name="favourites_lists_close">Close the lists</string>
     <string name="favourites_lists_undo">Undo</string>
     <string name="favourites_lists_undo_deleted">Deleted %1$s</string>
+    <string name="favourites_lists_undo_home">Set as Home: %1$s</string>
+    <string name="favourites_lists_undo_work">Set as Work: %1$s</string>
     <string name="favourites_lists_no_list">No list</string>
     <string name="favourites_lists_home">Home</string>
     <string name="favourites_lists_work">Work</string>

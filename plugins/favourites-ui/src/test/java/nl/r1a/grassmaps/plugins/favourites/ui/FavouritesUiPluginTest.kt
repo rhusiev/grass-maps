@@ -88,6 +88,8 @@ class FavouritesUiPluginTest {
             assertEquals("#0000FF", state.lists.single().color)
             assertEquals(FavouriteSpecial.WORK, state.points.single().special)
             assertTrue(state.undoAvailable)
+            assertEquals(FavouriteSpecial.WORK, state.undoSpecial)
+            assertEquals("Rynok Square", state.undoSpecialName)
         }
 
     @Test

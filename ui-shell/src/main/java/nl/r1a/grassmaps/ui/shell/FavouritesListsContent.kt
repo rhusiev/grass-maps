@@ -42,7 +42,8 @@ data class FavouritesBrowseContent(
  * The close and undo controls of the lists sheet (T-0213). The sheet draws the
  * list and its points from the browse resolver; this resolver only keeps the
  * language decision for the controls out of the composable. [undoMessage] names
- * the place an undo brings back; it is empty after any other action.
+ * the place an undo brings back, or the Home or Work it takes back; it is empty
+ * after an action with no such label.
  */
 data class FavouritesListsContent(
     val close: String,
@@ -50,6 +51,21 @@ data class FavouritesListsContent(
     val undoAvailable: Boolean,
     val undoMessage: String = "",
 )
+
+/** The bar's label for the next undo: the deleted place, or the Home or Work being taken back. */
+private fun undoMessage(
+    state: FavouriteListsState,
+    strings: Strings,
+): String {
+    val deleted = state.undoDeletes
+    val specialName = state.undoSpecialName
+    return when {
+        deleted != null -> strings.resolve(UNDO_DELETED_KEY, listOf(deleted))
+        state.undoSpecial == FavouriteSpecial.HOME && specialName != null -> strings.resolve(UNDO_HOME_KEY, listOf(specialName))
+        state.undoSpecial == FavouriteSpecial.WORK && specialName != null -> strings.resolve(UNDO_WORK_KEY, listOf(specialName))
+        else -> ""
+    }
+}
 
 fun favouritesListsContent(
     state: FavouriteListsState,
@@ -59,7 +75,7 @@ fun favouritesListsContent(
         close = strings.resolve(CLOSE_KEY),
         undo = strings.resolve(UNDO_KEY),
         undoAvailable = state.undoAvailable,
-        undoMessage = state.undoDeletes?.let { name -> strings.resolve(UNDO_DELETED_KEY, listOf(name)) }.orEmpty(),
+        undoMessage = undoMessage(state, strings),
     )
 
 /**
@@ -134,6 +150,8 @@ internal fun favouriteColour(value: String): Long? {
 internal const val CLOSE_KEY = "favourites_lists_close"
 internal const val UNDO_KEY = "favourites_lists_undo"
 internal const val UNDO_DELETED_KEY = "favourites_lists_undo_deleted"
+internal const val UNDO_HOME_KEY = "favourites_lists_undo_home"
+internal const val UNDO_WORK_KEY = "favourites_lists_undo_work"
 internal const val NO_LIST_KEY = "favourites_lists_no_list"
 internal const val HOME_KEY = "favourites_lists_home"
 internal const val WORK_KEY = "favourites_lists_work"

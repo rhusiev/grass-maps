@@ -89,6 +89,17 @@ class FavouritesListsTapTargetTest {
         assertTrue("Saved does not use the shared undo bar", source.contains("ListUndoBar("))
     }
 
+    /** A deleted place's long name must not grow the undo bar over the whole list. */
+    @Test
+    fun theUndoBarCapsItsMessageLines() {
+        val shared = File("src/main/java/nl/r1a/grassmaps/ui/shell/ListActionButtons.kt").readText()
+        val bar = shared.substringAfter("internal fun ListUndoBar(")
+
+        assertTrue("the undo message is uncapped", bar.contains("maxLines = UNDO_MESSAGE_MAX_LINES"))
+        assertTrue("the undo message cannot ellipsize", bar.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("the cap is not two lines", shared.contains("UNDO_MESSAGE_MAX_LINES = 2"))
+    }
+
     @Test
     fun rowActionsAreFullTouchTargetsToo() {
         val action = source.substringAfter("private fun ActionRow(").substringBefore("\n}\n")

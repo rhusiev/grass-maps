@@ -18,10 +18,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+private const val UNDO_MESSAGE_MAX_LINES = 2
 private const val CORNER_DP = 14
 private const val PADDING_DP = 14
 private const val PILL_PADDING_DP = 8
@@ -88,10 +90,14 @@ internal fun ListUndoBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (message.isNotBlank()) {
+            // A capped name keeps the bar to two lines at font 2.0, so it can
+            // never cover the list rows it sits over.
             BasicText(
                 text = message,
                 style = TextStyle(color = ink, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp),
                 modifier = Modifier.weight(1f, fill = false),
+                maxLines = UNDO_MESSAGE_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         ListActionButton(

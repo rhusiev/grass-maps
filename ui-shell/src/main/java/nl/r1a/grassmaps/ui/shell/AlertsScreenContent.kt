@@ -58,6 +58,24 @@ private const val PLACE_CAMPSITE_KEY = "alerts_place_campsite"
 private const val PLACE_CAFE_KEY = "alerts_place_cafe"
 private const val PLACE_PHARMACY_KEY = "alerts_place_pharmacy"
 
+private const val PLACE_KIND_SUPERMARKET_KEY = "place_kind_supermarket"
+private const val PLACE_KIND_BENCH_KEY = "place_kind_bench"
+private const val PLACE_KIND_PARK_KEY = "place_kind_park"
+private const val PLACE_KIND_SCHOOL_KEY = "place_kind_school"
+private const val PLACE_KIND_RESTAURANT_KEY = "place_kind_restaurant"
+private const val PLACE_KIND_PLACE_OF_WORSHIP_KEY = "place_kind_place_of_worship"
+private const val PLACE_KIND_DEPARTMENT_STORE_KEY = "place_kind_department_store"
+private const val PLACE_KIND_ATM_KEY = "place_kind_atm"
+private const val PLACE_KIND_HOSPITAL_KEY = "place_kind_hospital"
+private const val PLACE_KIND_CLINIC_KEY = "place_kind_clinic"
+private const val PLACE_KIND_FUEL_KEY = "place_kind_fuel"
+private const val PLACE_KIND_HOTEL_KEY = "place_kind_hotel"
+private const val PLACE_KIND_MUSEUM_KEY = "place_kind_museum"
+private const val PLACE_KIND_BANK_KEY = "place_kind_bank"
+private const val PLACE_KIND_POST_OFFICE_KEY = "place_kind_post_office"
+private const val PLACE_KIND_FAST_FOOD_KEY = "place_kind_fast_food"
+private const val PLACE_KIND_KINDERGARTEN_KEY = "place_kind_kindergarten"
+
 /**
  * One place kind the picker offers. [indexKind] is the exact category string
  * the search index stores ("amenity=drinking_water"); it is what the proximity
@@ -89,14 +107,42 @@ internal val ALERT_PLACE_KINDS: List<AlertsPlaceKind> =
     )
 
 /**
- * The readable name of a card's raw OSM kind, such as "pharmacy". The app names
- * only the kinds above, so any other kind stays as the source wrote it.
+ * The readable names of the card kinds the app and the fixture actually emit,
+ * beyond the nine picker kinds above. This map only names a card's kind; it
+ * does not add kinds to the alerts picker.
+ */
+internal val PLACE_KIND_LABEL_KEYS: Map<String, String> =
+    mapOf(
+        "supermarket" to PLACE_KIND_SUPERMARKET_KEY,
+        "bench" to PLACE_KIND_BENCH_KEY,
+        "park" to PLACE_KIND_PARK_KEY,
+        "school" to PLACE_KIND_SCHOOL_KEY,
+        "restaurant" to PLACE_KIND_RESTAURANT_KEY,
+        "place_of_worship" to PLACE_KIND_PLACE_OF_WORSHIP_KEY,
+        "department_store" to PLACE_KIND_DEPARTMENT_STORE_KEY,
+        "atm" to PLACE_KIND_ATM_KEY,
+        "hospital" to PLACE_KIND_HOSPITAL_KEY,
+        "clinic" to PLACE_KIND_CLINIC_KEY,
+        "fuel" to PLACE_KIND_FUEL_KEY,
+        "hotel" to PLACE_KIND_HOTEL_KEY,
+        "museum" to PLACE_KIND_MUSEUM_KEY,
+        "bank" to PLACE_KIND_BANK_KEY,
+        "post_office" to PLACE_KIND_POST_OFFICE_KEY,
+        "fast_food" to PLACE_KIND_FAST_FOOD_KEY,
+        "kindergarten" to PLACE_KIND_KINDERGARTEN_KEY,
+    )
+
+/**
+ * The readable name of a card's raw OSM kind, such as "pharmacy". A kind with
+ * no name in either map stays as the source wrote it.
  */
 internal fun placeKindLabel(
     kind: String,
     strings: Strings,
 ): String {
-    val key = ALERT_PLACE_KINDS.firstOrNull { it.indexKind.substringAfter('=') == kind }?.labelKey
+    val key =
+        ALERT_PLACE_KINDS.firstOrNull { it.indexKind.substringAfter('=') == kind }?.labelKey
+            ?: PLACE_KIND_LABEL_KEYS[kind]
     return if (key != null && strings.contains(key)) strings.resolve(key) else kind
 }
 

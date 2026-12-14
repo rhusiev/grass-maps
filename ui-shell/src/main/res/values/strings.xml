@@ -416,6 +416,24 @@
     <string name="alerts_place_cafe">Cafe</string>
     <string name="alerts_place_pharmacy">Pharmacy</string>
 
+    <string name="place_kind_supermarket">Supermarket</string>
+    <string name="place_kind_bench">Bench</string>
+    <string name="place_kind_park">Park</string>
+    <string name="place_kind_school">School</string>
+    <string name="place_kind_restaurant">Restaurant</string>
+    <string name="place_kind_place_of_worship">Place of worship</string>
+    <string name="place_kind_department_store">Department store</string>
+    <string name="place_kind_atm">ATM</string>
+    <string name="place_kind_hospital">Hospital</string>
+    <string name="place_kind_clinic">Clinic</string>
+    <string name="place_kind_fuel">Fuel station</string>
+    <string name="place_kind_hotel">Hotel</string>
+    <string name="place_kind_museum">Museum</string>
+    <string name="place_kind_bank">Bank</string>
+    <string name="place_kind_post_office">Post office</string>
+    <string name="place_kind_fast_food">Fast food</string>
+    <string name="place_kind_kindergarten">Kindergarten</string>
+
     <string name="widget_grid_altitude">Altitude</string>
     <string name="widget_grid_gps_accuracy">GPS accuracy</string>
     <string name="widget_grid_coordinates">Coordinates</string>

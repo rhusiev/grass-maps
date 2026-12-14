@@ -457,6 +457,24 @@
     <string name="alerts_place_cafe">Кав\'ярня</string>
     <string name="alerts_place_pharmacy">Аптека</string>
 
+    <string name="place_kind_supermarket">Супермаркет</string>
+    <string name="place_kind_bench">Лавка</string>
+    <string name="place_kind_park">Парк</string>
+    <string name="place_kind_school">Школа</string>
+    <string name="place_kind_restaurant">Ресторан</string>
+    <string name="place_kind_place_of_worship">Місце поклоніння</string>
+    <string name="place_kind_department_store">Універмаг</string>
+    <string name="place_kind_atm">Банкомат</string>
+    <string name="place_kind_hospital">Лікарня</string>
+    <string name="place_kind_clinic">Поліклініка</string>
+    <string name="place_kind_fuel">Заправна станція</string>
+    <string name="place_kind_hotel">Готель</string>
+    <string name="place_kind_museum">Музей</string>
+    <string name="place_kind_bank">Банк</string>
+    <string name="place_kind_post_office">Пошта</string>
+    <string name="place_kind_fast_food">Фастфуд</string>
+    <string name="place_kind_kindergarten">Дитячий садок</string>
+
     <string name="widget_grid_altitude">Висота</string>
     <string name="widget_grid_gps_accuracy">Точність GPS</string>
     <string name="widget_grid_coordinates">Координати</string>

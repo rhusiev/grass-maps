@@ -184,6 +184,25 @@ class AlertsScreenContentTest {
         assertTrue(notChosen.description.endsWith(", not selected"))
     }
 
+    /** The card kinds the fixture and real extracts emit read in Ukrainian, not raw English. */
+    @Test
+    fun commonCardKindsReadInUkrainian() {
+        val ukrainian = TestStringCatalog.read("src/main/res/values-uk/strings.xml").resolver()
+        val english = TestStringCatalog.read("src/main/res/values/strings.xml").resolver()
+
+        assertEquals("Школа", placeKindLabel("school", ukrainian))
+        assertEquals("Ресторан", placeKindLabel("restaurant", ukrainian))
+        assertEquals("Місце поклоніння", placeKindLabel("place_of_worship", ukrainian))
+        assertEquals("Універмаг", placeKindLabel("department_store", ukrainian))
+        assertEquals("Банкомат", placeKindLabel("atm", ukrainian))
+        assertEquals("Супермаркет", placeKindLabel("supermarket", ukrainian))
+        assertEquals("Парк", placeKindLabel("park", ukrainian))
+        assertEquals("Аптека", placeKindLabel("pharmacy", ukrainian))
+        assertEquals("School", placeKindLabel("school", english))
+        assertEquals("no_such_kind", placeKindLabel("no_such_kind", ukrainian))
+        assertEquals(9, ALERT_PLACE_KINDS.size)
+    }
+
     private class MapStrings(
         private val values: Map<String, String>,
     ) : Strings {

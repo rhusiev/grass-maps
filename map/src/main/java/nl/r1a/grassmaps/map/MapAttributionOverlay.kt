@@ -175,11 +175,14 @@ internal fun MapAttributionOverlay(
                     breakWithinAttribution = true,
                 )
             }
+            // At font scale 2.0 the satellite segment wraps onto a second line
+            // instead of ellipsising: both credits stay readable without a tap,
+            // and the pill (and its tap target) grows with the text.
             BasicText(
                 text = collapsedLabel(credits),
                 style = creditTextStyle(colors),
-                maxLines = 1,
-                softWrap = false,
+                maxLines = COLLAPSED_MAX_LINES,
+                softWrap = true,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
                     Modifier
@@ -233,6 +236,9 @@ private const val OPENSTREETMAP_NAME = "OpenStreetMap"
 private val COPERNICUS_NAMES = listOf("Copernicus DEM", "GLO-30", "WorldDEM-30")
 
 private const val COLLAPSED_SEPARATOR = " \u00B7 "
+
+/** The collapsed pill wraps to at most two lines (font 2.0, satellite on). */
+private const val COLLAPSED_MAX_LINES = 2
 
 // The credit sits at the bottom start with a 40 dp inset from the window edge,
 // clear of the bottom chrome the host reports.

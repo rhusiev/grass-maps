@@ -143,6 +143,20 @@ class MapAttributionOverlayTest {
         assertEquals("a source of the user", notices + "Other tiles", cardTexts(listOf("Other tiles")))
     }
 
+    /**
+     * Round 12 P2-1: at font 2.0 the satellite segment ellipsised off the pill.
+     * The collapsed line wraps to two lines instead, so both segments stay
+     * readable without a tap.
+     */
+    @Test
+    fun theCollapsedLineWrapsToTwoLines() {
+        val overlay = File("src/main/java/nl/r1a/grassmaps/map/MapAttributionOverlay.kt").readText()
+        val line = overlay.substringAfter("BasicText(")
+
+        assertTrue("the satellite segment ellipsises again", line.contains("softWrap = true"))
+        assertTrue("the pill is back to one line", overlay.contains("const val COLLAPSED_MAX_LINES = 2"))
+    }
+
     @Test
     fun theOpenCardWrapsALongCredit() {
         // Round 7 J3: the Copernicus notice ended at "Space GmbH, pro". Wrapping is off by default in the library.

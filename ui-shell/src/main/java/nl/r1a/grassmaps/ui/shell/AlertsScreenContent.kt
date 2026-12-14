@@ -88,6 +88,18 @@ internal val ALERT_PLACE_KINDS: List<AlertsPlaceKind> =
         AlertsPlaceKind("amenity=pharmacy", PLACE_PHARMACY_KEY),
     )
 
+/**
+ * The readable name of a card's raw OSM kind, such as "pharmacy". The app names
+ * only the kinds above, so any other kind stays as the source wrote it.
+ */
+internal fun placeKindLabel(
+    kind: String,
+    strings: Strings,
+): String {
+    val key = ALERT_PLACE_KINDS.firstOrNull { it.indexKind.substringAfter('=') == kind }?.labelKey
+    return if (key != null && strings.contains(key)) strings.resolve(key) else kind
+}
+
 /** One settings row; a switch row carries [switch], the places row does not. */
 internal data class AlertsRowContent(
     val title: String,

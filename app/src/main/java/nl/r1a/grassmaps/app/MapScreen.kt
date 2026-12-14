@@ -154,6 +154,7 @@ import nl.r1a.grassmaps.plugin.api.model.FavouriteSort
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.ProfileId
+import nl.r1a.grassmaps.plugin.api.model.ProfilesState
 import nl.r1a.grassmaps.plugin.api.model.RouteHistoryEntry
 import nl.r1a.grassmaps.plugin.api.model.RoutePlanPoint
 import nl.r1a.grassmaps.plugin.api.model.RoutePlanRole
@@ -210,6 +211,7 @@ import nl.r1a.grassmaps.plugins.map.controls.ScaleBar
 import nl.r1a.grassmaps.plugins.map.controls.ScaleBarReading
 import nl.r1a.grassmaps.plugins.map.controls.ScaleBarUnit
 import nl.r1a.grassmaps.plugins.profiles.ui.ProfileSwitchBar
+import nl.r1a.grassmaps.plugins.profiles.ui.ProfilesUiContract
 import nl.r1a.grassmaps.plugins.raster.RasterAreaSectionActions
 import nl.r1a.grassmaps.plugins.raster.RasterAreaSectionModel
 import nl.r1a.grassmaps.plugins.raster.RasterLayerPanel
@@ -276,6 +278,7 @@ import nl.r1a.grassmaps.ui.shell.ZoomSliderContent
 import nl.r1a.grassmaps.ui.shell.aboveBottomSheet
 import nl.r1a.grassmaps.ui.shell.followTrackSheetDisplay
 import nl.r1a.grassmaps.ui.shell.navigationAnnouncement
+import nl.r1a.grassmaps.ui.shell.repeatedAnnouncement
 import nl.r1a.grassmaps.ui.shell.reportsBottomChrome
 import nl.r1a.grassmaps.ui.shell.routePlanBackView
 import nl.r1a.grassmaps.ui.shell.routePlanTurns
@@ -2914,12 +2917,16 @@ private fun MapContent(
                         DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(it.sunset)
                     }
                 }
+            val profiles by remember(container) {
+                container.streamAccess.subscribe<ProfilesState>(ProfilesUiContract.stateStream)
+            }.collectAsState(initial = ProfilesState())
+            val profileName = profileDisplayName(profile, profiles, strings)
             val pageState =
-                remember(screenSettings, systemDark, sunSummary) {
+                remember(screenSettings, systemDark, sunSummary, profileName) {
                     ScreenSettingsPageState(
                         values = screenSettings,
                         systemDark = systemDark,
-                        profileLabel = profile.value,
+                        profileLabel = profileName,
                         sunSummary = sunSummary,
                     )
                 }
@@ -3647,8 +3654,15 @@ private fun NavigationOverlay(
     // to it does; the edge states are spoken once each.
     var previousScreen by remember { mutableStateOf<NavigationScreenState?>(null) }
     var announcement by remember { mutableStateOf<NavigationAnnouncement?>(null) }
-    LaunchedEffect(navigationScreen) {
-        val next = navigationAnnouncement(previousScreen, navigationScreen, strings)
+    var announcedIn by remember { mutableStateOf(strings) }
+    LaunchedEffect(navigationScreen, strings) {
+        val next =
+            if (announcedIn === strings) {
+                navigationAnnouncement(previousScreen, navigationScreen, strings)
+            } else {
+                repeatedAnnouncement(navigationScreen, strings)
+            }
+        announcedIn = strings
         previousScreen = navigationScreen
         if (next != null) {
             announcement = next

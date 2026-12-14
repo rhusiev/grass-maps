@@ -41,9 +41,9 @@
         <item quantity="many">%1$s місць</item>
     </plurals>
     <plurals name="saved_screen_groups">
-        <item quantity="one">%1$s група</item>
-        <item quantity="few">%1$s групи</item>
-        <item quantity="many">%1$s груп</item>
+        <item quantity="one">%1$s групі</item>
+        <item quantity="few">%1$s групах</item>
+        <item quantity="many">%1$s групах</item>
     </plurals>
     <string name="saved_screen_subtitle">%1$s у %2$s</string>
     <string name="saved_screen_on_map_summary">%1$s з %2$s на карті</string>
@@ -53,12 +53,12 @@
     <string name="saved_screen_show_group">Показати %1$s на карті</string>
     <string name="saved_screen_more">Ще %1$s у %2$s</string>
     <string name="saved_screen_tab_places">Місця</string>
-    <string name="saved_screen_tab_tracks">Маршрути</string>
+    <string name="saved_screen_tab_tracks">Треки</string>
     <string name="saved_screen_search">Пошук серед %1$s збережених місць</string>
     <string name="saved_screen_map">Карта</string>
     <string name="saved_screen_sort">Сортування</string>
     <string name="saved_screen_add">Додати</string>
-    <string name="saved_screen_tracks_empty">Збережені маршрути відображаються на екрані «Маршрути»</string>
+    <string name="saved_screen_tracks_empty">Збережені треки відображаються на екрані «Треки»</string>
     <string name="saved_screen_empty">Збережених місць ще немає</string>
     <string name="saved_screen_new_group">Нова група</string>
     <string name="saved_screen_group_name">Назва</string>

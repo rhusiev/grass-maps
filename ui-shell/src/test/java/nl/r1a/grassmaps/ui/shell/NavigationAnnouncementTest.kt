@@ -28,6 +28,17 @@ class NavigationAnnouncementTest {
     }
 
     @Test
+    fun aNewLanguageRepeatsTheCurrentStateWithoutInterrupting() {
+        val ukrainian = TestStringCatalog.read("src/main/res/values-uk/strings.xml").resolver()
+        val offRoute = state(turn(), NavigationScreenStatus.OffRoute)
+
+        assertNull("the same state is not news in one language", navigationAnnouncement(offRoute, offRoute, ukrainian))
+        val repeated = repeatedAnnouncement(offRoute, ukrainian)
+        assertEquals(navigationAnnouncement(null, offRoute, ukrainian)?.text, repeated?.text)
+        assertFalse("a language change interrupts speech", repeated?.urgent ?: true)
+    }
+
+    @Test
     fun aShorterDistanceDoesNotRepeatTheInstruction() {
         val first = state(turn(distance = "200 m"))
         val later = state(turn(distance = "80 m"))

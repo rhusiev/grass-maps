@@ -74,6 +74,16 @@ fun navigationAnnouncement(
         }
     }
 
+/**
+ * What the screen says now, in the words of a newly chosen language. The text
+ * stays on the screen for TalkBack, so a language change replaces it. It tells
+ * nothing new, so it never interrupts.
+ */
+fun repeatedAnnouncement(
+    current: NavigationScreenState,
+    strings: Strings,
+): NavigationAnnouncement? = navigationAnnouncement(previous = null, current, strings)?.copy(urgent = false)
+
 /** What makes two turn cards the same instruction, whatever their distance. */
 private fun instructionOf(card: NavigationTurnCard): String =
     listOfNotNull(

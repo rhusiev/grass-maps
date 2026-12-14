@@ -61,6 +61,18 @@ class PlaceCardContentTest {
     }
 
     @Test
+    fun aKnownKindIsNamedInTheActiveLanguage() {
+        val kind = { path: String, card: PlaceCard -> placeCardContent(card, TestStringCatalog.read(path).resolver()).kind }
+        val english = "src/main/res/values/strings.xml"
+        val ukrainian = "src/main/res/values-uk/strings.xml"
+
+        assertEquals("Pharmacy", kind(english, PlaceCard(kind = "pharmacy")))
+        assertEquals("Аптека", kind(ukrainian, PlaceCard(kind = "pharmacy")))
+        assertEquals("a kind without a name stays raw", "bicycle_rental", kind(ukrainian, PlaceCard(kind = "bicycle_rental")))
+        assertEquals("a saved group is the user's word", "cafe", kind(ukrainian, PlaceCard(kind = "cafe", saved = true)))
+    }
+
+    @Test
     fun blankAndMissingFieldsAreDropped() {
         val card =
             PlaceCard(

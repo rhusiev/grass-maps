@@ -187,7 +187,8 @@ fun placeCardContent(
 ): PlaceCardContent =
     PlaceCardContent(
         name = card.name.nonBlank(),
-        kind = card.kind.nonBlank(),
+        // A card opened from the library carries the user's own group here, not an OSM kind.
+        kind = card.kind.nonBlank()?.let { kind -> if (card.saved) kind else placeKindLabel(kind, strings) },
         position = card.position,
         address = card.address.nonBlank(),
         openingHours =

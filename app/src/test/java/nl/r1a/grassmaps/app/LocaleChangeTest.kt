@@ -44,6 +44,19 @@ class LocaleChangeTest {
         assertEquals(emptyList<String>(), composables.filter { file -> "container.strings" in file.readText() }.map { it.name })
     }
 
+    /** Round 9: the last spoken navigation text kept the old language until the next turn. */
+    @Test
+    fun theSpokenNavigationTextFollowsTheLanguage() {
+        val effect =
+            File("$APP_SOURCES/MapScreen.kt")
+                .readText()
+                .substringAfter("LaunchedEffect(navigationScreen, strings) {")
+                .substringBefore("\n    }\n")
+
+        assertTrue(effect.contains("repeatedAnnouncement(navigationScreen, strings)"))
+        assertTrue(effect.contains("announcedIn = strings"))
+    }
+
     private companion object {
         const val APP_SOURCES = "src/main/java/nl/r1a/grassmaps/app"
     }

@@ -2368,7 +2368,8 @@ as its text. Its small icon is the app's own monochrome navigation arrow,
 `ic_nav_notification`, converted from the Material Symbols Rounded glyph (see
 `ATTRIBUTION.md`), so the status bar does not show a platform stand-in. It
 offers Pause and Stop while guidance runs, Resume and Stop while
-paused, and only Stop after arrival. It is public and ongoing, so it survives
+paused, and only Stop after arrival. Its text and buttons use the in-app
+language, and a language change redraws it at once. It is public and ongoing, so it survives
 the lock screen. Pausing publishes `NavigationPhase.Paused`; the session drops
 every fix before the follower and before the reroute gate, so guidance stops and
 no reroute can start. An arrival or a stop is terminal: a pause that lands after

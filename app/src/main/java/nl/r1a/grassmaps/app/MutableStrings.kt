@@ -1,5 +1,8 @@
 package nl.r1a.grassmaps.app
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import nl.r1a.grassmaps.plugin.api.service.Strings
 
 /**
@@ -11,23 +14,25 @@ import nl.r1a.grassmaps.plugin.api.service.Strings
 internal class MutableStrings(
     initial: Strings,
 ) : Strings {
-    @Volatile
-    private var delegate: Strings = initial
+    private val current = MutableStateFlow(initial)
+
+    /** The strings of the active language. A drawing outside the composition redraws on a new value. */
+    val active: StateFlow<Strings> = current.asStateFlow()
 
     fun use(strings: Strings) {
-        delegate = strings
+        current.value = strings
     }
 
     override fun resolve(
         key: String,
         arguments: List<String>,
-    ): String = delegate.resolve(key, arguments)
+    ): String = current.value.resolve(key, arguments)
 
     override fun resolveQuantity(
         key: String,
         quantity: Int,
         arguments: List<String>,
-    ): String = delegate.resolveQuantity(key, quantity, arguments)
+    ): String = current.value.resolveQuantity(key, quantity, arguments)
 
-    override fun contains(key: String): Boolean = delegate.contains(key)
+    override fun contains(key: String): Boolean = current.value.contains(key)
 }

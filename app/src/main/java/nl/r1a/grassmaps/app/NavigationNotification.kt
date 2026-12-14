@@ -62,6 +62,17 @@ fun navigationNotificationActions(phase: NavigationPhase): List<NavigationNotifi
         }
     }
 
+/**
+ * The label key of one notification button. The service resolves it through the
+ * in-app language's strings: `Service.getString` follows the phone's language.
+ */
+internal fun navigationActionTitleKey(action: NavigationNotificationAction): String =
+    when (action) {
+        NavigationNotificationAction.Pause -> "nav_notification_pause"
+        NavigationNotificationAction.Resume -> "nav_notification_resume"
+        NavigationNotificationAction.Stop -> "nav_notification_stop"
+    }
+
 fun navigationNotificationContent(
     state: NavigationState,
     strings: Strings,

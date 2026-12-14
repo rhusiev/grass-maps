@@ -125,6 +125,10 @@ class NavigationService : Service() {
         scope.launch {
             controller.state.collect { state -> showState(state) }
         }
+        // A language change redraws the notification at once, also while paused.
+        scope.launch {
+            (application as GrassMapsApplication).mutableStrings.active.collect { showState(controller.state.value) }
+        }
         // UnitSettings reads its file when it is constructed, so it is resolved
         // off Main. A unit change redraws the same notification instead of
         // waiting for the next fix, so the lock screen follows the setting at
@@ -276,8 +280,8 @@ class NavigationService : Service() {
             Notification
                 .Builder(this, CHANNEL_ID)
                 .setSmallIcon(navigationNotificationSmallIcon())
-                .setContentTitle(getString(R.string.nav_permission_notice_title))
-                .setContentText(getString(R.string.nav_permission_required_message))
+                .setContentTitle(strings.resolve("nav_permission_notice_title"))
+                .setContentText(strings.resolve("nav_permission_required_message"))
                 .setContentIntent(pending)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
@@ -285,7 +289,7 @@ class NavigationService : Service() {
                     Notification.Action
                         .Builder(
                             Icon.createWithResource(this, navigationNotificationSmallIcon()),
-                            getString(R.string.nav_permission_open_settings),
+                            strings.resolve("nav_permission_open_settings"),
                             pending,
                         ).build(),
                 ).build()
@@ -325,7 +329,7 @@ class NavigationService : Service() {
                     builder.addAction(
                         action(
                             icon = android.R.drawable.ic_media_pause,
-                            title = getString(R.string.nav_notification_pause),
+                            title = strings.resolve(navigationActionTitleKey(action)),
                             action = ACTION_PAUSE,
                             requestCode = PAUSE_ACTION_REQUEST,
                         ),
@@ -336,7 +340,7 @@ class NavigationService : Service() {
                     builder.addAction(
                         action(
                             icon = android.R.drawable.ic_media_play,
-                            title = getString(R.string.nav_notification_resume),
+                            title = strings.resolve(navigationActionTitleKey(action)),
                             action = ACTION_RESUME,
                             requestCode = PAUSE_ACTION_REQUEST,
                         ),
@@ -347,7 +351,7 @@ class NavigationService : Service() {
                     builder.addAction(
                         action(
                             icon = android.R.drawable.ic_menu_close_clear_cancel,
-                            title = getString(R.string.nav_notification_stop),
+                            title = strings.resolve(navigationActionTitleKey(action)),
                             action = ACTION_STOP,
                             requestCode = STOP_ACTION_REQUEST,
                         ),

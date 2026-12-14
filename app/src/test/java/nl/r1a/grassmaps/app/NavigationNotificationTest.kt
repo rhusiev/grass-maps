@@ -8,8 +8,12 @@ import nl.r1a.grassmaps.plugin.api.model.UnitSystem
 import nl.r1a.grassmaps.plugin.api.provider.Route
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.util.Locale
 
 class NavigationNotificationTest {
@@ -108,6 +112,42 @@ class NavigationNotificationTest {
             navigationNotificationActions(NavigationPhase.Following),
         )
     }
+
+    /** Round 9: the buttons stayed in the phone's language under a Ukrainian notification. */
+    @Test
+    fun theButtonsFollowTheInAppLanguage() {
+        val strings = MutableStrings(catalog("values"))
+        val titles = { NavigationNotificationAction.entries.map { strings.resolve(navigationActionTitleKey(it)) } }
+        assertEquals(listOf("Pause", "Resume", "Stop"), titles())
+
+        val ukrainian = catalog("values-uk")
+        strings.use(ukrainian)
+
+        assertEquals(listOf("Призупинити", "Продовжити", "Зупинити"), titles())
+        assertSame("the service is not told about the change", ukrainian, strings.active.value)
+    }
+
+    /** A service cannot run on the JVM, so its string source is pinned: `getString` follows the phone's language. */
+    @Test
+    fun theServiceReadsNothingItDrawsFromThePhonesLanguage() {
+        val service = File("src/main/java/nl/r1a/grassmaps/app/NavigationService.kt").readText()
+        val drawn = service.substringBefore("private fun createChannel()")
+
+        assertFalse(drawn.contains("getString("))
+        assertTrue(drawn.contains("mutableStrings.active.collect { showState("))
+    }
+
+    private fun catalog(folder: String): Strings =
+        object : Strings {
+            private val xml = File("src/main/res/$folder/strings.xml").readText()
+
+            override fun resolve(
+                key: String,
+                arguments: List<String>,
+            ): String = Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1) ?: key
+
+            override fun contains(key: String): Boolean = "name=\"$key\"" in xml
+        }
 
     private fun content(
         state: NavigationState,

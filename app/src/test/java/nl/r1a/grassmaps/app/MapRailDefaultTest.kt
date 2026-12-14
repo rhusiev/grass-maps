@@ -81,6 +81,11 @@ class MapRailDefaultTest {
             LAYERS_HEIGHT_DP + LAYERS_GAP_DP + CREDIT_LAYERS_GAP_DP,
             ARC_CREDIT_LIFT_DP,
         )
+        // Round 12 P3-1: the drawn gap was about 1 dp; keep at least 8 dp modelled.
+        assertTrue(
+            "the credit sits less than 8 dp above Layers",
+            credit().bottom - layers().top >= 8,
+        )
     }
 
     /**
@@ -285,10 +290,11 @@ class MapRailDefaultTest {
         const val LAYERS_HALF_WIDTH_DP = 32
         const val LAYERS_HEIGHT_DP = 48
         const val LAYERS_GAP_DP = 8
-        const val CREDIT_LAYERS_GAP_DP = 8
+        const val CREDIT_LAYERS_GAP_DP = 16
 
         // The credit sits above the bar's reach and, in arc mode, above the
-        // centred Layers target: its 48 dp height plus an 8 dp gap.
+        // centred Layers target: its 48 dp height plus a 16 dp gap (round 12
+        // P3-1: the drawn gap was about 1 dp at font 1.0).
         const val MAP_CREDIT_CLEARANCE_DP = 12
         const val ATTRIBUTION_CLEARANCE_DP = 4
         const val ATTRIBUTION_MARGIN_DP = 4

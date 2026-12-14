@@ -415,10 +415,12 @@ private const val LAYERS_GAP_DP = 8
 private const val LAYERS_BUTTON_HEIGHT_DP = 48
 
 /**
- * Extra gap so the lifted credit also clears the centred Layers target and
- * the overlay padding under it.
+ * Extra gap so the lifted credit clears the centred Layers target and the
+ * overlay padding under it. Round 12 P3-1 measured the drawn gap at about
+ * 1 dp at font 1.0; this gap keeps the lift at least 8 dp clear of the
+ * button edge as drawn.
  */
-private const val CREDIT_LAYERS_GAP_DP = 8
+private const val CREDIT_LAYERS_GAP_DP = 16
 
 /** The credit rises by the centred Layers target, one gap and the overlay padding. */
 internal const val ARC_CREDIT_LIFT_DP = LAYERS_BUTTON_HEIGHT_DP + LAYERS_GAP_DP + CREDIT_LAYERS_GAP_DP

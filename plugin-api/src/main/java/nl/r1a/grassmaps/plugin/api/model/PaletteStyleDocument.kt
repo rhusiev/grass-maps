@@ -191,7 +191,13 @@ class PaletteStyleDocument private constructor(
             listOf(
                 MapSource(MapSourceIds.WORLD, minZoom = 0, maxZoom = 7, attribution = MapCredits.OPENSTREETMAP),
                 MapSource(MapSourceIds.REGION, minZoom = 8, maxZoom = 14, attribution = MapCredits.OPENSTREETMAP),
-                MapSource(MapSourceIds.CONTOURS, minZoom = 9, maxZoom = 14, attribution = MapCredits.COPERNICUS_DEM),
+                MapSource(
+                    MapSourceIds.CONTOURS,
+                    kind = SourceKind.DemVector,
+                    minZoom = 9,
+                    maxZoom = 14,
+                    attribution = MapCredits.COPERNICUS_DEM,
+                ),
             )
     }
 }

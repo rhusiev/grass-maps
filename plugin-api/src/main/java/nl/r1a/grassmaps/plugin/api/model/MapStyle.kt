@@ -152,11 +152,18 @@ data class NoticeEntry(
     val full: String,
 )
 
-/** Which display features are on; the renderer derives both surfaces from this. */
+/**
+ * Which registry activations are on; the renderer derives both surfaces from
+ * this. [NoticeActivation.ALWAYS] is implied and need not be stored. The host
+ * fills this from the drawn sources and layers (kinds and declared credits),
+ * never from credit text.
+ */
 data class DisplaySnapshot(
-    val contoursRendered: Boolean,
-    val satelliteRaster: Boolean,
-)
+    val activations: Set<NoticeActivation> = emptySet(),
+) {
+    /** Whether [activation] is on: [NoticeActivation.ALWAYS] always is. */
+    fun isActive(activation: NoticeActivation): Boolean = activation == NoticeActivation.ALWAYS || activation in activations
+}
 
 /**
  * Every notice the app owes, declared once. A future source is one new row
@@ -210,14 +217,7 @@ val NOTICE_REGISTRY: List<NoticeEntry> =
     )
 
 /** The registry rows active under [snapshot]. */
-fun activeNotices(snapshot: DisplaySnapshot): List<NoticeEntry> =
-    NOTICE_REGISTRY.filter { entry ->
-        when (entry.activation) {
-            NoticeActivation.ALWAYS -> true
-            NoticeActivation.CONTOURS_RENDERED -> snapshot.contoursRendered
-            NoticeActivation.SATELLITE_RASTER -> snapshot.satelliteRaster
-        }
-    }
+fun activeNotices(snapshot: DisplaySnapshot): List<NoticeEntry> = NOTICE_REGISTRY.filter { snapshot.isActive(it.activation) }
 
 /**
  * The collapsed line: the short text of every active [NoticePolicy.ALWAYS_SHORT]
@@ -235,6 +235,9 @@ fun popupNotices(): List<String> = NOTICE_REGISTRY.map { it.full }
 
 enum class SourceKind {
     Vector,
+
+    /** Vector tiles cut from a DEM (the contours): a vector source with a DEM licence. */
+    DemVector,
     RasterDem,
 }
 

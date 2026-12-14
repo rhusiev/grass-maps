@@ -2,9 +2,11 @@ package nl.r1a.grassmaps.map
 
 import nl.r1a.grassmaps.plugin.api.model.DisplaySnapshot
 import nl.r1a.grassmaps.plugin.api.model.LayerSpec
-import nl.r1a.grassmaps.plugin.api.model.MapCredits
-import nl.r1a.grassmaps.plugin.api.model.MapSourceIds
+import nl.r1a.grassmaps.plugin.api.model.LayerType
+import nl.r1a.grassmaps.plugin.api.model.NOTICE_REGISTRY
+import nl.r1a.grassmaps.plugin.api.model.NoticeActivation
 import nl.r1a.grassmaps.plugin.api.model.SourceId
+import nl.r1a.grassmaps.plugin.api.model.SourceKind
 import nl.r1a.grassmaps.plugin.api.model.StyleSpec
 
 /**
@@ -37,9 +39,9 @@ internal data class AppSource(
  * How every source the style declares is satisfied: by a URI the engine loads,
  * or by tiles the app supplies (T-0503).
  *
- * [credits] are the attributions of the sources this build has data for, by
- * source. An app-supplied source cannot carry its credit into the engine, so
- * the overlay reads it from here.
+ * [kinds] are the declared kinds of the sources this build has data for, by
+ * source. The attribution overlay derives its typed activation facts from
+ * these kinds and the drawn layers, never from credit text or source ids.
  *
  * A source the app supplies never also gets a URI. That is the one rule that
  * keeps a shared tile from being loaded twice under two source ids.
@@ -47,7 +49,7 @@ internal data class AppSource(
 internal data class SourcePlan(
     val uris: Map<SourceId, String>,
     val app: List<AppSource>,
-    val credits: Map<SourceId, String> = emptyMap(),
+    val kinds: Map<SourceId, SourceKind> = emptyMap(),
 )
 
 /**
@@ -62,7 +64,7 @@ internal fun planSources(
 ): SourcePlan {
     val uris = LinkedHashMap<SourceId, String>()
     val app = mutableListOf<AppSource>()
-    val credits = LinkedHashMap<SourceId, String>()
+    val kinds = LinkedHashMap<SourceId, SourceKind>()
     for (source in spec.sources) {
         val tiles = appTiles[source.id]
         if (tiles != null) {
@@ -71,25 +73,44 @@ internal fun planSources(
             val uri = resolver(source.id) ?: continue
             uris[source.id] = uri
         }
-        source.attribution?.let { credits[source.id] = it }
+        kinds[source.id] = source.kind
     }
-    return SourcePlan(uris, app, credits)
+    return SourcePlan(uris, app, kinds)
 }
 
 /**
- * Which display features are on: the contour layer reads a mounted contour
- * archive the build has data for, and a satellite raster layer is drawn. The
- * OpenStreetMap credit needs no layer: the OSM guidelines ask for it whenever
- * the base map is there, also before the first layers arrive. A loaded source
- * no layer reads, such as contours that are switched off, is not on the map.
+ * Which registry activations are on, derived from typed facts only: a drawn
+ * layer reading a source this build has data for ([SourcePlan.kinds]) whose
+ * declared kind is [SourceKind.DemVector] turns on
+ * [NoticeActivation.CONTOURS_RENDERED], and a drawn raster layer whose
+ * declared attribution is exactly a [NOTICE_REGISTRY] full text for
+ * [NoticeActivation.SATELLITE_RASTER] turns that activation on. No credit
+ * substring and no source id decides anything, so a future source needs only
+ * its registry row (and, for a new display feature, its activation value).
+ * The OpenStreetMap credit needs no layer: its activation is
+ * [NoticeActivation.ALWAYS]. A loaded source no layer reads, such as contours
+ * that are switched off, is not on the map.
  */
-fun displaySnapshot(
-    sourceCredits: Map<SourceId, String>,
+internal fun displaySnapshot(
+    plan: SourcePlan,
     layers: List<LayerSpec>,
 ): DisplaySnapshot {
-    val drawn = layers.mapNotNull { it.source }.toSet()
-    return DisplaySnapshot(
-        contoursRendered = MapSourceIds.CONTOURS in drawn && sourceCredits.containsKey(MapSourceIds.CONTOURS),
-        satelliteRaster = layers.any { it.raster?.attributionHtml?.contains(MapCredits.EOX_NAME) == true },
-    )
+    val satelliteFulls =
+        NOTICE_REGISTRY
+            .filter { it.activation == NoticeActivation.SATELLITE_RASTER }
+            .map { it.full }
+            .toSet()
+    val activations = mutableSetOf<NoticeActivation>()
+    if (layers.any { plan.kinds[it.source] == SourceKind.DemVector }) {
+        activations += NoticeActivation.CONTOURS_RENDERED
+    }
+    if (
+        layers.any { layer ->
+            val attribution = layer.raster?.attributionHtml
+            layer.type == LayerType.Raster && attribution != null && attribution in satelliteFulls
+        }
+    ) {
+        activations += NoticeActivation.SATELLITE_RASTER
+    }
+    return DisplaySnapshot(activations)
 }

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import nl.r1a.grassmaps.plugin.api.model.MapSource
 import nl.r1a.grassmaps.plugin.api.model.MapSourceIds
 import nl.r1a.grassmaps.plugin.api.model.SourceId
+import nl.r1a.grassmaps.plugin.api.model.SourceKind
 import nl.r1a.grassmaps.plugin.api.model.StyleId
 import nl.r1a.grassmaps.plugin.api.model.StyleSpec
 import org.junit.Assert.assertEquals
@@ -93,7 +94,7 @@ class SourcePlanTest {
     }
 
     @Test
-    fun creditsCoverOnlySourcesThisBuildHasDataFor() {
+    fun kindsCoverOnlySourcesThisBuildHasDataFor() {
         val plan =
             planSources(
                 style(sources = credited()),
@@ -101,11 +102,11 @@ class SourcePlanTest {
                 appTiles = emptyMap(),
             )
 
-        assertEquals(mapOf(MapSourceIds.WORLD to WORLD_CREDIT), plan.credits)
+        assertEquals(mapOf(MapSourceIds.WORLD to SourceKind.Vector), plan.kinds)
     }
 
     @Test
-    fun anAppSuppliedSourceStillContributesItsCredit() {
+    fun anAppSuppliedSourceStillContributesItsKind() {
         val plan =
             planSources(
                 style(sources = credited()),
@@ -113,7 +114,7 @@ class SourcePlanTest {
                 appTiles = mapOf(MapSourceIds.REGION to tiles),
             )
 
-        assertEquals(mapOf(MapSourceIds.REGION to REGION_CREDIT), plan.credits)
+        assertEquals(mapOf(MapSourceIds.REGION to SourceKind.Vector), plan.kinds)
     }
 
     @Test

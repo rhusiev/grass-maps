@@ -5,80 +5,26 @@ import nl.r1a.grassmaps.plugin.api.model.LayerId
 import nl.r1a.grassmaps.plugin.api.model.LayerSpec
 import nl.r1a.grassmaps.plugin.api.model.LayerType
 import nl.r1a.grassmaps.plugin.api.model.MapCredits
+import nl.r1a.grassmaps.plugin.api.model.MapSource
 import nl.r1a.grassmaps.plugin.api.model.MapSourceIds
 import nl.r1a.grassmaps.plugin.api.model.NOTICE_REGISTRY
+import nl.r1a.grassmaps.plugin.api.model.NoticeActivation
 import nl.r1a.grassmaps.plugin.api.model.RasterSourceSpec
 import nl.r1a.grassmaps.plugin.api.model.SourceId
+import nl.r1a.grassmaps.plugin.api.model.SourceKind
+import nl.r1a.grassmaps.plugin.api.model.StyleId
+import nl.r1a.grassmaps.plugin.api.model.StyleSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 class MapAttributionOverlayTest {
-    @Test
-    fun anEngineCreditNamingOpenStreetMapCollapsesIntoTheOneEntry() {
-        assertEquals(
-            listOf(OSM_SHORT),
-            lineCredits(
-                DisplaySnapshot(contoursRendered = false, satelliteRaster = false),
-                listOf("&copy; <a href=\"https://osm.org\">OpenStreetMap</a> contributors", "(c) openstreetmap"),
-            ),
-        )
-    }
-
-    @Test
-    fun anEngineCreditNamingTheCopernicusDemOrGlo30NeverReachesTheLine() {
-        val snapshots =
-            listOf(
-                DisplaySnapshot(contoursRendered = false, satelliteRaster = false),
-                DisplaySnapshot(contoursRendered = true, satelliteRaster = true),
-            )
-
-        for (snapshot in snapshots) {
-            assertEquals(
-                "the engine naming a loaded contour archive adds a segment",
-                lineCredits(snapshot, emptyList()),
-                lineCredits(snapshot, listOf("Copernicus DEM GLO-30", "GLO-30 DEM", MapCredits.COPERNICUS_DEM)),
-            )
-        }
-    }
-
-    @Test
-    fun aCreditThatOnlyNamesCopernicusDataIsNotTheDemCredit() {
-        assertEquals(
-            listOf(OSM_SHORT, "Contains Copernicus data"),
-            lineCredits(
-                DisplaySnapshot(contoursRendered = true, satelliteRaster = false),
-                listOf("Contains Copernicus data"),
-            ),
-        )
-    }
-
-    @Test
-    fun blankEngineCreditsAreDropped() {
-        assertEquals(
-            listOf(OSM_SHORT),
-            lineCredits(DisplaySnapshot(contoursRendered = false, satelliteRaster = false), listOf(" ")),
-        )
-    }
-
-    @Test
-    fun theCollapsedLineStripsMarkupFromUndeclaredCredits() {
-        assertEquals(
-            "Tiles by Acme",
-            collapsedLabel(
-                lineCredits(
-                    DisplaySnapshot(contoursRendered = false, satelliteRaster = false),
-                    listOf("Tiles by <a href=\"https://x.test\">Acme</a>"),
-                ).drop(1),
-            ),
-        )
-    }
-
     /**
-     * The collapsed matrix over display states. Each row: the layers drawn,
-     * the engine credits naming loaded sources, the expected line. Copernicus
-     * never appears; EOX appears only while satellite is drawn.
+     * The collapsed matrix over display states. Each row: the layers drawn and
+     * the expected line. The line derives only from the typed snapshot and the
+     * registry: Copernicus never appears; EOX appears only while a satellite
+     * raster is drawn.
      */
     @Test
     fun theLineNamesOnlyTheActiveRegistryShorts() {
@@ -101,8 +47,8 @@ class MapAttributionOverlayTest {
             )
 
         for ((name, layers, expected) in cases) {
-            val snapshot = displaySnapshot(LOADED, layers)
-            val line = lineCredits(snapshot, ENGINE_NAMES_LOADED)
+            val snapshot = displaySnapshot(loadedPlan(), layers)
+            val line = lineCredits(snapshot)
             assertEquals(name, expected, line)
             assertEquals(name, expected.joinToString(" \u00B7 "), collapsedLabel(line))
             assertTrue("$name names Copernicus", line.none { it.contains("Copernicus") })
@@ -111,22 +57,81 @@ class MapAttributionOverlayTest {
 
     @Test
     fun theLineNamesNoContoursWhenNoPackHasThem() {
-        val snapshot =
-            displaySnapshot(mapOf(MapSourceIds.REGION to MapCredits.OPENSTREETMAP), listOf(BASE, CONTOURS))
+        val snapshot = displaySnapshot(noContoursPlan(), listOf(BASE, CONTOURS))
 
-        assertEquals(DisplaySnapshot(contoursRendered = false, satelliteRaster = false), snapshot)
-        assertEquals(listOf(OSM_SHORT), lineCredits(snapshot, emptyList()))
+        assertEquals(DisplaySnapshot(), snapshot)
+        assertEquals(listOf(OSM_SHORT), lineCredits(snapshot))
     }
 
     @Test
-    fun theLineDropsAnEoxCreditWhenSatelliteIsOff() {
-        val snapshot = displaySnapshot(LOADED, listOf(BASE))
+    fun theLineHasNoSatelliteSegmentWhenNoRasterIsDrawn() {
+        val snapshot = displaySnapshot(loadedPlan(), listOf(BASE))
 
-        assertEquals(
-            "the engine still names the loaded raster source",
-            listOf(OSM_SHORT),
-            lineCredits(snapshot, listOf(MapCredits.EOX_2018)),
-        )
+        assertEquals(DisplaySnapshot(), snapshot)
+        assertEquals(listOf(OSM_SHORT), lineCredits(snapshot))
+    }
+
+    /**
+     * Contours activation follows the declared source kind, not the source id:
+     * any id whose satisfied source is [SourceKind.DemVector] turns it on, and
+     * the contours id with no pack behind it does not.
+     */
+    @Test
+    fun contoursActivationFollowsTheSourceKindNotTheId() {
+        val demId = SourceId("dem-lines")
+        val drawn =
+            displaySnapshot(
+                SourcePlan(emptyMap(), emptyList(), mapOf(demId to SourceKind.DemVector)),
+                listOf(LayerSpec(id = LayerId("dem"), type = LayerType.Line, source = demId)),
+            )
+
+        assertEquals(DisplaySnapshot(setOf(NoticeActivation.CONTOURS_RENDERED)), drawn)
+    }
+
+    @Test
+    fun aVectorSourceDoesNotActivateContours() {
+        val vectorOnly =
+            displaySnapshot(
+                loadedPlan(),
+                listOf(LayerSpec(id = LayerId("roads"), type = LayerType.Line, source = MapSourceIds.REGION)),
+            )
+
+        assertEquals("a vector source is not DEM-derived", DisplaySnapshot(), vectorOnly)
+    }
+
+    /**
+     * Satellite activation follows an exact registry full text, not a credit
+     * substring: a raster naming EOxCloudless in its own words does not turn it
+     * on, and the OSM raster (an ALWAYS row) never does.
+     */
+    @Test
+    fun satelliteActivationMatchesARegistryFullExactly() {
+        val exact = displaySnapshot(loadedPlan(), listOf(raster(MapCredits.EOX_2016)))
+
+        assertEquals(DisplaySnapshot(setOf(NoticeActivation.SATELLITE_RASTER)), exact)
+    }
+
+    @Test
+    fun aCreditSubstringDoesNotActivateSatellite() {
+        val substringOnly = displaySnapshot(loadedPlan(), listOf(raster("EOxCloudless by someone else")))
+
+        assertEquals("a substring is not a declared credit", DisplaySnapshot(), substringOnly)
+    }
+
+    @Test
+    fun theOsmRasterDoesNotActivateSatellite() {
+        val osmRaster = displaySnapshot(loadedPlan(), listOf(raster(MapCredits.OPENSTREETMAP)))
+
+        assertEquals("the OSM raster is not satellite imagery", DisplaySnapshot(), osmRaster)
+    }
+
+    /** The derivation reads no credit text and no source id. */
+    @Test
+    fun activationDerivationUsesNoCreditSubstringOrSourceId() {
+        val plan = File("src/main/java/nl/r1a/grassmaps/map/SourcePlan.kt").readText()
+
+        assertTrue("the plan still keys on a credit name", !plan.contains("EOX_NAME"))
+        assertTrue("the plan still keys on a source id", !plan.contains("MapSourceIds"))
     }
 
     @Test
@@ -158,26 +163,6 @@ class MapAttributionOverlayTest {
     }
 
     @Test
-    fun theSnapshotWiresContoursToTheirArchiveAndSatelliteToItsRaster() {
-        val contours =
-            displaySnapshot(
-                mapOf(MapSourceIds.CONTOURS to MapCredits.COPERNICUS_DEM),
-                listOf(LayerSpec(id = LayerId("contours"), type = LayerType.Line, source = MapSourceIds.CONTOURS)),
-            )
-        val noContours =
-            displaySnapshot(
-                mapOf(MapSourceIds.REGION to MapCredits.OPENSTREETMAP),
-                listOf(LayerSpec(id = LayerId("contours"), type = LayerType.Line, source = MapSourceIds.CONTOURS)),
-            )
-
-        assertEquals(DisplaySnapshot(contoursRendered = true, satelliteRaster = false), contours)
-        assertEquals("a contour layer with no pack behind it is not rendered", DisplaySnapshot(false, false), noContours)
-    }
-
-    private fun raster(credit: String) =
-        LayerSpec(id = LayerId("raster"), type = LayerType.Raster, raster = RasterSourceSpec(attributionHtml = credit))
-
-    @Test
     fun aMarkLiftedIntoTheWidgetsMovesDownToTheLimit() {
         // Round 10 P2: at font 2.0 a tall sheet lifted the credit into the widget pills.
         assertEquals("room to spare: no shift", 0, markShiftPx(parentHeightPx = 1000, heightPx = 300, topLimitPx = 200))
@@ -185,14 +170,34 @@ class MapAttributionOverlayTest {
         assertEquals("no limit: no shift", 0, markShiftPx(parentHeightPx = 1000, heightPx = 1000, topLimitPx = 0))
     }
 
+    private fun raster(credit: String) =
+        LayerSpec(id = LayerId("raster"), type = LayerType.Raster, raster = RasterSourceSpec(attributionHtml = credit))
+
+    private fun loadedPlan(): SourcePlan = planWithContours()
+
+    private fun noContoursPlan(): SourcePlan =
+        planSources(
+            styleSpec(),
+            resolver = { id -> "pmtiles://$id".takeIf { id != MapSourceIds.CONTOURS } },
+            appTiles = emptyMap(),
+        )
+
+    private fun planWithContours(): SourcePlan = planSources(styleSpec(), resolver = { id -> "pmtiles://$id" }, appTiles = emptyMap())
+
+    private fun styleSpec(): StyleSpec =
+        StyleSpec(
+            id = StyleId("test"),
+            baseStyleJson = """{"version":8,"glyphs":"","layers":[]}""",
+            sources =
+                listOf(
+                    MapSource(MapSourceIds.WORLD, attribution = MapCredits.OPENSTREETMAP),
+                    MapSource(MapSourceIds.REGION, attribution = MapCredits.OPENSTREETMAP),
+                    MapSource(MapSourceIds.CONTOURS, kind = SourceKind.DemVector, attribution = MapCredits.COPERNICUS_DEM),
+                ),
+        )
+
     private companion object {
         const val OSM_SHORT = "\u00A9 OpenStreetMap contributors"
-        val LOADED: Map<SourceId, String> =
-            mapOf(
-                MapSourceIds.WORLD to MapCredits.OPENSTREETMAP,
-                MapSourceIds.REGION to MapCredits.OPENSTREETMAP,
-                MapSourceIds.CONTOURS to MapCredits.COPERNICUS_DEM,
-            )
 
         /** The engine names every loaded source, even one no layer reads. */
         val ENGINE_NAMES_LOADED: List<String> =

@@ -557,7 +557,7 @@ class MaplibreComposeMapHost internal constructor(
 
     /** Which display features are on, read by the attribution overlay. */
     internal val displaySnapshot: DisplaySnapshot
-        get() = displaySnapshot(session.style.value.plan.credits, session.layers.value.map { it.spec })
+        get() = displaySnapshot(session.style.value.plan, session.layers.value.map { it.spec })
 
     override val camera: StateFlow<Camera> = session.camera.asStateFlow()
 

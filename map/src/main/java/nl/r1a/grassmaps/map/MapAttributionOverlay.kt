@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.DisplaySnapshot
 import nl.r1a.grassmaps.plugin.api.model.MapCredits
 import nl.r1a.grassmaps.plugin.api.model.NOTICE_REGISTRY
-import nl.r1a.grassmaps.plugin.api.model.NoticePolicy
 import nl.r1a.grassmaps.plugin.api.model.activeNotices
 import nl.r1a.grassmaps.plugin.api.model.collapsedShorts
 import nl.r1a.grassmaps.plugin.api.model.popupNotices
@@ -46,37 +45,24 @@ import org.maplibre.compose.overlay.AttributionLinks
 import org.maplibre.compose.overlay.attributions
 
 /**
- * The collapsed line, derived from the [NOTICE_REGISTRY] and [snapshot]: the
- * short text of every active [NoticePolicy.ALWAYS_SHORT] row, then the short
- * form of any engine credit the registry does not declare. A declared credit
- * draws only while its own row is active, so the engine naming a loaded but
- * undrawn source (contours off, satellite off) adds no segment. Copernicus and
- * MapLibre are [NoticePolicy.POPUP_ONLY]: the line never names them.
+ * The collapsed line, derived only from [snapshot] and the [NOTICE_REGISTRY]:
+ * the short text of every active [NoticePolicy.ALWAYS_SHORT] row. Engine
+ * credits never add a segment here: the engine names loaded sources even when
+ * no layer draws them, and archive metadata credits are variants of the
+ * declared texts, so an engine-derived segment could name a
+ * [NoticePolicy.POPUP_ONLY] source (Copernicus, MapLibre) the line must never
+ * name. Undeclared engine credits still reach the open card ([cardTexts]).
  */
-internal fun lineCredits(
-    snapshot: DisplaySnapshot,
-    engineCredits: List<String>,
-): List<String> {
-    val active = activeNotices(snapshot)
-    val activeFulls = active.map { it.full }.toSet()
-    val shorts = collapsedShorts(active).toMutableList<String?>()
-    for (credit in engineCredits) {
-        val normal = normaliseCredit(credit)
-        val known = NOTICE_REGISTRY.firstOrNull { it.full == normal }
-        if (known != null) {
-            if (known.policy == NoticePolicy.ALWAYS_SHORT && normal in activeFulls) shorts += known.short
-        } else {
-            shorts += normal.replace(HTML_TAG, "").trim()
-        }
-    }
-    return shorts.filter { !it.isNullOrEmpty() }.filterNotNull().distinct()
-}
+internal fun lineCredits(snapshot: DisplaySnapshot): List<String> = collapsedShorts(activeNotices(snapshot))
 
 /**
- * An engine credit naming OpenStreetMap becomes the one
+ * Card-side only: an engine credit naming OpenStreetMap becomes the one
  * `MapCredits.OPENSTREETMAP` entry, and one naming the Copernicus DEM, GLO-30
- * or WorldDEM-30 becomes `MapCredits.COPERNICUS_DEM`. An EOX credit stays
- * whole: it names "Copernicus Sentinel data", which is not the DEM.
+ * or WorldDEM-30 becomes `MapCredits.COPERNICUS_DEM`, so archive metadata
+ * variants (the map and contours packs carry their own credit strings) do not
+ * duplicate a declared text in the open card. An EOX credit stays whole: it
+ * names "Copernicus Sentinel data", which is not the DEM. The collapsed line
+ * does not use this: its activation is typed ([DisplaySnapshot]).
  */
 internal fun normaliseCredit(credit: String): String =
     when {
@@ -145,7 +131,7 @@ internal fun MapAttributionOverlay(
     onMarkHeight: (Int) -> Unit = {},
 ) {
     val engineCredits = style.attributions()
-    val credits = lineCredits(snapshot, engineCredits)
+    val credits = lineCredits(snapshot)
     if (credits.isEmpty()) {
         SideEffect {
             onReach(0)
@@ -247,7 +233,6 @@ private const val OPENSTREETMAP_NAME = "OpenStreetMap"
 private val COPERNICUS_NAMES = listOf("Copernicus DEM", "GLO-30", "WorldDEM-30")
 
 private const val COLLAPSED_SEPARATOR = " \u00B7 "
-private val HTML_TAG = Regex("<[^>]*>")
 
 // The credit sits at the bottom start with a 40 dp inset from the window edge,
 // clear of the bottom chrome the host reports.

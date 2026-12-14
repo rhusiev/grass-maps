@@ -51,10 +51,11 @@ class NoticeRegistryTest {
     fun theCollapsedLineFollowsPolicyAndActivation() {
         val states =
             listOf(
-                "base map only" to DisplaySnapshot(contoursRendered = false, satelliteRaster = false),
-                "contours on" to DisplaySnapshot(contoursRendered = true, satelliteRaster = false),
-                "satellite on" to DisplaySnapshot(contoursRendered = false, satelliteRaster = true),
-                "contours and satellite" to DisplaySnapshot(contoursRendered = true, satelliteRaster = true),
+                "base map only" to DisplaySnapshot(),
+                "contours on" to DisplaySnapshot(setOf(NoticeActivation.CONTOURS_RENDERED)),
+                "satellite on" to DisplaySnapshot(setOf(NoticeActivation.SATELLITE_RASTER)),
+                "contours and satellite" to
+                    DisplaySnapshot(setOf(NoticeActivation.CONTOURS_RENDERED, NoticeActivation.SATELLITE_RASTER)),
             )
         val shorts =
             mapOf(
@@ -91,15 +92,29 @@ class NoticeRegistryTest {
         }
     }
 
+    /** ALWAYS needs no stored fact; the feature activations do. */
+    @Test
+    fun alwaysIsActiveWithoutAStoredFact() {
+        val snapshot = DisplaySnapshot()
+
+        assertTrue(snapshot.isActive(NoticeActivation.ALWAYS))
+        assertTrue(!snapshot.isActive(NoticeActivation.CONTOURS_RENDERED))
+        assertTrue(!snapshot.isActive(NoticeActivation.SATELLITE_RASTER))
+        assertEquals(
+            listOf("osm", "maplibre"),
+            activeNotices(snapshot).map { it.id },
+        )
+    }
+
     /** The open card is the legal surface: every declared text, in every state. */
     @Test
     fun thePopupListsEveryDeclaredTextInEveryState() {
         val snapshots =
             listOf(
-                DisplaySnapshot(contoursRendered = false, satelliteRaster = false),
-                DisplaySnapshot(contoursRendered = true, satelliteRaster = false),
-                DisplaySnapshot(contoursRendered = false, satelliteRaster = true),
-                DisplaySnapshot(contoursRendered = true, satelliteRaster = true),
+                DisplaySnapshot(),
+                DisplaySnapshot(setOf(NoticeActivation.CONTOURS_RENDERED)),
+                DisplaySnapshot(setOf(NoticeActivation.SATELLITE_RASTER)),
+                DisplaySnapshot(setOf(NoticeActivation.CONTOURS_RENDERED, NoticeActivation.SATELLITE_RASTER)),
             )
 
         for (snapshot in snapshots) {

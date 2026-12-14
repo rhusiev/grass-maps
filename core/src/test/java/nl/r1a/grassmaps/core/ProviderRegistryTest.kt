@@ -109,6 +109,37 @@ class ProviderRegistryTest {
             assertTrue(logger.records.any { it.second == LogLevel.WARN && "IllegalStateException" in it.third })
         }
 
+    /** A sink that throws (an unmocked platform log on the JVM) must not break the reported call. */
+    @Test
+    fun aThrowingLoggerDoesNotBreakTheFailedCall() =
+        runTest {
+            val provider = ThrowingTestProvider()
+            val manifest =
+                testManifest(
+                    providers = listOf(ProviderDeclaration(contract = "test.throwing", version = "1.0.0")),
+                )
+            val host =
+                testHost(testScheduler, manifest) {
+                    TestPlugin(providers = listOf(provider))
+                }
+            val registry = ProviderRegistry(host, logger = ThrowingLogger())
+
+            val result =
+                registry.invoke(PluginId(TEST_PLUGIN_ID), provider.contract) { current ->
+                    (current as ThrowingTestProvider).fail()
+                }
+
+            assertEquals(Outcome.Failure(AppError.PluginFailed(PluginId(TEST_PLUGIN_ID))), result)
+        }
+
+    private class ThrowingLogger : Logger {
+        override fun log(
+            level: LogLevel,
+            tag: String,
+            message: String,
+        ): Unit = throw RuntimeException("log sink unavailable")
+    }
+
     private class RecordingLogger : Logger {
         val records = mutableListOf<Triple<String, LogLevel, String>>()
 

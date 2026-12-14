@@ -78,14 +78,24 @@ class ProviderRegistry(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            logger.warn(TAG, "provider ${pluginId.value}/${contract.name} failed: ${describe(exception)}")
+            logFailure(key, exception)
             recordFailure(key, pluginId)
             Outcome.Failure(AppError.PluginFailed(pluginId))
         } catch (error: LinkageError) {
             // Native linkage failures take the same disable path as exceptions.
-            logger.warn(TAG, "provider ${pluginId.value}/${contract.name} failed: ${describe(error)}")
+            logFailure(key, error)
             recordFailure(key, pluginId)
             Outcome.Failure(AppError.PluginFailed(pluginId))
+        }
+    }
+
+    /** A log sink that throws must never break the call it reports, so the record is best effort. */
+    private fun logFailure(
+        key: ProviderKey,
+        error: Throwable,
+    ) {
+        runCatching {
+            logger.warn(TAG, "provider ${key.pluginId.value}/${key.contract.name} failed: ${describe(error)}")
         }
     }
 

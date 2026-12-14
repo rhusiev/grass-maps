@@ -72,7 +72,8 @@ class SavedSearchTest {
                 .substringAfter("private fun MapSavedListsHost(")
                 .substringBefore("\n}\n")
 
-        assertTrue(host.contains("onDispose { container.savedSearch.clear() }"))
+        assertTrue(host.contains("if (!isChangingConfigurations(context))"))
+        assertTrue(host.contains("container.savedSearch.clear()"))
         assertTrue(host.contains("onQueryChange = container.savedSearch::filter"))
     }
 

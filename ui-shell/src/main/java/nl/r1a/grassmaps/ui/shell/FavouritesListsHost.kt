@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -151,7 +152,9 @@ internal fun FavouritesListsBody(
     var selectedPoint by remember { mutableStateOf<String?>(null) }
     var newName by remember { mutableStateOf("") }
     var newColor by remember { mutableStateOf(PRESET_COLOURS.first()) }
-    var query by remember { mutableStateOf(state.browse.query) }
+    // Saveable so a recreation (a system font size change) restores the typed
+    // filter; the host keeps the plugin's query across it to match.
+    var query by rememberSaveable { mutableStateOf(state.browse.query) }
     var segment by remember { mutableStateOf(SavedSegment.PLACES) }
     var panel by remember { mutableStateOf(SavedPanel.NONE) }
     val commands = SAVED_COMMANDS

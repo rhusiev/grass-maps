@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -3192,6 +3193,21 @@ private suspend fun centerOnSaved(
         .onFailure { error -> Log.w(TAG, "show saved item on map failed: $error") }
 }
 
+/**
+ * Whether [context]'s activity is being destroyed for a configuration change.
+ * The composition context is a localized wrapper, so unwrap to the activity.
+ */
+private fun isChangingConfigurations(context: Context): Boolean {
+    var current: Context? = context
+    while (current != null) {
+        if (current is Activity) {
+            return current.isChangingConfigurations
+        }
+        current = (current as? ContextWrapper)?.baseContext
+    }
+    return false
+}
+
 /** The full Saved screen over the map, with its commands and the persisted visibility store. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -3211,8 +3227,17 @@ private fun MapSavedListsHost(
         }
     val listsState by listsFlow.collectAsState(initial = FavouriteListsState())
     // Every way out of the screen ends this composition: back, the chevron,
-    // Show on map, Tracks and a navigation start.
-    DisposableEffect(container) { onDispose { container.savedSearch.clear() } }
+    // Show on map, Tracks and a navigation start. A recreation (a system font
+    // size change relaunches the activity) ends it too, but the screen reopens
+    // with its filter typed: skipping the clear then keeps the plugin's query
+    // and the restored field in agreement.
+    DisposableEffect(container) {
+        onDispose {
+            if (!isChangingConfigurations(context)) {
+                container.savedSearch.clear()
+            }
+        }
+    }
     FavouritesListsHost(
         state = listsState,
         strings = strings,

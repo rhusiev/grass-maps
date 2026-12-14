@@ -1020,7 +1020,6 @@ private fun MapContent(
     val placeCard by PlaceCardSession.card.collectAsState()
     val listsVisible by FavouritesListsSession.visible.collectAsState()
     val downloadsVisible by DownloadsScreenSession.visible.collectAsState()
-    val listsQuerySequence = remember { longArrayOf(0L) }
     val libraryVisible by TrackLibraryScreen.visible.collectAsState()
     val libraryQuerySequence = remember { longArrayOf(0L) }
     val searchState by container.searchScreen.state.collectAsState()
@@ -2700,7 +2699,6 @@ private fun MapContent(
                 strings = strings,
                 scope = scope,
                 surface = surface,
-                querySequence = listsQuerySequence,
                 hiddenGroups = favouritesLayerSettings.hiddenGroups,
                 onClose = { FavouritesListsSession.hide() },
                 modifier = Modifier.fillMaxSize(),
@@ -3216,7 +3214,6 @@ private fun MapSavedListsHost(
     strings: Strings,
     scope: CoroutineScope,
     surface: MapSurface,
-    querySequence: LongArray,
     hiddenGroups: Set<String>,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -3226,6 +3223,9 @@ private fun MapSavedListsHost(
             container.streamAccess.subscribe<FavouriteListsState>(FavouritesUiContract.listsStream)
         }
     val listsState by listsFlow.collectAsState(initial = FavouriteListsState())
+    // Every way out of the screen ends this composition: back, the chevron,
+    // Show on map, Tracks and a navigation start.
+    DisposableEffect(container) { onDispose { container.savedSearch.clear() } }
     FavouritesListsHost(
         state = listsState,
         strings = strings,
@@ -3269,17 +3269,7 @@ private fun MapSavedListsHost(
                 }
             }
         },
-        onQueryChange = { query ->
-            querySequence[0] += 1
-            val sequence = querySequence[0]
-            scope.launch {
-                invokeListsCommand(
-                    container,
-                    FavouritesUiContract.setQuery,
-                    listParams("query" to query, "sequence" to sequence.toString()),
-                )
-            }
-        },
+        onQueryChange = container.savedSearch::filter,
         onSortChange = { sort ->
             scope.launch {
                 invokeListsCommand(container, FavouritesUiContract.setSort, listParams("sort" to sort.wireName))

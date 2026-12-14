@@ -3401,7 +3401,8 @@ Saved sheet without a restart.
 
 The published `FavouriteListsState` keeps the library's file-order `points` and
 adds a derived `browse` view: the trimmed query, one of four fixed sorts and the
-rows the sheet draws. The sorts are file order, name A-Z, name Z-A and list then
+rows the sheet draws. The screen clears the query as it closes (`SavedSearch`),
+so it always opens on the whole library. The sorts are file order, name A-Z, name Z-A and list then
 name; names compare after lowercasing by UTF-16 code units, never through a
 locale collator, and equal names keep file order. Search folds case and accents
 over a point's name and its rendered description, so `cafe` finds `Café`; a

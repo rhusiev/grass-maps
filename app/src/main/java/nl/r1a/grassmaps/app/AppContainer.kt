@@ -1236,6 +1236,8 @@ class AppContainer(
         StoreFavouritesLists(onWritten = ::onFavouritesWritten) { favourites }
     }
 
+    internal val savedSearch: SavedSearch by lazy { SavedSearch(processScope) { commandBus } }
+
     @Volatile
     private var cachedFavourites: FavouritesAccess? = null
 

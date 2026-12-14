@@ -30,7 +30,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import nl.r1a.grassmaps.plugin.api.model.DisplaySnapshot
 import nl.r1a.grassmaps.plugin.api.model.MapCredits
+import nl.r1a.grassmaps.plugin.api.model.NOTICE_REGISTRY
+import nl.r1a.grassmaps.plugin.api.model.NoticePolicy
+import nl.r1a.grassmaps.plugin.api.model.activeNotices
+import nl.r1a.grassmaps.plugin.api.model.collapsedShorts
+import nl.r1a.grassmaps.plugin.api.model.popupNotices
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.scrollIndicator
@@ -40,24 +46,38 @@ import org.maplibre.compose.overlay.AttributionLinks
 import org.maplibre.compose.overlay.attributions
 
 /**
- * The credits to draw: those of the style's sources, which an app-supplied
- * vector source cannot hand to the engine, then the engine's own (raster
- * sources). An engine credit that names OpenStreetMap becomes the one
- * [MapCredits.OPENSTREETMAP] entry, and one that names the Copernicus DEM or GLO-30
- * becomes [MapCredits.COPERNICUS_DEM]. An EOX credit stays whole: it names
- * "Copernicus Sentinel data", which is not the DEM. A credit several sources share is drawn
- * once.
+ * The collapsed line, derived from the [NOTICE_REGISTRY] and [snapshot]: the
+ * short text of every active [NoticePolicy.ALWAYS_SHORT] row, then the short
+ * form of any engine credit the registry does not declare. A declared credit
+ * draws only while its own row is active, so the engine naming a loaded but
+ * undrawn source (contours off, satellite off) adds no segment. Copernicus and
+ * MapLibre are [NoticePolicy.POPUP_ONLY]: the line never names them.
  */
-internal fun mergeCredits(
-    sourceCredits: List<String>,
+internal fun lineCredits(
+    snapshot: DisplaySnapshot,
     engineCredits: List<String>,
-): List<String> =
-    (sourceCredits + engineCredits)
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .map(::normaliseCredit)
-        .distinct()
+): List<String> {
+    val active = activeNotices(snapshot)
+    val activeFulls = active.map { it.full }.toSet()
+    val shorts = collapsedShorts(active).toMutableList<String?>()
+    for (credit in engineCredits) {
+        val normal = normaliseCredit(credit)
+        val known = NOTICE_REGISTRY.firstOrNull { it.full == normal }
+        if (known != null) {
+            if (known.policy == NoticePolicy.ALWAYS_SHORT && normal in activeFulls) shorts += known.short
+        } else {
+            shorts += normal.replace(HTML_TAG, "").trim()
+        }
+    }
+    return shorts.filter { !it.isNullOrEmpty() }.filterNotNull().distinct()
+}
 
+/**
+ * An engine credit naming OpenStreetMap becomes the one
+ * `MapCredits.OPENSTREETMAP` entry, and one naming the Copernicus DEM, GLO-30
+ * or WorldDEM-30 becomes `MapCredits.COPERNICUS_DEM`. An EOX credit stays
+ * whole: it names "Copernicus Sentinel data", which is not the DEM.
+ */
 internal fun normaliseCredit(credit: String): String =
     when {
         credit.contains(MapCredits.EOX_NAME) -> credit
@@ -66,39 +86,32 @@ internal fun normaliseCredit(credit: String): String =
         else -> credit
     }
 
-/**
- * The one short line shown on the map: the plain text of each credit, with the
- * two known credits cut to their short forms. The full texts and links sit
- * behind a tap on the line.
- */
-internal fun collapsedLabel(credits: List<String>): String =
-    credits.joinToString(COLLAPSED_SEPARATOR) { credit ->
-        when (credit) {
-            MapCredits.OPENSTREETMAP -> OPENSTREETMAP_SHORT
-            MapCredits.COPERNICUS_DEM -> COPERNICUS_SHORT
-            MapCredits.EOX_2016, MapCredits.EOX_2018 -> MapCredits.EOX_NAME
-            else -> credit.replace(HTML_TAG, "").trim()
-        }
-    }
+/** The one short line shown on the map: [shorts] joined with middots. */
+internal fun collapsedLabel(shorts: List<String>): String = shorts.joinToString(COLLAPSED_SEPARATOR)
 
 /**
- * The texts of the open card: every full credit, and after them the liability
- * sentence the Copernicus licence asks for in the notice that carries its credit.
+ * The texts of the open card: every declared full text, whatever the map
+ * draws now, then any engine credit the registry does not declare. The card
+ * is the app's legal notice, so a layer switch never shortens it.
  */
-internal fun cardTexts(credits: List<String>): List<String> =
-    if (MapCredits.COPERNICUS_DEM in credits) credits + MapCredits.COPERNICUS_LIABILITY else credits
+internal fun cardTexts(engineCredits: List<String>): List<String> {
+    val knownFulls = NOTICE_REGISTRY.map { it.full }.toSet()
+    val extra = engineCredits.map(::normaliseCredit).filter { it.isNotEmpty() && it !in knownFulls }.distinct()
+    return popupNotices() + extra
+}
 
 /**
- * The map's visible credit: one short line, "(c) OpenStreetMap contributors"
- * plus "Copernicus" when contours are on. The OSM policy asks for a visible
- * credit, so this is text on the map and not a hidden info button. A tap on the
- * line opens a card with every full credit and its links, and a second tap
- * closes it. A style with no attributed source draws nothing.
+ * The map's visible credit: one short line, "(c) OpenStreetMap contributors",
+ * plus "EOxCloudless" while satellite imagery is on. The OSM policy asks for a
+ * visible credit, so this is text on the map and not a hidden info button. A
+ * tap on the line opens a card with every full notice and its links
+ * ([cardTexts]), and a second tap closes it. Copernicus and MapLibre live only
+ * in the card. A map with no credited data draws nothing.
  *
- * This is the only credit surface. The engine's own attribution button is off
- * (`MaplibreMap` draws only its logo, see `MapSurfaceView`), so the credits
- * never appear twice. The line sits at the bottom start, above the engine's
- * logo and clear of the app's scale bar at the bottom end. [bottomInset] is
+ * This is the only credit surface. The engine draws neither its attribution
+ * button nor its logo: the overlay slot below stays empty, so the credits
+ * never appear twice. The line sits at the bottom start, clear of the app's
+ * scale bar at the bottom end. [bottomInset] is
  * how far the app's bottom bars and sheets reach up from the window edge: the
  * line rises above them, so a trip bar or a route sheet never hides it. The
  * top row is not free: the search field, the selected-point label and the
@@ -121,7 +134,7 @@ internal fun cardTexts(credits: List<String>): List<String> =
 @Composable
 internal fun MapAttributionOverlay(
     style: MapStyleState,
-    sourceCredits: List<String>,
+    snapshot: DisplaySnapshot,
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     topLimit: Dp = 0.dp,
@@ -131,7 +144,8 @@ internal fun MapAttributionOverlay(
     onLineHeight: (Int) -> Unit = {},
     onMarkHeight: (Int) -> Unit = {},
 ) {
-    val credits = mergeCredits(sourceCredits, style.attributions())
+    val engineCredits = style.attributions()
+    val credits = lineCredits(snapshot, engineCredits)
     if (credits.isEmpty()) {
         SideEffect {
             onReach(0)
@@ -163,7 +177,7 @@ internal fun MapAttributionOverlay(
             if (expanded) {
                 val scroll = rememberScrollState()
                 AttributionLinks(
-                    attributions = cardTexts(credits),
+                    attributions = cardTexts(engineCredits),
                     modifier =
                         Modifier
                             .weight(1f, fill = false)
@@ -230,15 +244,13 @@ private fun creditSurface(colors: ShellColors): Modifier =
         .padding(horizontal = ATTRIBUTION_HORIZONTAL_PADDING_DP.dp, vertical = ATTRIBUTION_VERTICAL_PADDING_DP.dp)
 
 private const val OPENSTREETMAP_NAME = "OpenStreetMap"
-private val COPERNICUS_NAMES = listOf("Copernicus DEM", "GLO-30")
-private const val OPENSTREETMAP_SHORT = "\u00A9 OpenStreetMap contributors"
-private const val COPERNICUS_SHORT = "Copernicus"
+private val COPERNICUS_NAMES = listOf("Copernicus DEM", "GLO-30", "WorldDEM-30")
+
 private const val COLLAPSED_SEPARATOR = " \u00B7 "
 private val HTML_TAG = Regex("<[^>]*>")
 
-// The engine draws its logo in the bottom-left corner: about 24 dp tall with a
-// 4 dp margin on a 420 dp-per-inch device. This inset clears the mark and its
-// margin, so the credit sits above it instead of covering it.
+// The credit sits at the bottom start with a 40 dp inset from the window edge,
+// clear of the bottom chrome the host reports.
 private const val ATTRIBUTION_BOTTOM_INSET_DP = 40
 
 // The app's scale bar sits at the bottom end, about 90 dp wide with its margin.

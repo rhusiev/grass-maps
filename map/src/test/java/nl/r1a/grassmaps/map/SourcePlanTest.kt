@@ -101,7 +101,7 @@ class SourcePlanTest {
                 appTiles = emptyMap(),
             )
 
-        assertEquals(listOf(WORLD_CREDIT), plan.credits)
+        assertEquals(mapOf(MapSourceIds.WORLD to WORLD_CREDIT), plan.credits)
     }
 
     @Test
@@ -113,7 +113,7 @@ class SourcePlanTest {
                 appTiles = mapOf(MapSourceIds.REGION to tiles),
             )
 
-        assertEquals(listOf(REGION_CREDIT), plan.credits)
+        assertEquals(mapOf(MapSourceIds.REGION to REGION_CREDIT), plan.credits)
     }
 
     @Test

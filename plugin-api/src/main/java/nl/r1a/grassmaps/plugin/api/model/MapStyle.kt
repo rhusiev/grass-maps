@@ -73,7 +73,165 @@ object MapCredits {
     const val EOX_2018: String =
         "EOxCloudless <a href=\"https://cloudless.eox.at\">https://cloudless.eox.at</a> by EOX IT Services GmbH " +
             "(Contains modified Copernicus Sentinel data 2017 &amp; 2018)"
+
+    /**
+     * The MapLibre Native licence, word for word from its `LICENSE.md` (BSD
+     * 2-Clause, as the `org.maplibre.gl` SDK POM declares). The engine draws no
+     * logo since the app stopped emitting its mark, so this entry keeps the
+     * copyright and conditions preserved in the app's legal-notice surface.
+     */
+    const val MAPLIBRE: String =
+        "BSD 2-Clause License\n" +
+            "\n" +
+            "Copyright (c) 2021 MapLibre contributors\n" +
+            "\n" +
+            "Copyright (c) 2018-2021 MapTiler.com\n" +
+            "\n" +
+            "Copyright (c) 2014-2020 Mapbox\n" +
+            "\n" +
+            "Redistribution and use in source and binary forms, with or without\n" +
+            "modification, are permitted provided that the following conditions are\n" +
+            "met:\n" +
+            "\n" +
+            "* Redistributions of source code must retain the above copyright\n" +
+            "  notice, this list of conditions and the following disclaimer.\n" +
+            "* Redistributions in binary form must reproduce the above copyright\n" +
+            "  notice, this list of conditions and the following disclaimer in\n" +
+            "  the documentation and/or other materials provided with the\n" +
+            "  distribution.\n" +
+            "\n" +
+            "THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS\n" +
+            "IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,\n" +
+            "THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR\n" +
+            "PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR\n" +
+            "CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,\n" +
+            "EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,\n" +
+            "PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR\n" +
+            "PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF\n" +
+            "LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING\n" +
+            "NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\n" +
+            "SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 }
+
+/**
+ * How one [NoticeEntry] reaches the map's credit surfaces.
+ *
+ * [ALWAYS_SHORT] draws its short text in the collapsed line whenever the entry
+ * is active, and its full text in the open card. [POPUP_ONLY] never draws in
+ * the collapsed line; its full text is in the open card.
+ */
+enum class NoticePolicy {
+    ALWAYS_SHORT,
+    POPUP_ONLY,
+}
+
+/**
+ * What makes one [NoticeEntry] active. Each value wires to one display state;
+ * a source with no new display feature reuses a value, so the renderer needs
+ * no per-source code.
+ */
+enum class NoticeActivation {
+    /** The base map is always there. */
+    ALWAYS,
+
+    /** DEM-derived data is on the map (contours) or in the pack (downloads). */
+    CONTOURS_RENDERED,
+
+    /** A satellite raster layer is drawn. */
+    SATELLITE_RASTER,
+}
+
+/** One declared notice: identity, how it surfaces, when it is active, its texts. */
+data class NoticeEntry(
+    val id: String,
+    val policy: NoticePolicy,
+    val activation: NoticeActivation,
+    /** The collapsed-line segment; null for [NoticePolicy.POPUP_ONLY]. */
+    val short: String?,
+    /** The full verbatim licence text for the open card. */
+    val full: String,
+)
+
+/** Which display features are on; the renderer derives both surfaces from this. */
+data class DisplaySnapshot(
+    val contoursRendered: Boolean,
+    val satelliteRaster: Boolean,
+)
+
+/**
+ * Every notice the app owes, declared once. A future source is one new row
+ * here, plus one [NoticeActivation] value only when it brings a new display
+ * feature. The renderer below reads only this table.
+ */
+val NOTICE_REGISTRY: List<NoticeEntry> =
+    listOf(
+        NoticeEntry(
+            id = "osm",
+            policy = NoticePolicy.ALWAYS_SHORT,
+            activation = NoticeActivation.ALWAYS,
+            short = "\u00A9 OpenStreetMap contributors",
+            full = MapCredits.OPENSTREETMAP,
+        ),
+        NoticeEntry(
+            id = "eox-2016",
+            policy = NoticePolicy.ALWAYS_SHORT,
+            activation = NoticeActivation.SATELLITE_RASTER,
+            short = MapCredits.EOX_NAME,
+            full = MapCredits.EOX_2016,
+        ),
+        NoticeEntry(
+            id = "eox-2018",
+            policy = NoticePolicy.ALWAYS_SHORT,
+            activation = NoticeActivation.SATELLITE_RASTER,
+            short = MapCredits.EOX_NAME,
+            full = MapCredits.EOX_2018,
+        ),
+        NoticeEntry(
+            id = "copernicus-dem",
+            policy = NoticePolicy.POPUP_ONLY,
+            activation = NoticeActivation.CONTOURS_RENDERED,
+            short = null,
+            full = MapCredits.COPERNICUS_DEM,
+        ),
+        NoticeEntry(
+            id = "copernicus-liability",
+            policy = NoticePolicy.POPUP_ONLY,
+            activation = NoticeActivation.CONTOURS_RENDERED,
+            short = null,
+            full = MapCredits.COPERNICUS_LIABILITY,
+        ),
+        NoticeEntry(
+            id = "maplibre",
+            policy = NoticePolicy.POPUP_ONLY,
+            activation = NoticeActivation.ALWAYS,
+            short = null,
+            full = MapCredits.MAPLIBRE,
+        ),
+    )
+
+/** The registry rows active under [snapshot]. */
+fun activeNotices(snapshot: DisplaySnapshot): List<NoticeEntry> =
+    NOTICE_REGISTRY.filter { entry ->
+        when (entry.activation) {
+            NoticeActivation.ALWAYS -> true
+            NoticeActivation.CONTOURS_RENDERED -> snapshot.contoursRendered
+            NoticeActivation.SATELLITE_RASTER -> snapshot.satelliteRaster
+        }
+    }
+
+/**
+ * The collapsed line: the short text of every active [NoticePolicy.ALWAYS_SHORT]
+ * row, each once. Copernicus and MapLibre are [NoticePolicy.POPUP_ONLY], so the
+ * line never names them.
+ */
+fun collapsedShorts(active: List<NoticeEntry>): List<String> =
+    active.filter { it.policy == NoticePolicy.ALWAYS_SHORT }.mapNotNull { it.short }.distinct()
+
+/**
+ * The open card: every declared full text, whatever the map draws. The card is
+ * the app's legal notice, so a layer switch never shortens it.
+ */
+fun popupNotices(): List<String> = NOTICE_REGISTRY.map { it.full }
 
 enum class SourceKind {
     Vector,

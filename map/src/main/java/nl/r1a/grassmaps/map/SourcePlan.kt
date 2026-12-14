@@ -1,5 +1,9 @@
 package nl.r1a.grassmaps.map
 
+import nl.r1a.grassmaps.plugin.api.model.DisplaySnapshot
+import nl.r1a.grassmaps.plugin.api.model.LayerSpec
+import nl.r1a.grassmaps.plugin.api.model.MapCredits
+import nl.r1a.grassmaps.plugin.api.model.MapSourceIds
 import nl.r1a.grassmaps.plugin.api.model.SourceId
 import nl.r1a.grassmaps.plugin.api.model.StyleSpec
 
@@ -33,9 +37,9 @@ internal data class AppSource(
  * How every source the style declares is satisfied: by a URI the engine loads,
  * or by tiles the app supplies (T-0503).
  *
- * [credits] are the attributions of the sources this build has data for. An
- * app-supplied source cannot carry its credit into the engine, so the overlay
- * reads it from here.
+ * [credits] are the attributions of the sources this build has data for, by
+ * source. An app-supplied source cannot carry its credit into the engine, so
+ * the overlay reads it from here.
  *
  * A source the app supplies never also gets a URI. That is the one rule that
  * keeps a shared tile from being loaded twice under two source ids.
@@ -43,7 +47,7 @@ internal data class AppSource(
 internal data class SourcePlan(
     val uris: Map<SourceId, String>,
     val app: List<AppSource>,
-    val credits: List<String> = emptyList(),
+    val credits: Map<SourceId, String> = emptyMap(),
 )
 
 /**
@@ -58,7 +62,7 @@ internal fun planSources(
 ): SourcePlan {
     val uris = LinkedHashMap<SourceId, String>()
     val app = mutableListOf<AppSource>()
-    val credits = mutableListOf<String>()
+    val credits = LinkedHashMap<SourceId, String>()
     for (source in spec.sources) {
         val tiles = appTiles[source.id]
         if (tiles != null) {
@@ -67,7 +71,25 @@ internal fun planSources(
             val uri = resolver(source.id) ?: continue
             uris[source.id] = uri
         }
-        source.attribution?.let { credits += it }
+        source.attribution?.let { credits[source.id] = it }
     }
     return SourcePlan(uris, app, credits)
+}
+
+/**
+ * Which display features are on: the contour layer reads a mounted contour
+ * archive the build has data for, and a satellite raster layer is drawn. The
+ * OpenStreetMap credit needs no layer: the OSM guidelines ask for it whenever
+ * the base map is there, also before the first layers arrive. A loaded source
+ * no layer reads, such as contours that are switched off, is not on the map.
+ */
+fun displaySnapshot(
+    sourceCredits: Map<SourceId, String>,
+    layers: List<LayerSpec>,
+): DisplaySnapshot {
+    val drawn = layers.mapNotNull { it.source }.toSet()
+    return DisplaySnapshot(
+        contoursRendered = MapSourceIds.CONTOURS in drawn && sourceCredits.containsKey(MapSourceIds.CONTOURS),
+        satelliteRaster = layers.any { it.raster?.attributionHtml?.contains(MapCredits.EOX_NAME) == true },
+    )
 }

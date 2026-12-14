@@ -45,6 +45,7 @@ import nl.r1a.grassmaps.plugin.api.host.MapHost
 import nl.r1a.grassmaps.plugin.api.model.BoundingBox
 import nl.r1a.grassmaps.plugin.api.model.Camera
 import nl.r1a.grassmaps.plugin.api.model.CameraUpdate
+import nl.r1a.grassmaps.plugin.api.model.DisplaySnapshot
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.LayerId
 import nl.r1a.grassmaps.plugin.api.model.LayerSlot
@@ -437,7 +438,7 @@ fun MapSurfaceView(
         )
         MapAttributionOverlay(
             style = surface.state.style,
-            sourceCredits = surface.host.sourceCredits,
+            snapshot = surface.host.displaySnapshot,
             bottomInset = creditBottomInset,
             topLimit = marksTopLimit,
             maxOpenHeight = creditMaxOpenHeight,
@@ -565,8 +566,9 @@ class MaplibreComposeMapHost internal constructor(
 ) : MapHost {
     private val eventSink = MutableSharedFlow<MapEvent>(extraBufferCapacity = 128)
 
-    /** The credits of the style's loaded sources, read by the attribution overlay. */
-    internal val sourceCredits: List<String> get() = session.style.value.plan.credits
+    /** Which display features are on, read by the attribution overlay. */
+    internal val displaySnapshot: DisplaySnapshot
+        get() = displaySnapshot(session.style.value.plan.credits, session.layers.value.map { it.spec })
 
     override val camera: StateFlow<Camera> = session.camera.asStateFlow()
 

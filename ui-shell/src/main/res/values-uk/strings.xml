@@ -54,7 +54,11 @@
     <string name="saved_screen_more">Ще %1$s у %2$s</string>
     <string name="saved_screen_tab_places">Місця</string>
     <string name="saved_screen_tab_tracks">Треки</string>
-    <string name="saved_screen_search">Пошук серед %1$s збережених місць</string>
+    <plurals name="saved_screen_search">
+        <item quantity="one">Пошук серед %1$s збереженого місця</item>
+        <item quantity="few">Пошук серед %1$s збережених місць</item>
+        <item quantity="many">Пошук серед %1$s збережених місць</item>
+    </plurals>
     <string name="saved_screen_map">Карта</string>
     <string name="saved_screen_sort">Сортування</string>
     <string name="saved_screen_add">Додати</string>

@@ -312,7 +312,7 @@ private fun savedActions(
             action = action,
             label =
                 when (action) {
-                    SavedBarAction.SEARCH -> strings.resolve(SAVED_SEARCH_KEY, listOf(placeCount.toString()))
+                    SavedBarAction.SEARCH -> strings.resolveQuantity(SAVED_SEARCH_KEY, placeCount, listOf(placeCount.toString()))
                     SavedBarAction.MAP -> strings.resolve(SAVED_MAP_KEY)
                     SavedBarAction.SORT -> strings.resolve(SAVED_SORT_KEY)
                     SavedBarAction.ADD -> strings.resolve(SAVED_ADD_KEY)

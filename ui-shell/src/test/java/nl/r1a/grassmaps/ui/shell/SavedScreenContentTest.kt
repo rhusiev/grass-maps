@@ -58,6 +58,15 @@ class SavedScreenContentTest {
         assertEquals(listOf("Місця", "Треки"), content.segments.map { it.label })
     }
 
+    /** One saved place takes the singular search label in both languages. */
+    @Test
+    fun theSearchActionUsesTheSingularForOneSavedPlace() {
+        val parks = sampleState().let { state -> state.copy(lists = state.lists.takeLast(1), points = state.points.takeLast(1)) }
+
+        assertEquals("Search 1 saved place", savedScreenContent(parks, english, COMMANDS).actions.first().label)
+        assertEquals("Пошук серед 1 збереженого місця", savedScreenContent(parks, ukrainian, COMMANDS).actions.first().label)
+    }
+
     @Test
     fun segmentsAndBarActionsFollowTheSelectionAndTheAvailableCommands() {
         val state = sampleState()

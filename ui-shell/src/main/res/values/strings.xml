@@ -52,7 +52,10 @@
     <string name="saved_screen_more">%1$s more in %2$s</string>
     <string name="saved_screen_tab_places">Places</string>
     <string name="saved_screen_tab_tracks">Tracks</string>
-    <string name="saved_screen_search">Search %1$s saved places</string>
+    <plurals name="saved_screen_search">
+        <item quantity="one">Search %1$s saved place</item>
+        <item quantity="other">Search %1$s saved places</item>
+    </plurals>
     <string name="saved_screen_map">Map</string>
     <string name="saved_screen_sort">Sort</string>
     <string name="saved_screen_add">Add</string>

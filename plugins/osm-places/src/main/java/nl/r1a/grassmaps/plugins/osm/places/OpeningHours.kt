@@ -5,7 +5,9 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
+import java.time.zone.ZoneRulesException
 
 /**
  * An `opening_hours` value (T-0209) evaluated at a moment in Europe/Kyiv.
@@ -32,8 +34,13 @@ class OpeningHoursValue private constructor(
     }
 
     companion object {
-        /** The time zone OSM opening hours for Ukrainian places are written in. */
-        val KYIV: ZoneId = ZoneId.of("Europe/Kyiv")
+        /**
+         * The time zone OSM opening hours for Ukrainian places are written in.
+         * Old platform tzdata (API 29) knows this zone only as Europe/Kiev:
+         * the Kyiv name arrived with the 2022 rename, so resolving it must
+         * never throw, or every place with opening hours loses its card.
+         */
+        val KYIV: ZoneId = resolveKyivZone()
 
         /** Parses [raw], or returns null when the syntax is not supported. */
         fun parse(raw: String): OpeningHoursValue? {
@@ -496,6 +503,25 @@ private fun nextMonday(date: LocalDate): LocalDate = date.plusDays(if (date.dayO
 
 private fun nextTuesday(date: LocalDate): LocalDate = date.plusDays(if (date.dayOfWeek == DayOfWeek.SATURDAY) 3L else 2L)
 
+/**
+ * The first zone in [ids] this platform knows, or null. Internal so the
+ * fallback itself is testable on a host whose tzdata has every name.
+ */
+internal fun resolveZoneOrNull(ids: List<String>): ZoneId? =
+    ids.firstNotNullOfOrNull { id ->
+        try {
+            ZoneId.of(id)
+        } catch (error: ZoneRulesException) {
+            null
+        }
+    }
+
+private fun resolveKyivZone(): ZoneId =
+    resolveZoneOrNull(listOf(KYIV_ZONE_ID, KIEV_ZONE_ID)) ?: ZoneOffset.ofHours(KYIV_STANDARD_OFFSET_HOURS)
+
+private const val KYIV_ZONE_ID = "Europe/Kyiv"
+private const val KIEV_ZONE_ID = "Europe/Kiev"
+private const val KYIV_STANDARD_OFFSET_HOURS = 2
 private const val ALL_DAY = "24/7"
 private const val RULE_SEPARATOR = ";"
 private const val FALLBACK_SEPARATOR = "||"

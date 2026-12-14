@@ -1529,7 +1529,7 @@ class AppContainer(
     }
 
     val providerRegistry: ProviderRegistry by lazy {
-        ProviderRegistry(pluginHost)
+        ProviderRegistry(pluginHost, logger = pluginLogger)
     }
 
     /** The synthetic DataSource; the route command reads its cost modifiers. */

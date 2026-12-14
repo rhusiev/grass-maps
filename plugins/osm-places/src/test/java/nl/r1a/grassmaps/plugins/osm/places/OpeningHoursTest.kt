@@ -17,6 +17,14 @@ import java.time.ZonedDateTime
  * a range whose answer depends on the Kyiv wall clock rather than UTC.
  */
 class OpeningHoursTest {
+    /** API 29 tzdata knows the zone only as Europe/Kiev, so resolution must fall through, never throw. */
+    @Test
+    fun anUnknownZoneNameFallsThroughToTheNextName() {
+        assertEquals(java.time.ZoneId.of("Europe/Kiev"), resolveZoneOrNull(listOf("Europe/NoSuchZone", "Europe/Kiev")))
+        assertNull(resolveZoneOrNull(listOf("Europe/NoSuchZone")))
+        assertEquals(java.time.ZoneId.of("Europe/Kyiv"), OpeningHoursValue.KYIV)
+    }
+
     @Test
     fun allDayIsOpenAtEveryInstant() {
         for (instant in INSTANTS) {

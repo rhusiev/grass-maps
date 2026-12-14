@@ -12,6 +12,8 @@ import nl.r1a.grassmaps.plugin.api.model.ProviderState
 import nl.r1a.grassmaps.plugin.api.model.ProviderStatus
 import nl.r1a.grassmaps.plugin.api.provider.Provider
 import nl.r1a.grassmaps.plugin.api.provider.ProviderContract
+import nl.r1a.grassmaps.plugin.api.service.Logger
+import nl.r1a.grassmaps.plugin.api.service.NoLogger
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -24,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap
 class ProviderRegistry(
     private val host: PluginHost,
     private val failureLimit: Int = DEFAULT_FAILURE_LIMIT,
+    private val logger: Logger = NoLogger,
 ) {
     private val failures = ConcurrentHashMap<ProviderKey, Int>()
     private val disabled = ConcurrentHashMap.newKeySet<ProviderKey>()
@@ -75,14 +78,19 @@ class ProviderRegistry(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
+            logger.warn(TAG, "provider ${pluginId.value}/${contract.name} failed: ${describe(exception)}")
             recordFailure(key, pluginId)
             Outcome.Failure(AppError.PluginFailed(pluginId))
         } catch (error: LinkageError) {
             // Native linkage failures take the same disable path as exceptions.
+            logger.warn(TAG, "provider ${pluginId.value}/${contract.name} failed: ${describe(error)}")
             recordFailure(key, pluginId)
             Outcome.Failure(AppError.PluginFailed(pluginId))
         }
     }
+
+    /** The failure's class and message: enough to name the cause in a log, no payload. */
+    private fun describe(error: Throwable): String = "${error.javaClass.simpleName}: ${error.message.orEmpty()}"
 
     private fun recordFailure(
         key: ProviderKey,
@@ -123,5 +131,6 @@ class ProviderRegistry(
 
     companion object {
         const val DEFAULT_FAILURE_LIMIT = 3
+        private const val TAG = "ProviderRegistry"
     }
 }

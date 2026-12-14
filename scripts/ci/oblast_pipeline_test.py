@@ -317,6 +317,18 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(region["outline"], "outlines/ua-46.geojson")
         self.assertEqual(catalog["build"]["routingBuildSha256"], "d" * 64)
 
+    def test_catalog_carries_the_copernicus_licence_texts(self) -> None:
+        pipeline.write_catalog(self.root, self.spec)
+        written = json.loads((self.root / "catalog.json").read_text())
+        self.assertEqual(
+            written["attribution"],
+            [
+                "© OpenStreetMap contributors",
+                "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+                "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30",
+            ],
+        )
+
     def test_catalog_refuses_a_region_outside_the_boundary_table(self) -> None:
         self.boundaries.write_text(json.dumps({"packages": []}))
         with self.assertRaises(SystemExit):

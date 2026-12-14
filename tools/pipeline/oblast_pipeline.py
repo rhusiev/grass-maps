@@ -74,9 +74,12 @@ STAGE_PARTS = {
 
 PEAK_METHOD = "max over stages: host stages sampled through the process tree at 4 Hz, container stages from the container cgroup memory.peak"
 
+# The Copernicus licence fixes the last two texts word for word: the notice for
+# adapted data (Article 6(b)) and the liability sentence (Article 6(c)).
 ATTRIBUTION = [
     "© OpenStreetMap contributors",
-    "Copernicus DEM GLO-30 © European Union, ESA",
+    "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+    "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30",
 ]
 WORLD_ATTRIBUTION = [
     "Natural Earth (public domain)",

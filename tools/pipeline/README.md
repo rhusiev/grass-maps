@@ -502,6 +502,8 @@ inventing heights.
 region with `id`, `name` (uk and en), `kind`, `parent`, `bbox`, `outline`,
 `version`, `size_bytes` and `parts`. The outlines are Douglas-Peucker
 simplified at 0.004 degrees; the exact polygons stay under `boundaries/`.
+`attribution` holds the OpenStreetMap credit, then the Copernicus notice and
+liability sentence word for word from the licence (Articles 6(b) and 6(c)).
 
 `metrics.json` records, per oblast, the wall time of its build, the peak RSS
 over its stages, the bytes on disk, the routing bytes and tile count, and every

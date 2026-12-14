@@ -11,6 +11,7 @@ import nl.r1a.grassmaps.plugin.api.model.DownloadsDefaults
 import nl.r1a.grassmaps.plugin.api.model.FirstRunOfferKind
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.InstalledPack
+import nl.r1a.grassmaps.plugin.api.model.MapCredits
 import nl.r1a.grassmaps.plugin.api.model.RegionProblem
 import nl.r1a.grassmaps.plugin.api.testing.fixture.CatalogFixture
 import org.junit.Assert.assertEquals
@@ -53,6 +54,19 @@ class DownloadsScreenTest {
         )
         assertEquals(65_699_471L, lviv.parts.single { it.kind == CatalogPartKind.MAP }.bytes)
         assertTrue(lviv.parts.none { it.installed })
+    }
+
+    @Test
+    fun aRegionWithDemPartsShowsTheCopernicusTextsAndTheWorldDoesNot() {
+        val data = DownloadsData(catalog = CatalogTestData.withWorld(), serverUrl = SERVER)
+        val region = DownloadsScreen.state(data, selectedRegion = CatalogFixture.LVIV).selected
+        val world = DownloadsScreen.state(data, selectedRegion = data.catalog?.world?.id).selected
+
+        assertEquals(
+            listOf(MapCredits.COPERNICUS_DEM, MapCredits.COPERNICUS_LIABILITY),
+            region?.let(DownloadsScreen::licenceNotices),
+        )
+        assertEquals("the overview carries no DEM part", emptyList<String>(), world?.let(DownloadsScreen::licenceNotices))
     }
 
     @Test

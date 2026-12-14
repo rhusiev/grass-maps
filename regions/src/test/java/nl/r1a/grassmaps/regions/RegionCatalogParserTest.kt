@@ -10,6 +10,7 @@ import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.model.CatalogPartKind
 import nl.r1a.grassmaps.plugin.api.model.CatalogRegionKind
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
+import nl.r1a.grassmaps.plugin.api.model.MapCredits
 import nl.r1a.grassmaps.plugin.api.model.RegionCatalog
 import nl.r1a.grassmaps.plugin.api.testing.fixture.CatalogFixture
 import org.junit.Assert.assertEquals
@@ -32,7 +33,11 @@ class RegionCatalogParserTest {
 
         assertEquals(RegionCatalogParser.SUPPORTED_FORMAT, catalog.format)
         assertEquals(CatalogFixture.REGION_COUNT, catalog.regions.size)
-        assertEquals(2, catalog.attribution.size)
+        assertEquals(
+            "the download distributes DEM data, so the catalogue carries the licence texts",
+            listOf("\u00A9 OpenStreetMap contributors", MapCredits.COPERNICUS_DEM, MapCredits.COPERNICUS_LIABILITY),
+            catalog.attribution,
+        )
         assertTrue(catalog.generated != null)
         assertEquals(null, catalog.world)
     }

@@ -4,7 +4,7 @@
 # The all-oblast build runs this once over the country DEM and every oblast
 # pack extracts its own polygon from the result (T-0501).
 schema_name: Grass Maps contours (100-50-10)
-attribution: Copernicus DEM GLO-30
+attribution: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
 args:
   area: ukraine
 sources:

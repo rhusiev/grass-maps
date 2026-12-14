@@ -676,6 +676,9 @@ private fun RegionSheet(
         for (part in row.parts) {
             PartRow(part, installable = row.isInstalled, onDownload = onDownload, onCancel = onCancel)
         }
+        for (notice in DownloadsScreen.licenceNotices(row)) {
+            BasicText(text = notice, style = TextStyle(color = MUTED, fontSize = LABEL_FONT_SP.sp))
+        }
         Spacer(modifier = Modifier.height(GAP_DP.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp)) {
             if (row.isInstalled && row.transfer == null) {

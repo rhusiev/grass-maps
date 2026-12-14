@@ -15,6 +15,8 @@ import nl.r1a.grassmaps.plugin.api.model.FirstRunOffer
 import nl.r1a.grassmaps.plugin.api.model.FirstRunOfferKind
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.InstalledPack
+import nl.r1a.grassmaps.plugin.api.model.NOTICE_REGISTRY
+import nl.r1a.grassmaps.plugin.api.model.NoticeActivation
 import nl.r1a.grassmaps.plugin.api.model.RegionCatalog
 import java.util.Locale
 
@@ -38,6 +40,14 @@ object DownloadsScreen {
             CatalogPartKind.SEARCH,
             CatalogPartKind.ELEVATION,
             CatalogPartKind.CONTOURS,
+        )
+
+    /** The parts derived from the Copernicus DEM. */
+    private val DEM_KINDS =
+        setOf(
+            CatalogPartKind.CONTOURS,
+            CatalogPartKind.ELEVATION,
+            CatalogPartKind.ELEVATION_30M,
         )
 
     private val APOSTROPHES = Regex("[\u0027\u2019\u02BC\u2018`]")
@@ -269,6 +279,21 @@ object DownloadsScreen {
 
     /** Pill labels come only from the parts the offer carries; an add-on or an unknown kind is not a pill. */
     fun partPills(offer: FirstRunOffer): List<CatalogPartKind> = PART_PILL_KINDS.filter { kind -> offer.parts.any { it.kind == kind } }
+
+    /**
+     * The licence texts a region's sheet shows under its parts. The download
+     * distributes the DEM data, so the Copernicus licence asks for its notice and
+     * its liability sentence here too, word for word and in every language
+     * (Articles 6(b) and 6(c)). They are the registry's contour rows, so the
+     * card and the sheet can never disagree; they come from the app and not
+     * from the catalogue, so a server with an older catalogue shows them as well.
+     */
+    fun licenceNotices(row: DownloadRow): List<String> =
+        if (row.parts.any { it.kind in DEM_KINDS }) {
+            NOTICE_REGISTRY.filter { it.activation == NoticeActivation.CONTOURS_RENDERED }.map { it.full }
+        } else {
+            emptyList()
+        }
 
     private fun partRows(
         data: DownloadsData,

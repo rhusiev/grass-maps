@@ -160,6 +160,12 @@ internal class FakeListsAccess : FavouritesListsAccess {
         return change("r-special")
     }
 
+    override suspend fun deletePoint(pointId: String): Outcome<FavouriteListChange> {
+        calls += "delete:$pointId"
+        current = current.copy(points = current.points.filterNot { it.id == pointId })
+        return change("r-delete")
+    }
+
     override suspend fun undo(receipt: String): Outcome<FavouriteListUndo> {
         calls += "undo:$receipt"
         lastUndoReceipt = receipt

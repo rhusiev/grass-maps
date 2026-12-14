@@ -26,8 +26,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -59,12 +61,15 @@ import nl.r1a.grassmaps.plugin.ui.api.inkOn
  * sends the place to the route planner and [onSave] stores it as a favourite.
  * [origin] is the last known position or the camera centre; with the place
  * point it gives the subtitle its distance and walking estimate (T-0612).
+ * [saved] is whether the library holds the place now: its tile is then a state
+ * that cannot be tapped.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 fun PlaceCardHost(
     card: PlaceCard?,
     strings: Strings,
+    saved: Boolean = card?.saved == true,
     origin: GeoPoint? = null,
     units: UnitSystem = UnitSystem.Metric,
     topReserve: Dp = 0.dp,
@@ -75,7 +80,7 @@ fun PlaceCardHost(
     onSave: () -> Unit = {},
 ) {
     val colors = LocalShellColors.current
-    val content = card?.let { placeCardContent(it, strings) } ?: return
+    val content = card?.let { placeCardContent(it, strings, saved) } ?: return
     if (content.isEmpty) {
         return
     }
@@ -343,7 +348,8 @@ private fun CopyButton(
  * The single row of Save, Share and Open tiles above the pinned Route action.
  * When a label does not fit beside its icon, every tile puts the icon above
  * the label. The labels share one size, which shrinks only when the longest
- * still overruns its tile.
+ * still overruns its tile. The saved state keeps its slot without the fill and
+ * the tap, so it does not read as a button.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -377,18 +383,24 @@ private fun Tiles(
                     labelStyle = if (stacked) style.copy(fontSize = fittedSp.sp) else style,
                     stacked = stacked,
                     modifier = Modifier.weight(1f),
-                    onClick = {
-                        if (tile.action == PlaceCardTileAction.Save) {
-                            onSave()
-                        } else {
-                            tile.link?.let(onAction)
-                        }
-                    },
+                    onClick = tileEffect(tile, onSave, onAction),
                 )
             }
         }
     }
 }
+
+/** What a tap on [tile] runs; null for the saved state, which is not a control. */
+internal fun tileEffect(
+    tile: PlaceCardTile,
+    onSave: () -> Unit,
+    onAction: (PlaceCardLink) -> Unit,
+): (() -> Unit)? =
+    when (tile.action) {
+        PlaceCardTileAction.Save -> onSave
+        PlaceCardTileAction.Saved -> null
+        PlaceCardTileAction.Share, PlaceCardTileAction.Open -> { -> tile.link?.let(onAction) ?: Unit }
+    }
 
 /** The width inside the padding of one of [count] equal tiles in a row [rowWidth] wide. */
 internal fun tileLabelSlot(
@@ -404,14 +416,21 @@ private fun Tile(
     labelStyle: TextStyle,
     stacked: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     val tileModifier =
         modifier
             .heightIn(min = TILE_TARGET_DP.dp)
-            .background(colors.soft, RoundedCornerShape(ACTION_CORNER_DP.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = TILE_PADDING_DP.dp)
+            .then(
+                if (onClick == null) {
+                    // TalkBack speaks the state when the save succeeds.
+                    Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+                } else {
+                    Modifier
+                        .background(colors.soft, RoundedCornerShape(ACTION_CORNER_DP.dp))
+                        .clickable(role = Role.Button, onClick = onClick)
+                },
+            ).padding(horizontal = TILE_PADDING_DP.dp)
     val icon = @Composable { ShellIcon(tileIcon(tile.action), colors.ink, Modifier.size(TILE_ICON_DP.dp)) }
     val label = @Composable { BasicText(text = tile.label, style = labelStyle, softWrap = false, maxLines = 1) }
     if (stacked) {
@@ -455,14 +474,12 @@ private fun copyStyle(colors: ShellColors): TextStyle = TextStyle(color = colors
 // the shell can draw its own tiles without editing another module.
 private val SAVE_TILE_ICON =
     tileIcon("place_card_save") {
-        stroked {
-            moveTo(7f, 3.5f)
-            lineTo(17f, 3.5f)
-            lineTo(17f, 21f)
-            lineTo(12f, 17f)
-            lineTo(7f, 21f)
-            close()
-        }
+        stroked { bookmark() }
+    }
+
+private val SAVED_TILE_ICON =
+    tileIcon("place_card_saved") {
+        stroked(filled = true) { bookmark() }
     }
 
 private val SHARE_TILE_ICON =
@@ -499,6 +516,7 @@ private val OPEN_TILE_ICON =
 private fun tileIcon(action: PlaceCardTileAction): ImageVector =
     when (action) {
         PlaceCardTileAction.Save -> SAVE_TILE_ICON
+        PlaceCardTileAction.Saved -> SAVED_TILE_ICON
         PlaceCardTileAction.Share -> SHARE_TILE_ICON
         PlaceCardTileAction.Open -> OPEN_TILE_ICON
     }
@@ -517,8 +535,21 @@ private fun tileIcon(
         ).apply(build)
         .build()
 
-private fun ImageVector.Builder.stroked(block: PathBuilder.() -> Unit) {
+private fun PathBuilder.bookmark() {
+    moveTo(7f, 3.5f)
+    lineTo(17f, 3.5f)
+    lineTo(17f, 21f)
+    lineTo(12f, 17f)
+    lineTo(7f, 21f)
+    close()
+}
+
+private fun ImageVector.Builder.stroked(
+    filled: Boolean = false,
+    block: PathBuilder.() -> Unit,
+) {
     path(
+        fill = if (filled) SolidColor(Color.White) else null,
         stroke = SolidColor(Color.White),
         strokeLineWidth = TILE_ICON_STROKE,
         strokeLineCap = StrokeCap.Round,

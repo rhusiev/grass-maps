@@ -19,6 +19,7 @@ import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.service.Clock
 import nl.r1a.grassmaps.plugin.api.service.Strings
+import nl.r1a.grassmaps.plugins.favourites.ui.FavouritesUiContract
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -71,6 +72,27 @@ class LocalFavouritesBackupTest {
                 FavouritesBackupStore.DEFAULT_MAX_COPIES_PER_DAY,
                 backup.copies().valueOrFail().size,
             )
+        }
+
+    @Test
+    fun aDeletionOnTheSavedScreenAndItsUndoLeaveAFreshBackup() =
+        runTest {
+            val container = container(StandardTestDispatcher(testScheduler))
+            val backup = requireNotNull(container.favouritesBackup)
+            text(container.commandBus.invoke(FavouriteCommandIds.ADD, addParams("First")))
+            val id = text(container.commandBus.invoke(FavouriteCommandIds.ADD, addParams("Second")))
+            settle()
+
+            val pointId = buildJsonObject { put("pointId", id) }
+            assertTrue(container.commandBus.invoke(FavouritesUiContract.deletePoint, pointId) is Outcome.Success)
+            settle()
+            assertEquals(listOf("First"), names(container))
+            assertNewestMatchesLibrary(container, backup)
+
+            assertTrue(container.commandBus.invoke(FavouritesUiContract.undo, buildJsonObject {}) is Outcome.Success)
+            settle()
+            assertEquals(listOf("First", "Second"), names(container))
+            assertNewestMatchesLibrary(container, backup)
         }
 
     @Test

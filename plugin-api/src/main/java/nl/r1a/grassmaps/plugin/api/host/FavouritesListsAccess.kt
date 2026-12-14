@@ -68,6 +68,12 @@ interface FavouritesListsAccess {
     ): Outcome<FavouriteListChange>
 
     /**
+     * Deletes one favourite. Consuming the change's receipt puts it back where
+     * it was. A point that is gone already is [AppError.NotFound].
+     */
+    suspend fun deletePoint(pointId: String): Outcome<FavouriteListChange>
+
+    /**
      * Consumes [receipt]. A receipt whose action cannot apply any more is
      * [FavouriteListUndo.NOT_APPLICABLE] and changes nothing.
      */
@@ -98,6 +104,8 @@ object NoFavouritesListsAccess : FavouritesListsAccess {
         pointId: String,
         special: FavouriteSpecial,
     ): Outcome<FavouriteListChange> = notReady()
+
+    override suspend fun deletePoint(pointId: String): Outcome<FavouriteListChange> = notReady()
 
     override suspend fun undo(receipt: String): Outcome<FavouriteListUndo> = notReady()
 

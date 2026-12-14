@@ -33,9 +33,16 @@ class FavouritesAccess internal constructor(
 
     suspend fun load(): Outcome<FavouritesSnapshot> = access { store -> store.load() }
 
-    suspend fun add(favourite: Favourite): Outcome<Favourite> = access { store -> store.add(favourite) }
+    /** With [skipExisting], a place already saved under the same name is returned instead of stored twice. */
+    suspend fun add(
+        favourite: Favourite,
+        skipExisting: Boolean = false,
+    ): Outcome<Favourite> = access { store -> store.add(favourite, skipExisting) }
 
     suspend fun delete(id: FavouriteId): Outcome<DeletedFavourite> = access { store -> store.delete(id) }
+
+    /** Removes one saved place with a receipt [undoListAction] consumes. */
+    suspend fun deleteFavourite(id: FavouriteId): Outcome<FavouriteMutation<Favourite>> = access { store -> store.deleteFavourite(id) }
 
     /** Renames one saved place; the store returns the point's new derived id. */
     suspend fun rename(

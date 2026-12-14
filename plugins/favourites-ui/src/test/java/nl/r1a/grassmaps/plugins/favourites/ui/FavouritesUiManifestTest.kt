@@ -90,6 +90,7 @@ class FavouritesUiManifestTest {
                 FavouritesUiContract.RECOLOUR_LIST,
                 FavouritesUiContract.SET_HOME,
                 FavouritesUiContract.SET_WORK,
+                FavouritesUiContract.DELETE_POINT,
                 FavouritesUiContract.UNDO,
             )
     }

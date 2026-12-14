@@ -358,6 +358,12 @@ class AppContainer(
         favouriteLibraryChanges.tryEmit(Unit)
     }
 
+    /** A user's change reached the library: schedule its backup copy and redraw the markers. */
+    private fun onFavouritesWritten() {
+        favouritesBackup?.onMutation()
+        onFavouritesChanged()
+    }
+
     /**
      * The online raster layer (T-0512): its source, placement and transparency
      * (T-0514). Construction reads the settings file, so the map screen
@@ -1226,7 +1232,9 @@ class AppContainer(
      * same store, so the GPX file and its group definitions always match the
      * screen state.
      */
-    val favouritesLists: StoreFavouritesLists by lazy { StoreFavouritesLists { favourites } }
+    val favouritesLists: StoreFavouritesLists by lazy {
+        StoreFavouritesLists(onWritten = ::onFavouritesWritten) { favourites }
+    }
 
     @Volatile
     private var cachedFavourites: FavouritesAccess? = null
@@ -1396,10 +1404,7 @@ class AppContainer(
             searchHistoryCommands(searchHistory) +
             trackCommands({ tracks }, assetReader) +
             favouriteCommands({ favourites }, assetReader).map { command ->
-                observedFavouriteCommand(command) {
-                    favouritesBackup?.onMutation()
-                    onFavouritesChanged()
-                }
+                observedFavouriteCommand(command, ::onFavouritesWritten)
             } +
             regionCommands({ regionDownloader }, regionNetwork, debuggable) +
             rasterCommands(

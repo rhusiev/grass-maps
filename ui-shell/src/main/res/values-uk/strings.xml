@@ -14,6 +14,7 @@
     <string name="place_card_route">Маршрут</string>
     <string name="place_card_route_eta">Маршрут · %1$s</string>
     <string name="place_card_save">Зберегти</string>
+    <string name="place_card_saved">Збережено</string>
     <string name="place_card_share">Поділитися</string>
     <string name="place_card_open_action">Відкрити</string>
     <string name="place_card_copy">Копіювати</string>
@@ -22,6 +23,7 @@
 
     <string name="favourites_lists_close">Закрити списки</string>
     <string name="favourites_lists_undo">Скасувати</string>
+    <string name="favourites_lists_undo_deleted">Видалено: %1$s</string>
     <string name="favourites_lists_no_list">Без списку</string>
     <string name="favourites_lists_home">Дім</string>
     <string name="favourites_lists_work">Робота</string>
@@ -68,6 +70,7 @@
     <string name="saved_screen_set_home">Позначити як дім</string>
     <string name="saved_screen_set_work">Позначити як роботу</string>
     <string name="saved_screen_move_to">Перемістити в %1$s</string>
+    <string name="saved_screen_delete">Видалити</string>
     <string name="saved_screen_storage">Збережено як GPX на цьому телефоні</string>
 
     <string name="search_title">Пошук місць</string>

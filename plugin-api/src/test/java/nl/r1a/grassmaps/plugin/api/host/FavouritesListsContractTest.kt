@@ -36,6 +36,7 @@ class FavouritesListsContractTest {
                 Outcome.Failure(AppError.NotReady),
                 NoFavouritesListsAccess.setSpecial("point", FavouriteSpecial.HOME),
             )
+            assertEquals(Outcome.Failure(AppError.NotReady), NoFavouritesListsAccess.deletePoint("point"))
             assertEquals(Outcome.Failure(AppError.NotReady), NoFavouritesListsAccess.undo("receipt"))
         }
 

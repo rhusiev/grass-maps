@@ -41,12 +41,14 @@ data class FavouritesBrowseContent(
 /**
  * The close and undo controls of the lists sheet (T-0213). The sheet draws the
  * list and its points from the browse resolver; this resolver only keeps the
- * language decision for the controls out of the composable.
+ * language decision for the controls out of the composable. [undoMessage] names
+ * the place an undo brings back; it is empty after any other action.
  */
 data class FavouritesListsContent(
     val close: String,
     val undo: String,
     val undoAvailable: Boolean,
+    val undoMessage: String = "",
 )
 
 fun favouritesListsContent(
@@ -57,6 +59,7 @@ fun favouritesListsContent(
         close = strings.resolve(CLOSE_KEY),
         undo = strings.resolve(UNDO_KEY),
         undoAvailable = state.undoAvailable,
+        undoMessage = state.undoDeletes?.let { name -> strings.resolve(UNDO_DELETED_KEY, listOf(name)) }.orEmpty(),
     )
 
 /**
@@ -130,6 +133,7 @@ internal fun favouriteColour(value: String): Long? {
 
 internal const val CLOSE_KEY = "favourites_lists_close"
 internal const val UNDO_KEY = "favourites_lists_undo"
+internal const val UNDO_DELETED_KEY = "favourites_lists_undo_deleted"
 internal const val NO_LIST_KEY = "favourites_lists_no_list"
 internal const val HOME_KEY = "favourites_lists_home"
 internal const val WORK_KEY = "favourites_lists_work"

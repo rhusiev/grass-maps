@@ -55,8 +55,17 @@ class FavouritesStore(
             }
         }
 
-    /** Appends a favourite and returns the stored record with its derived id. */
-    suspend fun add(favourite: Favourite): Outcome<Favourite> =
+    /**
+     * Appends a favourite and returns the stored record with its derived id.
+     *
+     * With [skipExisting], a record of the same name at the same point is
+     * returned instead and nothing is written. The check runs under the store's
+     * mutex, so two saves in a row cannot both append.
+     */
+    suspend fun add(
+        favourite: Favourite,
+        skipExisting: Boolean = false,
+    ): Outcome<Favourite> =
         mutex.withLock {
             when (val loaded = snapshot()) {
                 is Outcome.Failure -> {
@@ -66,6 +75,10 @@ class FavouritesStore(
                 is Outcome.Success -> {
                     if (!favourite.hasValidValues()) {
                         return@withLock Outcome.Failure(AppError.InvalidInput)
+                    }
+                    val existing = if (skipExisting) loaded.value.find(favourite.name, favourite.latitude, favourite.longitude) else null
+                    if (existing != null) {
+                        return@withLock Outcome.Success(existing)
                     }
                     val appended = favourite.copy(id = FavouriteId(EMPTY_ID))
                     when (val written = persist(loaded.value.copy(favourites = loaded.value.favourites + appended))) {
@@ -79,29 +92,34 @@ class FavouritesStore(
     /** Removes a favourite and returns the receipt [undoDelete] needs. */
     suspend fun delete(id: FavouriteId): Outcome<DeletedFavourite> =
         mutex.withLock {
-            when (val loaded = snapshot()) {
+            when (val removed = remove(id)) {
                 is Outcome.Failure -> {
-                    loaded
+                    removed
                 }
 
                 is Outcome.Success -> {
-                    val index = loaded.value.favourites.indexOfFirst { favourite -> favourite.id == id }
-                    if (index < 0) {
-                        return@withLock Outcome.Failure(AppError.NotFound)
-                    }
-                    val receipt = DeletedFavourite(loaded.value.favourites[index], index)
-                    val remaining =
-                        loaded.value.favourites.filterIndexed { position, _ -> position != index }
-                    when (val written = persist(loaded.value.copy(favourites = remaining))) {
-                        is Outcome.Failure -> {
-                            written
-                        }
+                    remember(removed.value)
+                    removed
+                }
+            }
+        }
 
-                        is Outcome.Success -> {
-                            remember(receipt)
-                            Outcome.Success(receipt)
-                        }
-                    }
+    /**
+     * Removes a favourite like [delete], and returns the lists receipt that
+     * [undoListAction] consumes, so a deletion undoes in order with the other
+     * lists actions.
+     */
+    suspend fun deleteFavourite(id: FavouriteId): Outcome<FavouriteMutation<Favourite>> =
+        mutex.withLock {
+            when (val removed = remove(id)) {
+                is Outcome.Failure -> {
+                    removed
+                }
+
+                is Outcome.Success -> {
+                    Outcome.Success(
+                        FavouriteMutation(removed.value.favourite, rememberList(ListReceipt.Deleted(removed.value))),
+                    )
                 }
             }
         }
@@ -565,6 +583,28 @@ class FavouritesStore(
         }
     }
 
+    /** Writes the library without the favourite [id]; the caller holds the mutex. */
+    private fun remove(id: FavouriteId): Outcome<DeletedFavourite> =
+        when (val loaded = snapshot()) {
+            is Outcome.Failure -> {
+                loaded
+            }
+
+            is Outcome.Success -> {
+                val favourites = loaded.value.favourites
+                val index = favourites.indexOfFirst { favourite -> favourite.id == id }
+                if (index < 0) {
+                    Outcome.Failure(AppError.NotFound)
+                } else {
+                    val remaining = favourites.filterIndexed { position, _ -> position != index }
+                    when (val written = persist(loaded.value.copy(favourites = remaining))) {
+                        is Outcome.Failure -> written
+                        is Outcome.Success -> Outcome.Success(DeletedFavourite(favourites[index], index))
+                    }
+                }
+            }
+        }
+
     private fun persist(snapshot: FavouritesSnapshot): Outcome<FavouritesSnapshot> {
         val canonical = canonicalize(snapshot)
         if (!canonical.isValid()) {
@@ -730,7 +770,23 @@ class FavouritesStore(
             is ListReceipt.SpecialSet -> {
                 applySpecialUndo(snapshot, receipt)
             }
+
+            is ListReceipt.Deleted -> {
+                restoreDeleted(snapshot, receipt.deleted)
+            }
         }
+
+    /** Puts the favourite back at its index. A Home or Work set since then keeps its place. */
+    private fun restoreDeleted(
+        snapshot: FavouritesSnapshot,
+        deleted: DeletedFavourite,
+    ): FavouritesSnapshot {
+        val taken = snapshot.favourites.any { it.special != null && it.special == deleted.favourite.special }
+        val restored = if (taken) deleted.favourite.copy(special = null) else deleted.favourite
+        val favourites = snapshot.favourites.toMutableList()
+        favourites.add(deleted.index.coerceIn(0, favourites.size), restored)
+        return snapshot.copy(favourites = favourites)
+    }
 
     private fun applySpecialUndo(
         snapshot: FavouritesSnapshot,
@@ -855,6 +911,10 @@ class FavouritesStore(
             val before: FavouriteSpecial?,
             val after: FavouriteSpecial,
             val holder: FavouriteId?,
+        ) : ListReceipt
+
+        data class Deleted(
+            val deleted: DeletedFavourite,
         ) : ListReceipt
     }
 

@@ -333,6 +333,7 @@ data class SavedSheetText(
     val showOnMap: String,
     val setHome: String,
     val setWork: String,
+    val delete: String,
 )
 
 /** The spoken name of the control that opens one place's own actions. */
@@ -351,6 +352,7 @@ fun savedSheetText(strings: Strings): SavedSheetText =
         showOnMap = strings.resolve(SAVED_SHOW_ON_MAP_KEY),
         setHome = strings.resolve(SAVED_SET_HOME_KEY),
         setWork = strings.resolve(SAVED_SET_WORK_KEY),
+        delete = strings.resolve(SAVED_DELETE_KEY),
     )
 
 /** The title of the colour row of one group. */
@@ -437,6 +439,7 @@ internal const val SAVED_SHOW_ON_MAP_KEY = "saved_screen_show_on_map"
 internal const val SAVED_SET_HOME_KEY = "saved_screen_set_home"
 internal const val SAVED_SET_WORK_KEY = "saved_screen_set_work"
 internal const val SAVED_MOVE_TO_KEY = "saved_screen_move_to"
+internal const val SAVED_DELETE_KEY = "saved_screen_delete"
 
 /** The canon shows a few place rows and folds the rest into a "more" line. */
 private const val SAVED_PLACE_PREVIEW = 2

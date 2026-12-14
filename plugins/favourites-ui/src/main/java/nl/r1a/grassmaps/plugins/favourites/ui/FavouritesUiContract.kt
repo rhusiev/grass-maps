@@ -20,6 +20,7 @@ object FavouritesUiContract {
     const val RECOLOUR_LIST: String = "favourites.ui.recolour_list"
     const val SET_HOME: String = "favourites.ui.set_home"
     const val SET_WORK: String = "favourites.ui.set_work"
+    const val DELETE_POINT: String = "favourites.ui.delete_point"
     const val UNDO: String = "favourites.ui.undo"
     const val SET_QUERY: String = "favourites.ui.set_query"
     const val SET_SORT: String = "favourites.ui.set_sort"
@@ -31,10 +32,11 @@ object FavouritesUiContract {
     val recolourList: CommandId = CommandId(RECOLOUR_LIST)
     val setHome: CommandId = CommandId(SET_HOME)
     val setWork: CommandId = CommandId(SET_WORK)
+    val deletePoint: CommandId = CommandId(DELETE_POINT)
     val undo: CommandId = CommandId(UNDO)
     val setQuery: CommandId = CommandId(SET_QUERY)
     val setSort: CommandId = CommandId(SET_SORT)
 
     val commands: List<CommandId> =
-        listOf(createList, movePoint, recolourList, setHome, setWork, undo, setQuery, setSort)
+        listOf(createList, movePoint, recolourList, setHome, setWork, deletePoint, undo, setQuery, setSort)
 }

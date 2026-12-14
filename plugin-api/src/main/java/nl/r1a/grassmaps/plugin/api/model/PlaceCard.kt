@@ -33,9 +33,9 @@ data class PlaceCard(
      */
     val position: GeoPoint? = null,
     /**
-     * True when the card shows a place that is already saved. The shell offers
-     * no Save action on it, because a second save would store a copy. A
-     * provider leaves this false.
+     * True when the card shows a place that is already saved. The shell
+     * marks it as saved and offers no Save action, because a second save would
+     * store a copy. A provider leaves this false.
      */
     val saved: Boolean = false,
 ) {

@@ -20,6 +20,16 @@ class FavouritesListsContentTest {
     }
 
     @Test
+    fun theUndoOfADeletionNamesThePlace() {
+        val deleted = FavouriteListsState(undoAvailable = true, undoDeletes = "Svit Kavy")
+        val message = { path: String -> favouritesListsContent(deleted, TestStringCatalog.read(path).resolver()).undoMessage }
+
+        assertEquals("Deleted Svit Kavy", message("src/main/res/values/strings.xml"))
+        assertEquals("Видалено: Svit Kavy", message("src/main/res/values-uk/strings.xml"))
+        assertEquals("", favouritesListsContent(FavouriteListsState(undoAvailable = true), MapStrings(ENGLISH)).undoMessage)
+    }
+
+    @Test
     fun anEmptyLibraryKeepsItsUndoState() {
         val content = favouritesListsContent(FavouriteListsState(), MapStrings(ENGLISH))
 

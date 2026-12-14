@@ -164,6 +164,26 @@ abstract class SetSpecialFavouriteCommand(
     }
 }
 
+/** Deletes one favourite; the undo command puts it back. */
+class DeleteFavouritePointCommand(
+    private val session: FavouritesUiSession,
+) : Command<JsonElement, FavouriteListsState>(
+        id = FavouritesUiContract.deletePoint,
+        paramsSerializer = JsonElement.serializer(),
+        resultSerializer = FavouriteListsState.serializer(),
+        doc = "Deletes a favourite. Parameter: pointId.",
+        policy = LISTS_POLICY,
+    ) {
+    override suspend fun execute(params: JsonElement): Outcome<CommandResult<FavouriteListsState>> {
+        val pointId = params.text(PARAM_POINT_ID) ?: return Outcome.Failure(AppError.InvalidInput)
+        return session.result(session.deletePoint(pointId))
+    }
+
+    private companion object {
+        const val PARAM_POINT_ID = "pointId"
+    }
+}
+
 /** Consumes the latest scoped receipt; with none it is a typed no-op. */
 class UndoFavouriteListCommand(
     private val session: FavouritesUiSession,

@@ -142,6 +142,23 @@ class FavouritesListsCommandTest {
         }
 
     @Test
+    fun aDeletedPlaceComesBackWithItsListAndHomeMark() =
+        runTest {
+            val container = container(StandardTestDispatcher(testScheduler))
+            add(container, "Rynok Square", "#FF0000")
+            add(container, "Office", "#0000FF")
+            command(container, FavouritesUiContract.setHome, listParams("pointId" to container.idOf("Rynok Square")))
+            val before = gpx()
+
+            command(container, FavouritesUiContract.deletePoint, listParams("pointId" to container.idOf("Rynok Square")))
+            assertEquals(listOf("Office"), container.lists().points.map { it.name })
+            assertTrue(!gpx().contains("Rynok Square"))
+
+            undo(container)
+            assertEquals(before, gpx())
+        }
+
+    @Test
     fun homeAndWorkSurviveANewContainerOverTheSameFile() =
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)

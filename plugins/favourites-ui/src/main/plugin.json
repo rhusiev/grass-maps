@@ -58,6 +58,16 @@
         "implementation": "nl.r1a.grassmaps.plugins.favourites.ui.SetWorkFavouriteCommand"
       },
       {
+        "id": "favourites.ui.delete_point",
+        "params": "kotlinx.serialization.json.JsonElement",
+        "result": "nl.r1a.grassmaps.plugin.api.model.FavouriteListsState",
+        "doc": "Deletes a favourite. Parameter: pointId.",
+        "undoable": false,
+        "allowlistedForControl": true,
+        "dispatcher": "io",
+        "implementation": "nl.r1a.grassmaps.plugins.favourites.ui.DeleteFavouritePointCommand"
+      },
+      {
         "id": "favourites.ui.undo",
         "params": "kotlinx.serialization.json.JsonElement",
         "result": "nl.r1a.grassmaps.plugin.api.model.FavouriteListsState",

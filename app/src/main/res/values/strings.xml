@@ -193,6 +193,9 @@
     <string name="route_summary_details">Details</string>
     <string name="route_saved">Route saved to your tracks</string>
     <string name="route_save_failed">Route not saved: %1$s</string>
+    <string name="place_save_failed">Place not saved. Try again</string>
+    <string name="place_delete_failed">Place not deleted. Try again</string>
+    <string name="favourites_lists_undo_failed">Undo failed. Try again</string>
     <string name="route_preview_minutes">%1$s min</string>
     <string name="route_preview_hours">%1$s h</string>
     <string name="route_preview_hours_minutes">%1$s h %2$s min</string>

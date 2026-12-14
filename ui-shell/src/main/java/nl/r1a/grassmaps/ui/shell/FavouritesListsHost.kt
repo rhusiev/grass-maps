@@ -37,7 +37,7 @@ import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
  * groups are read; search, Show on map, sort and + sit in the bottom bar. The
  * controls attached to one row stay on it: the eye hides a group, the colour
  * disc recolours a list, and a tapped place shows its own actions - Show on
- * map, Home, Work and a move to each other list. Creating a list is the + panel
+ * map, Home, Work, a move to each other list and Delete. Creating a list is the + panel
  * (round 8 `x-saved-add`).
  *
  * T-0214's search and four-way sort ask the plugin for a new derived view; this
@@ -66,6 +66,7 @@ fun FavouritesListsHost(
     onMovePoint: (pointId: String, list: String) -> Unit,
     onRecolourList: (list: String, color: String) -> Unit,
     onSetSpecial: (pointId: String, special: FavouriteSpecial) -> Unit,
+    onDeletePoint: (pointId: String) -> Unit,
     onUndo: () -> Unit,
     onQueryChange: (String) -> Unit,
     onSortChange: (FavouriteSort) -> Unit,
@@ -81,6 +82,7 @@ fun FavouritesListsHost(
             onMovePoint = onMovePoint,
             onRecolourList = onRecolourList,
             onSetSpecial = onSetSpecial,
+            onDeletePoint = onDeletePoint,
             onUndo = onUndo,
             onQueryChange = onQueryChange,
             onSortChange = onSortChange,
@@ -113,6 +115,7 @@ internal class SavedHostActions(
     val onMovePoint: (pointId: String, list: String) -> Unit,
     val onRecolourList: (list: String, color: String) -> Unit,
     val onSetSpecial: (pointId: String, special: FavouriteSpecial) -> Unit,
+    val onDeletePoint: (pointId: String) -> Unit,
     val onUndo: () -> Unit,
     val onQueryChange: (String) -> Unit,
     val onSortChange: (FavouriteSort) -> Unit,
@@ -180,6 +183,10 @@ internal fun FavouritesListsBody(
                         selectedPoint = null
                         actions.onMovePoint(place.id, list)
                     },
+                    onDelete = {
+                        selectedPoint = null
+                        actions.onDeletePoint(place.id)
+                    },
                 )
             },
         )
@@ -238,6 +245,7 @@ internal fun FavouritesListsBody(
             content = savedContent,
             query = query,
             undo = lists.undo.takeIf { lists.undoAvailable },
+            undoMessage = lists.undoMessage,
             placeSelected = selectedPlace != null,
             onUndo = actions.onUndo,
             onChooseSegment = { chosen ->

@@ -4,6 +4,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import nl.r1a.grassmaps.places.Favourite
 import nl.r1a.grassmaps.places.FavouriteId
@@ -59,7 +60,9 @@ internal fun favouriteCommands(
 /**
  * Adds one favourite and returns its id. Parameters:
  * `lat`, `lon`, `name`, and optionally `description`, `group`, `color`, `icon`,
- * `shape` (`circle`, `square` or `octagon`).
+ * `shape` (`circle`, `square` or `octagon`). With `skipExisting` set to true, a
+ * place already saved under that name at that point is not stored again, and the
+ * result is its id.
  */
 internal class AddFavouriteCommand(
     private val favourites: () -> FavouritesAccess,
@@ -83,7 +86,7 @@ internal class AddFavouriteCommand(
                 icon = request.icon,
                 shape = request.shape,
             )
-        return when (val outcome = favourites().add(record)) {
+        return when (val outcome = favourites().add(record, request.skipExisting)) {
             is Outcome.Success -> Outcome.Success(CommandResult(outcome.value.id.value))
             is Outcome.Failure -> outcome
         }
@@ -103,6 +106,7 @@ internal class AddFavouriteCommand(
             color = json.optional(PARAM_COLOR),
             icon = json.optional(PARAM_ICON),
             shape = shape(json.text(PARAM_SHAPE)) ?: return null,
+            skipExisting = (json[PARAM_SKIP_EXISTING] as? JsonPrimitive)?.booleanOrNull == true,
         )
     }
 
@@ -123,6 +127,7 @@ internal class AddFavouriteCommand(
         val color: String?,
         val icon: String?,
         val shape: FavouriteShape,
+        val skipExisting: Boolean,
     )
 
     private companion object {
@@ -134,6 +139,7 @@ internal class AddFavouriteCommand(
         const val PARAM_COLOR = "color"
         const val PARAM_ICON = "icon"
         const val PARAM_SHAPE = "shape"
+        const val PARAM_SKIP_EXISTING = "skipExisting"
     }
 }
 

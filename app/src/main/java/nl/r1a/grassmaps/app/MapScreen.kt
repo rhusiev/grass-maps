@@ -2129,6 +2129,7 @@ private fun MapContent(
             PlaceCardHost(
                 card = placeCard,
                 strings = strings,
+                saved = rememberPlaceCardSaved(container, placeCard),
                 topReserve = placeCardReserve,
                 // The camera sits on an opened saved place, so without a fix its
                 // distance would read zero: that card then shows no distance.
@@ -2158,19 +2159,11 @@ private fun MapContent(
                     }
                 },
                 onSave = {
-                    val place = placeCard
-                    val position = place?.position
-                    val name = place?.name
-                    if (position != null && name != null) {
+                    placeCard?.let { place ->
                         scope.launch {
-                            val params =
-                                buildJsonObject {
-                                    put("lat", position.latitude)
-                                    put("lon", position.longitude)
-                                    put("name", name)
-                                }
-                            container.commandBus.invoke(FavouriteCommandIds.ADD, params).onFailure { error ->
+                            savePlaceCard(container.commandBus, place).onFailure { error ->
                                 Log.w(TAG, "place card save failed: $error")
+                                Toast.makeText(context, strings.resolve(PLACE_SAVE_FAILED_KEY), Toast.LENGTH_LONG).show()
                             }
                         }
                     }
@@ -2703,6 +2696,7 @@ private fun MapContent(
             BackHandler { FavouritesListsSession.hide() }
             MapSavedListsHost(
                 container = container,
+                context = context,
                 strings = strings,
                 scope = scope,
                 surface = surface,
@@ -3218,6 +3212,7 @@ private suspend fun centerOnSaved(
 @Composable
 private fun MapSavedListsHost(
     container: AppContainer,
+    context: Context,
     strings: Strings,
     scope: CoroutineScope,
     surface: MapSurface,
@@ -3260,9 +3255,18 @@ private fun MapSavedListsHost(
                 invokeListsCommand(container, command, listParams("pointId" to pointId))
             }
         },
+        onDeletePoint = { pointId ->
+            scope.launch {
+                invokeListsCommand(container, FavouritesUiContract.deletePoint, listParams("pointId" to pointId)) {
+                    Toast.makeText(context, strings.resolve(PLACE_DELETE_FAILED_KEY), Toast.LENGTH_LONG).show()
+                }
+            }
+        },
         onUndo = {
             scope.launch {
-                invokeListsCommand(container, FavouritesUiContract.undo, JsonObject(emptyMap()))
+                invokeListsCommand(container, FavouritesUiContract.undo, JsonObject(emptyMap())) {
+                    Toast.makeText(context, strings.resolve(LISTS_UNDO_FAILED_KEY), Toast.LENGTH_LONG).show()
+                }
             }
         },
         onQueryChange = { query ->
@@ -4048,14 +4052,19 @@ private suspend fun setPluginEnabled(
     }
 }
 
-/** Runs one lists command and logs a typed failure; the sheet keeps its state. */
+/**
+ * Runs one lists command and logs a typed failure; the sheet keeps its state.
+ * [onFailed] tells the user when nothing else on the screen would.
+ */
 private suspend fun invokeListsCommand(
     container: AppContainer,
     id: CommandId,
     params: JsonObject,
+    onFailed: () -> Unit = {},
 ) {
     container.commandBus.invoke(id, params).onFailure { error ->
         Log.w(TAG, "lists command $id failed: $error")
+        onFailed()
     }
 }
 

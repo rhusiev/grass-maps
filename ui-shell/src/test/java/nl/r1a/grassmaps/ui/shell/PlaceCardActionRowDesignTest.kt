@@ -7,6 +7,8 @@ import nl.r1a.grassmaps.plugin.api.model.UnitSystem
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -119,12 +121,34 @@ class PlaceCardActionRowDesignTest {
     }
 
     @Test
-    fun aSavedPlaceOffersNoSecondSave() {
-        val english = strings(ENGLISH, ENGLISH_APP)
-        val tiles = { card: PlaceCard -> placeCardSheet(placeCardContent(card, english), english).tiles.map { it.action } }
+    fun aSavedPlaceShowsItsStateInsteadOfASecondSave() {
+        for ((language, label) in listOf(strings(ENGLISH, ENGLISH_APP) to "Saved", strings(UKRAINIAN, UKRAINIAN_APP) to "Збережено")) {
+            val tile = { card: PlaceCard, saved: Boolean ->
+                placeCardSheet(placeCardContent(card, language, saved), language).tiles.single()
+            }
 
-        assertEquals(listOf(PlaceCardTileAction.Save), tiles(PlaceCard(name = "cafe")))
-        assertEquals(emptyList<PlaceCardTileAction>(), tiles(PlaceCard(name = "cafe", saved = true)))
+            assertEquals(PlaceCardTileAction.Save, tile(PlaceCard(name = "cafe"), false).action)
+            assertEquals(PlaceCardTile(PlaceCardTileAction.Saved, label), tile(PlaceCard(name = "cafe"), true))
+            assertEquals(
+                "a place deleted under its own card cannot be saved again",
+                PlaceCardTileAction.Save,
+                tile(PlaceCard(name = "cafe", saved = true), false).action,
+            )
+        }
+    }
+
+    @Test
+    fun onlyTheSavedStateHasNoTapEffect() {
+        var saves = 0
+        val effect = { action: PlaceCardTileAction -> tileEffect(PlaceCardTile(action, "label"), { saves += 1 }, {}) }
+
+        effect(PlaceCardTileAction.Save)?.invoke()
+        assertEquals(1, saves)
+        assertNull(effect(PlaceCardTileAction.Saved))
+        assertNotNull(effect(PlaceCardTileAction.Share))
+        val tile = host.substringAfter("private fun Tile(").substringBefore("private fun Line(")
+        val inert = tile.substringAfter("if (onClick == null) {").substringBefore("} else {")
+        assertFalse("the saved state still looks or acts like a button", inert.contains("background(") || inert.contains("clickable("))
     }
 
     @Test

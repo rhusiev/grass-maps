@@ -26,7 +26,7 @@ import org.junit.Test
 /** The lists plugin (T-0213): registration, actions, state and scoped undo. */
 class FavouritesUiPluginTest {
     @Test
-    fun activationDeclaresEightCommandsAndOneListsStream() =
+    fun activationDeclaresNineCommandsAndOneListsStream() =
         runTest {
             val context = context()
             val plugin = FavouritesUiPlugin()
@@ -105,6 +105,29 @@ class FavouritesUiPluginTest {
             assertEquals("r-move", access.lastUndoReceipt)
             context.undo()
             assertEquals("r-create", access.lastUndoReceipt)
+        }
+
+    @Test
+    fun aDeletionNamesThePlaceItsUndoRestoresUntilAnotherActionFollows() =
+        runTest {
+            val access = FakeListsAccess()
+            val context = context(access)
+            FavouritesUiPlugin().activate(context)
+
+            context.command(FavouritesUiContract.deletePoint).invokeRaw(listParams("pointId" to "p1"))
+            val deleted = context.lists().first()
+            assertTrue(deleted.points.isEmpty())
+            assertTrue(deleted.undoAvailable)
+            assertEquals("Rynok Square", deleted.undoDeletes)
+
+            context.command(FavouritesUiContract.createList).invokeRaw(listParams("name" to "Cafes", "color" to "#00FF00"))
+            assertNull(context.lists().first().undoDeletes)
+
+            context.undo()
+            assertEquals("Rynok Square", context.lists().first().undoDeletes)
+            context.undo()
+            assertEquals("r-delete", access.lastUndoReceipt)
+            assertNull(context.lists().first().undoDeletes)
         }
 
     @Test

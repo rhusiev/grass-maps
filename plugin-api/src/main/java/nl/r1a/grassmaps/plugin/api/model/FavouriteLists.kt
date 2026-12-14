@@ -49,6 +49,8 @@ data class FavouritePointSummary(
  *
  * [undoAvailable] is owned by the plugin's scoped receipt stack; the library's
  * own state does not know how many actions the screen has left to undo.
+ * [undoDeletes] is the name of the favourite the next undo restores, or null
+ * when the next undo reverses another action.
  *
  * [points] is the library's file order. [browse] is the filtered, sorted and
  * rendered view the screen draws (T-0214); it is derived on every publish and
@@ -60,4 +62,5 @@ data class FavouriteListsState(
     val points: List<FavouritePointSummary> = emptyList(),
     val undoAvailable: Boolean = false,
     val browse: FavouriteBrowseState = FavouriteBrowseState(),
+    val undoDeletes: String? = null,
 )

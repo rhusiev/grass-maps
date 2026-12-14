@@ -35,7 +35,7 @@ class FavouritesUiSession(
     private val access: FavouritesListsAccess,
 ) {
     private val mutex = Mutex()
-    private val receipts = ArrayDeque<String>()
+    private val receipts = ArrayDeque<Receipt>()
     private val current = MutableStateFlow(FavouriteListsState())
     private var query: String = ""
     private var lastQuerySequence: Long = 0
@@ -89,6 +89,13 @@ class FavouritesUiSession(
         special: FavouriteSpecial,
     ): Outcome<FavouriteListsState> = mutate { access.setSpecial(pointId, special) }
 
+    suspend fun deletePoint(pointId: String): Outcome<FavouriteListsState> =
+        mutate(deletes = {
+            current.value.points
+                .firstOrNull { it.id == pointId }
+                ?.name
+        }) { access.deletePoint(pointId) }
+
     /**
      * Applies a search query to the derived browse view; the library is untouched.
      *
@@ -127,7 +134,7 @@ class FavouritesUiSession(
     suspend fun undo(): Outcome<FavouriteListsState> =
         mutex.withLock {
             val receipt = receipts.removeLastOrNull() ?: return@withLock Outcome.Success(current.value)
-            when (val outcome = access.undo(receipt)) {
+            when (val outcome = access.undo(receipt.token)) {
                 is Outcome.Failure -> {
                     receipts.addLast(receipt)
                     outcome
@@ -137,7 +144,7 @@ class FavouritesUiSession(
                     when (val loaded = access.state()) {
                         is Outcome.Failure -> {
                             // The undo applied, so the receipt stays consumed.
-                            current.value = current.value.copy(undoAvailable = receipts.isNotEmpty())
+                            current.value = current.value.withUndo()
                             Outcome.Success(current.value)
                         }
 
@@ -150,15 +157,19 @@ class FavouritesUiSession(
             }
         }
 
-    private suspend fun mutate(action: suspend () -> Outcome<FavouriteListChange>): Outcome<FavouriteListsState> =
+    private suspend fun mutate(
+        deletes: () -> String? = { null },
+        action: suspend () -> Outcome<FavouriteListChange>,
+    ): Outcome<FavouriteListsState> =
         mutex.withLock {
+            val deleted = deletes()
             when (val outcome = action()) {
                 is Outcome.Failure -> {
                     outcome
                 }
 
                 is Outcome.Success -> {
-                    receipts.addLast(outcome.value.receipt)
+                    receipts.addLast(Receipt(outcome.value.receipt, deleted))
                     // Every publish path goes through here, so the derived browse
                     // view can never be left empty by a list action.
                     publish(outcome.value.state)
@@ -169,15 +180,23 @@ class FavouritesUiSession(
 
     private fun publish(state: FavouriteListsState) {
         current.value =
-            state.copy(
-                undoAvailable = receipts.isNotEmpty(),
-                browse = FavouritesBrowser.browse(state.points, query, sort),
-            )
+            state
+                .withUndo()
+                .copy(browse = FavouritesBrowser.browse(state.points, query, sort))
     }
+
+    private fun FavouriteListsState.withUndo(): FavouriteListsState =
+        copy(undoAvailable = receipts.isNotEmpty(), undoDeletes = receipts.lastOrNull()?.deleted)
 
     /** Recomputes the derived browse view without changing the library state. */
     private fun republishBrowse() {
         val state = current.value
         current.value = state.copy(browse = FavouritesBrowser.browse(state.points, query, sort))
     }
+
+    /** One undo the screen can still ask for, with the name of the favourite it restores, if any. */
+    private data class Receipt(
+        val token: String,
+        val deleted: String?,
+    )
 }

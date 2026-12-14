@@ -47,6 +47,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.choiceOutline
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
+import nl.r1a.grassmaps.plugin.ui.api.inkOn
 import nl.r1a.grassmaps.plugin.ui.api.selectedSegment
 
 /**
@@ -173,6 +174,7 @@ internal fun SavedBottomControls(
     content: SavedScreenContent,
     query: String,
     undo: String?,
+    undoMessage: String,
     placeSelected: Boolean,
     onUndo: () -> Unit,
     onChooseSegment: (SavedSegment) -> Unit,
@@ -186,10 +188,10 @@ internal fun SavedBottomControls(
         undo?.let { label ->
             val shell = LocalShellColors.current
             ListUndoBar(
-                message = "",
+                message = undoMessage,
                 undo = label,
                 background = shell.snackbarBackground,
-                ink = shell.snackbarAction,
+                ink = inkOn(shell.snackbarBackground, shell),
                 action = shell.snackbarAction,
                 onUndo = onUndo,
             )
@@ -555,8 +557,8 @@ private fun SavedPlace(
 }
 
 /**
- * The selected place's own actions, under its row: Show on map, Home, Work and
- * a move to each other declared list.
+ * The selected place's own actions, under its row: Show on map, Home, Work, a
+ * move to each other declared list and Delete, which Undo reverses.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -568,6 +570,7 @@ internal fun PlaceActions(
     onSetHome: () -> Unit,
     onSetWork: () -> Unit,
     onMove: (String) -> Unit,
+    onDelete: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(start = PLACE_INDENT_DP.dp + PLACE_DOT_DP.dp + ROW_GAP_DP.dp)) {
         if (place.position != null) {
@@ -576,6 +579,7 @@ internal fun PlaceActions(
         ActionRow(text = text.setHome, onClick = onSetHome)
         ActionRow(text = text.setWork, onClick = onSetWork)
         moveTargets.forEach { target -> ActionRow(text = target.label, onClick = { onMove(target.list) }) }
+        ActionRow(text = text.delete, color = LocalShellColors.current.danger, onClick = onDelete)
     }
 }
 
@@ -583,11 +587,12 @@ internal fun PlaceActions(
 @Composable
 private fun ActionRow(
     text: String,
+    color: Color = LocalShellColors.current.accent,
     onClick: () -> Unit,
 ) {
     BasicText(
         text = text,
-        style = bodyStyle().copy(color = LocalShellColors.current.accent, fontWeight = FontWeight.SemiBold),
+        style = bodyStyle().copy(color = color, fontWeight = FontWeight.SemiBold),
         modifier =
             Modifier
                 .fillMaxWidth()

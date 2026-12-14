@@ -302,6 +302,39 @@ class FavouriteListsStoreTest {
             assertReloadedSpecial("Rynok Square", FavouriteSpecial.Home, present = false)
         }
 
+    @Test
+    fun deletingAFavouriteUndoesToTheSameLibraryOnce() =
+        runTest {
+            val store = FavouritesStore(file)
+            store.save(snapshot())
+            val before = loaded(store)
+            val target = before.favourites[1]
+
+            val deleted = value(store.deleteFavourite(target.id))
+
+            assertEquals(target, deleted.value)
+            assertEquals(before.favourites - target, loaded(store).favourites)
+            assertEquals(Outcome.Success(FavouriteUndo.APPLIED), store.undoListAction(deleted.undo))
+            assertEquals(before, loaded(store))
+            assertEquals(Outcome.Success(FavouriteUndo.NOT_APPLICABLE), store.undoListAction(deleted.undo))
+            assertEquals(Outcome.Failure(AppError.NotFound), store.deleteFavourite(FavouriteId("gone")))
+        }
+
+    @Test
+    fun aRestoredFavouriteDoesNotTakeHomeBack() =
+        runTest {
+            val store = FavouritesStore(file)
+            store.save(snapshot())
+            store.setSpecial(favouriteNamed(store, "Rynok Square").id, FavouriteSpecial.Home)
+            val deleted = value(store.deleteFavourite(favouriteNamed(store, "Rynok Square").id))
+            store.setSpecial(favouriteNamed(store, "Aqueduct").id, FavouriteSpecial.Home)
+
+            assertEquals(Outcome.Success(FavouriteUndo.APPLIED), store.undoListAction(deleted.undo))
+
+            assertNull(favouriteNamed(store, "Rynok Square").special)
+            assertEquals(FavouriteSpecial.Home, favouriteNamed(store, "Aqueduct").special)
+        }
+
     private suspend fun assertReloadedGroup(
         name: String,
         color: String,

@@ -720,7 +720,7 @@ application ID is `nl.r1a.grassmaps`.
 | `plugins/point-info` | the distance and azimuth from the fix or map centre to a long-pressed point | `plugin-api` |
 | `plugins/osm-places` | the `places.card` provider that maps OSM tags to place-card rows and evaluates `opening_hours` | `plugin-api` |
 | `plugins/online-search` | the opt-in `places.search` provider over the public Photon geocoder, behind the online-search switch | `plugin-api` |
-| `plugins/favourites-ui` | the favourites lists state, the create, move, recolour, Home and Work commands, and the browsing search, sorts and description rendering | `plugin-api` |
+| `plugins/favourites-ui` | the favourites lists state, the create, move, recolour, Home, Work and delete commands, and the browsing search, sorts and description rendering | `plugin-api` |
 | `plugins/favourites-layer` | the saved-place marker layer, its feature list and the four persisted map controls in the layers column | `plugin-api`, `plugin-ui-api` |
 | `plugins/links` | the pure `geo:` and osm.org link parsers, including the osm.org short-link decoder | `plugin-api` |
 | `plugins/share` | the decimal, DMS and DDM coordinate notations, the osm.org and `geo:` link builders, the copy, share and open-in commands, and track export file names and MIME types | `plugin-api` |
@@ -3388,8 +3388,8 @@ The file is app-private and is never backed up.
 ## Favourites lists seam
 
 `plugins/favourites-ui` (T-0213) owns the lists screen state and its commands:
-create a list, move a point, recolour a list, set Home, set Work and undo, plus
-the two browsing controls of T-0214, `set_query` and `set_sort`. The plugin
+create a list, move a point, recolour a list, set Home, set Work, delete a point
+and undo, plus the two browsing controls of T-0214, `set_query` and `set_sort`. The plugin
 depends on `:plugin-api` only. It writes through `FavouritesListsAccess` in
 `plugin-api.host`, which `app` implements as `StoreFavouritesLists` over the
 merged favourites store, so every action writes `favourites/favourites.gpx` and
@@ -3417,7 +3417,7 @@ map, then one row per group. The groups are the declared lists, then any group
 name a point carries without a definition, then one "No list" row for points
 without a group, which the map always draws and which has no eye. The eye, the
 colour disc of a declared list and a tapped place's own actions (Show on map,
-Home, Work, move to another list) stay on their rows; search, Show on map, sort
+Home, Work, move to another list, Delete) stay on their rows; search, Show on map, sort
 and + (a new group) are in the bottom bar under the Places|Tracks switch.
 
 A list is an OsmAnd group. Moving a point changes its `<type>`; if the point's
@@ -3433,6 +3433,16 @@ Undo is scoped per action, like the favourites delete receipt, and is not the
 T-0304 history: each action returns one receipt and the plugin keeps them on a
 small stack. An undo whose point or list no longer matches is a typed no-op
 (`FavouriteUndo.NOT_APPLICABLE`), never an error and never a partial write.
+Delete takes effect at once. `undoDeletes` names the place the next undo puts
+back at its old position, and the undo bar shows that name. Home or Work given to
+another place meanwhile stays there. Every write from this screen schedules the
+local backup copy, as the `core.favourite.*` commands do.
+
+Save on the place card calls `core.favourite.add` with `skipExisting`, which
+stores nothing when the same name is already saved at the same point. The store
+checks under its own mutex, so a double tap cannot store two records. The card
+reads its saved state from the library (`PlaceCardSave.kt`): a saved place shows
+"Saved", which is not a button, and a place deleted meanwhile offers Save again.
 The state is published as `favourites.ui.lists`; `ui-shell` draws the sheet and
 `app` wires the callbacks. The debug-only commands
 `core.favourites.lists_show` and `core.favourites.lists_hide` open it until the

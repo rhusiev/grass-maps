@@ -49,6 +49,7 @@ class FavouritesUiPlugin(
         context.addCommand(RecolourFavouriteListCommand(session))
         context.addCommand(SetHomeFavouriteCommand(session))
         context.addCommand(SetWorkFavouriteCommand(session))
+        context.addCommand(DeleteFavouritePointCommand(session))
         context.addCommand(UndoFavouriteListCommand(session))
         context.addCommand(SearchFavouritesCommand(session))
         context.addCommand(SortFavouritesCommand(session))

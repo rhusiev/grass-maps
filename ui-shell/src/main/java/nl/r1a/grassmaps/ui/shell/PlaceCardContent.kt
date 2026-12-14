@@ -39,7 +39,7 @@ data class PlaceCardContent(
     val attributes: List<PlaceCardRow>,
     val coordinates: List<PlaceCardRow>,
     val shortcuts: List<PlaceCardShortcutRow>,
-    /** True for a place that is already saved: the sheet then offers no Save tile. */
+    /** True for a place that is already saved: the sheet then shows that instead of a Save action. */
     val saved: Boolean = false,
 ) {
     val isEmpty: Boolean
@@ -75,6 +75,9 @@ enum class PlaceCardPrimaryAction {
 /** What one tile in the sheet's single action row launches (review 4 P1 2). */
 enum class PlaceCardTileAction {
     Save,
+
+    /** The place is saved: a state in Save's slot, which launches nothing. */
+    Saved,
     Share,
     Open,
 }
@@ -122,9 +125,13 @@ fun placeCardSheet(
     }
     val tiles =
         buildList {
-            if (!content.saved) {
-                add(PlaceCardTile(PlaceCardTileAction.Save, strings.resolve(SAVE_ACTION_LABEL)))
-            }
+            add(
+                if (content.saved) {
+                    PlaceCardTile(PlaceCardTileAction.Saved, strings.resolve(SAVED_STATE_LABEL))
+                } else {
+                    PlaceCardTile(PlaceCardTileAction.Save, strings.resolve(SAVE_ACTION_LABEL))
+                },
+            )
             shortcutLink(PlaceCardAction.SHARE)?.let { link ->
                 add(PlaceCardTile(PlaceCardTileAction.Share, strings.resolve(SHARE_ACTION_LABEL), link))
             }
@@ -169,10 +176,14 @@ fun invokePlaceCardPrimary(
  * can prove that a field the source does not carry is omitted and never shown
  * empty. The coordinate rows and the action buttons arrive on the card model
  * (T-0210); an absent list draws no section and no button.
+ *
+ * [saved] is whether the library holds the place now. The card only knows
+ * whether it was opened from the library.
  */
 fun placeCardContent(
     card: PlaceCard,
     strings: Strings,
+    saved: Boolean = card.saved,
 ): PlaceCardContent =
     PlaceCardContent(
         name = card.name.nonBlank(),
@@ -194,7 +205,7 @@ fun placeCardContent(
         attributes = card.attributes.rows(strings),
         coordinates = card.coordinates.rows(strings),
         shortcuts = card.shortcuts.shortcutRows(strings),
-        saved = card.saved,
+        saved = saved,
     )
 
 private fun List<PlaceCardEntry>.rows(strings: Strings): List<PlaceCardRow> =
@@ -237,6 +248,9 @@ internal const val ROUTE_ACTION_LABEL = "place_card_route"
 
 /** The save tile beside Share and Open. */
 internal const val SAVE_ACTION_LABEL = "place_card_save"
+
+/** The state that takes the save tile's slot once the place is saved. */
+internal const val SAVED_STATE_LABEL = "place_card_saved"
 
 /** The share tile beside Save and Open. */
 internal const val SHARE_ACTION_LABEL = "place_card_share"

@@ -27,8 +27,12 @@ import nl.r1a.grassmaps.places.FavouriteSpecial as StoredSpecial
  *
  * Undo stays scoped: each action returns one receipt from the store, and
  * [undo] consumes that one receipt. This is not the T-0304 undo history.
+ *
+ * [onWritten] runs after every write, so a change from the screen schedules the
+ * backup copy as a favourites command does.
  */
 class StoreFavouritesLists(
+    private val onWritten: () -> Unit = {},
     private val favourites: () -> FavouritesAccess,
 ) : FavouritesListsAccess {
     /** The store's revision, so a favourites command, an import or a restore reloads the screen. */
@@ -62,6 +66,8 @@ class StoreFavouritesLists(
         special: FavouriteSpecial,
     ): Outcome<FavouriteListChange> = change { setSpecial(FavouriteId(pointId), special.toStored()) }
 
+    override suspend fun deletePoint(pointId: String): Outcome<FavouriteListChange> = change { deleteFavourite(FavouriteId(pointId)) }
+
     override suspend fun undo(receipt: String): Outcome<FavouriteListUndo> =
         when (val outcome = favourites().undoListAction(FavouriteUndoToken(receipt))) {
             is Outcome.Failure -> {
@@ -71,8 +77,14 @@ class StoreFavouritesLists(
             is Outcome.Success -> {
                 Outcome.Success(
                     when (outcome.value) {
-                        FavouriteUndo.APPLIED -> FavouriteListUndo.APPLIED
-                        FavouriteUndo.NOT_APPLICABLE -> FavouriteListUndo.NOT_APPLICABLE
+                        FavouriteUndo.APPLIED -> {
+                            onWritten()
+                            FavouriteListUndo.APPLIED
+                        }
+
+                        FavouriteUndo.NOT_APPLICABLE -> {
+                            FavouriteListUndo.NOT_APPLICABLE
+                        }
                     },
                 )
             }
@@ -90,6 +102,7 @@ class StoreFavouritesLists(
             }
 
             is Outcome.Success -> {
+                onWritten()
                 when (val loaded = access.load()) {
                     is Outcome.Failure -> {
                         loaded

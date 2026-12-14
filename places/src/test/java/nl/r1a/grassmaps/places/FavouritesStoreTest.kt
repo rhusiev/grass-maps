@@ -147,6 +147,29 @@ class FavouritesStoreTest {
         }
 
     @Test
+    fun skippingAnExistingPlaceStoresItOnceAlsoAcrossAReload() =
+        runTest {
+            val store = FavouritesStore(file)
+            val place = favourite(latitude = 49.84190001, longitude = 24.03160004, name = "Rynok Square")
+            val first = store.add(place, skipExisting = true)
+
+            assertEquals(first, store.add(place, skipExisting = true))
+            val reloaded = FavouritesStore(file).add(place.copy(name = " Rynok Square "), skipExisting = true)
+            assertEquals((first as Outcome.Success).value.id, (reloaded as Outcome.Success).value.id)
+            assertEquals("a skipped save wrote the file", 1L, store.revision.value)
+            assertEquals(1, (store.load() as Outcome.Success).value.favourites.size)
+
+            store.add(place.copy(name = "Market"), skipExisting = true)
+            store.add(place.copy(latitude = 49.8420), skipExisting = true)
+            store.add(place)
+            assertEquals(
+                "another name, another point or a plain add is its own record",
+                4,
+                (store.load() as Outcome.Success).value.favourites.size,
+            )
+        }
+
+    @Test
     fun addingAppendsTheRecordAndItsDerivedId() =
         runTest {
             val store = FavouritesStore(file)

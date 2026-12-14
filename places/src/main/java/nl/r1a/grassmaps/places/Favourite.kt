@@ -77,6 +77,23 @@ data class FavouritesSnapshot(
     val favourites: List<Favourite> = emptyList(),
 )
 
+/**
+ * The record saved as [name] at this point, or null. Coordinates compare at the
+ * precision the file stores, so a place matches before and after a reload.
+ */
+fun FavouritesSnapshot.find(
+    name: String,
+    latitude: Double,
+    longitude: Double,
+): Favourite? {
+    val cleanName = name.trim()
+    return favourites.firstOrNull { favourite ->
+        favourite.name.trim() == cleanName &&
+            coordinate(favourite.latitude) == coordinate(latitude) &&
+            coordinate(favourite.longitude) == coordinate(longitude)
+    }
+}
+
 /** A deleted favourite and the index it occupied, enough to restore it exactly. */
 data class DeletedFavourite(
     val favourite: Favourite,

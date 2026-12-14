@@ -98,6 +98,36 @@ class FavouritesStoreTest {
             assertEquals(Outcome.Success(expected), store.load())
         }
 
+    /** Delete, save the same place again, then Undo: the re-saved record stands, no duplicate. */
+    @Test
+    fun undoAfterResavingTheDeletedPlaceDoesNotDuplicateIt() =
+        runTest {
+            val store = FavouritesStore(file)
+            val expected = snapshot()
+            store.save(expected)
+            val deleted = expected.favourites[1]
+            val receipt =
+                when (val outcome = store.delete(deleted.id)) {
+                    is Outcome.Success -> outcome.value
+                    is Outcome.Failure -> throw AssertionError("delete failed: ${outcome.error}")
+                }
+            val resaved =
+                when (val outcome = store.add(deleted, skipExisting = true)) {
+                    is Outcome.Success -> outcome.value
+                    is Outcome.Failure -> throw AssertionError("re-save failed: ${outcome.error}")
+                }
+
+            assertEquals(Outcome.Success(resaved), store.undoDelete(receipt.favourite.id))
+            val loaded =
+                when (val outcome = store.load()) {
+                    is Outcome.Success -> outcome.value
+                    is Outcome.Failure -> throw AssertionError("load failed: ${outcome.error}")
+                }
+            assertEquals(expected.favourites.size, loaded.favourites.size)
+            assertEquals(1, loaded.favourites.count { it.name == deleted.name && it.latitude == deleted.latitude })
+            assertEquals(Outcome.Failure(AppError.NotFound), store.undoDelete(receipt.favourite.id))
+        }
+
     @Test
     fun undoOfNothingIsATypedNoOp() =
         runTest {

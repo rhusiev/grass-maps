@@ -172,6 +172,13 @@ class FavouritesStore(
                 }
 
                 is Outcome.Success -> {
+                    // Saved again meanwhile: the receipt is spent and the equal
+                    // record stands, so restoring must not duplicate it.
+                    val saved = receipt.favourite
+                    val existing = loaded.value.find(saved.name, saved.latitude, saved.longitude)
+                    if (existing != null) {
+                        return@withLock Outcome.Success(existing)
+                    }
                     val index = receipt.index.coerceIn(0, loaded.value.favourites.size)
                     val restored = loaded.value.favourites.toMutableList()
                     restored.add(index, receipt.favourite)
@@ -776,11 +783,19 @@ class FavouritesStore(
             }
         }
 
-    /** Puts the favourite back at its index. A Home or Work set since then keeps its place. */
+    /**
+     * Puts the favourite back at its index. A Home or Work set since then keeps
+     * its place. Null when an equal place (same name at the same point) was
+     * saved again meanwhile: restoring would duplicate it, so the undo no-ops.
+     */
     private fun restoreDeleted(
         snapshot: FavouritesSnapshot,
         deleted: DeletedFavourite,
-    ): FavouritesSnapshot {
+    ): FavouritesSnapshot? {
+        val favourite = deleted.favourite
+        if (snapshot.find(favourite.name, favourite.latitude, favourite.longitude) != null) {
+            return null
+        }
         val taken = snapshot.favourites.any { it.special != null && it.special == deleted.favourite.special }
         val restored = if (taken) deleted.favourite.copy(special = null) else deleted.favourite
         val favourites = snapshot.favourites.toMutableList()

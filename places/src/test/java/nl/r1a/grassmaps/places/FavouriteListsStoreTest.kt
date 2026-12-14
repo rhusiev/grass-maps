@@ -320,6 +320,24 @@ class FavouriteListsStoreTest {
             assertEquals(Outcome.Failure(AppError.NotFound), store.deleteFavourite(FavouriteId("gone")))
         }
 
+    /** Delete, save the same place again, then the still-visible Undo: a typed no-op, one record. */
+    @Test
+    fun undoOfADeleteWhosePlaceWasResavedDoesNotDuplicateIt() =
+        runTest {
+            val store = FavouritesStore(file)
+            store.save(snapshot())
+            val before = loaded(store)
+            val target = before.favourites[1]
+            val deleted = value(store.deleteFavourite(target.id))
+            value(store.add(target, skipExisting = true))
+
+            assertEquals(Outcome.Success(FavouriteUndo.NOT_APPLICABLE), store.undoListAction(deleted.undo))
+
+            val after = loaded(store)
+            assertEquals(before.favourites.size, after.favourites.size)
+            assertEquals(1, after.favourites.count { it.name == target.name && it.latitude == target.latitude })
+        }
+
     @Test
     fun aRestoredFavouriteDoesNotTakeHomeBack() =
         runTest {

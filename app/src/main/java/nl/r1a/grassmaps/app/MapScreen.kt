@@ -342,13 +342,6 @@ internal fun searchOverlayMode(
 internal const val MAP_BOTTOM_BAR_HEIGHT_DP = 58
 private const val MAP_CREDIT_CLEARANCE_DP = 12
 
-/**
- * The gap between the MapLibre logo and the bottom chrome it must clear. The
- * logo is about 43 dp tall, so it still sits below the credit line, which rises
- * further by the arc lift, and above the bar's Search control.
- */
-private const val LOGO_CLEARANCE_DP = 16
-
 /** The scale bar sits above Layers and clear of the Settings button. */
 private const val SCALE_BAR_GAP_DP = 24
 
@@ -421,25 +414,20 @@ private const val LAYERS_GAP_DP = 8
 private const val LAYERS_BUTTON_HEIGHT_DP = 48
 
 /**
- * Extra gap so the lifted credit also clears the MapLibre mark and the overlay
- * padding under it. The Layers-only lift left a sliver of the credit over the
- * logo in the idle state (final blind review 7 P1).
+ * Extra gap so the lifted credit also clears the centred Layers target and
+ * the overlay padding under it.
  */
-private const val CREDIT_LOGO_GAP_DP = 8
+private const val CREDIT_LAYERS_GAP_DP = 8
 
-/** The credit rises by the centred Layers target, one gap and the logo's box. */
-internal const val ARC_CREDIT_LIFT_DP = LAYERS_BUTTON_HEIGHT_DP + LAYERS_GAP_DP + CREDIT_LOGO_GAP_DP
+/** The credit rises by the centred Layers target, one gap and the overlay padding. */
+internal const val ARC_CREDIT_LIFT_DP = LAYERS_BUTTON_HEIGHT_DP + LAYERS_GAP_DP + CREDIT_LAYERS_GAP_DP
 
 /**
- * The two bottom-start marks share one lift decision. Exactly one mark takes
- * the raised slot, so a state change can never drop the credit onto the logo
- * (final blind review 7 P1). The chrome inset already reports the tallest
- * bottom element, so the unraised mark still sits above the bar, a sheet or the
- * navigation panel.
+ * The bottom-start mark's lift. The engine draws no logo anymore, so the
+ * credit is the only mark: one decision, no stack to separate.
  */
 internal data class BottomMarkInsets(
     val credit: Dp,
-    val logo: Dp,
 )
 
 internal fun bottomMarkInsets(
@@ -448,11 +436,7 @@ internal fun bottomMarkInsets(
     bottomSheetShown: Boolean,
 ): BottomMarkInsets {
     val arcLift = arc && !navigationActive && !bottomSheetShown
-    val lift = ARC_CREDIT_LIFT_DP.dp
-    return BottomMarkInsets(
-        credit = if (arcLift) lift else 0.dp,
-        logo = if (arcLift) 0.dp else lift,
-    )
+    return BottomMarkInsets(credit = if (arcLift) ARC_CREDIT_LIFT_DP.dp else 0.dp)
 }
 
 /**
@@ -1605,7 +1589,7 @@ private fun MapContent(
                 creditFloor =
                     screenHeight - if (sheetReachPx > 0) with(density) { sheetReachPx.toDp() } else creditInset + bottomMarks.credit,
             )
-    // The credit and the logo never rise into the widget grid (round 10 P2, font 2.0).
+    // The credit never rises into the widget grid (round 10 P2, font 2.0).
     val marksTopLimit =
         when {
             navigationActive -> 0.dp
@@ -1617,10 +1601,6 @@ private fun MapContent(
             surface = surface,
             modifier = Modifier.fillMaxSize(),
             creditBottomInset = creditInset + bottomMarks.credit,
-            logoBottomInset =
-                with(density) {
-                    (LocalBottomChrome.current?.insetPx ?: 0).toDp() + LOGO_CLEARANCE_DP.dp + bottomMarks.logo
-                },
             marksTopLimit = marksTopLimit,
             creditMaxOpenHeight = creditOpenHeight,
             creditOpenToEnd = creditOpenToEnd,

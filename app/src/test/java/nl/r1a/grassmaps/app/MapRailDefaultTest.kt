@@ -77,20 +77,32 @@ class MapRailDefaultTest {
         val marks = bottomMarkInsets(arc = true, navigationActive = false, bottomSheetShown = false)
         assertEquals(ARC_CREDIT_LIFT_DP.dp, marks.credit)
         assertEquals(
-            "the lift no longer clears Layers, the logo and its overlay padding",
-            LAYERS_HEIGHT_DP + LAYERS_GAP_DP + CREDIT_LOGO_GAP_DP,
+            "the lift no longer clears Layers and its overlay padding",
+            LAYERS_HEIGHT_DP + LAYERS_GAP_DP + CREDIT_LAYERS_GAP_DP,
             ARC_CREDIT_LIFT_DP,
         )
     }
 
     /**
-     * Final blind review 7 P1: the credit lift was gated on the arc and sheet
-     * state while the logo inset was not. A suppressed credit then sat on the
-     * logo, by 95 px in the route-failed and navigation screenshots. Both marks
-     * must read one decision; a private gate on either one breaks the stack.
+     * The engine draws no logo: the BSD-2 licence needs no on-map mark, and
+     * the overlay slot in the host stays empty. The MapLibre copyright lives
+     * in the open credit card instead (MapLibre registry entry).
      */
     @Test
-    fun theCreditAndTheLogoReadOneSharedLiftDecision() {
+    fun theEngineDrawsNoLogo() {
+        val host = File(MAP_HOST_FILE).readText()
+        assertFalse("the host still emits the engine mark", host.contains("MaplibreLogo"))
+        val screen = File(HOST_FILE).readText()
+        assertFalse("the screen still wires a logo inset", screen.contains("logoBottomInset"))
+    }
+
+    /**
+     * Final blind review 7 P1: the credit lift was gated on the arc and sheet
+     * state. A suppressed credit then sat on the logo. The logo is gone, but
+     * the credit must still read one shared decision with no state gate.
+     */
+    @Test
+    fun theCreditReadsOneSharedLiftDecision() {
         val source = File(HOST_FILE).readText()
         val wiring = source.substringAfter("creditBottomInset =").substringBefore("distanceByTap")
         assertTrue(
@@ -98,27 +110,18 @@ class MapRailDefaultTest {
             wiring.contains("bottomMarks.credit"),
         )
         assertFalse(
-            "a state gate on the credit separates it from the logo",
+            "a state gate separates the credit from the shared decision",
             wiring.contains("navigationActive") || wiring.contains("bottomSheetShown"),
-        )
-        val logoWiring = source.substringAfter("logoBottomInset =").substringBefore("distanceByTap")
-        assertTrue(
-            "the logo still ignores the shared lift decision",
-            logoWiring.contains("bottomMarks.logo"),
-        )
-        assertFalse(
-            "a state gate on the logo separates it from the credit",
-            logoWiring.contains("navigationActive") || logoWiring.contains("bottomSheetShown"),
         )
     }
 
     /**
-     * The shared decision raises exactly one mark, so neither state branch can
-     * put the credit on the logo. This models the four states the blind review
-     * captured: idle, bottom sheet, navigation and failed route planning.
+     * The shared decision keeps the credit above the chrome in every state.
+     * This models the four states the blind review captured: idle, bottom
+     * sheet, navigation and failed route planning.
      */
     @Test
-    fun theSharedLiftKeepsTheMarksApartInEveryState() {
+    fun theSharedLiftKeepsTheCreditAboveTheChromeInEveryState() {
         val states =
             listOf(
                 Triple(true, false, false), // idle arc
@@ -136,43 +139,8 @@ class MapRailDefaultTest {
                     bottom = base + MAP_CREDIT_CLEARANCE_DP + ATTRIBUTION_CLEARANCE_DP + marks.credit.value.toInt(),
                     top = base + MAP_CREDIT_CLEARANCE_DP + ATTRIBUTION_CLEARANCE_DP + marks.credit.value.toInt() + CREDIT_HEIGHT_DP,
                 )
-            val logo =
-                Rect(
-                    left = ATTRIBUTION_MARGIN_DP,
-                    right = ATTRIBUTION_MARGIN_DP + LOGO_WIDTH_DP,
-                    bottom = base + sourceConstant("LOGO_CLEARANCE_DP") + marks.logo.value.toInt(),
-                    top = base + sourceConstant("LOGO_CLEARANCE_DP") + marks.logo.value.toInt() + LOGO_HEIGHT_DP,
-                )
-            assertNoOverlap("the credit in arc=$arc nav=$navigationActive sheet=$bottomSheetShown", "the MapLibre logo", credit, logo)
             assertTrue("the credit fell behind the bottom chrome", credit.bottom >= base)
-            assertTrue("the logo fell behind the bottom chrome", logo.bottom >= base)
         }
-    }
-
-    /**
-     * Final blind review round 6 P2-4: the engine's pale logo sat at the window
-     * bottom, over the bottom bar's Search control. It must follow the same
-     * bottom-chrome reach the credit line reads, with its own clearance, so it
-     * rises above the bar instead of hiding behind it.
-     */
-    @Test
-    fun theLogoInsetFollowsTheBottomChrome() {
-        val source = File(HOST_FILE).readText()
-        val wiring = source.substringAfter("logoBottomInset =").substringBefore("distanceByTap")
-        assertTrue(
-            "the logo still sits at the window bottom under the bar",
-            wiring.contains("LocalBottomChrome.current?.insetPx") && wiring.contains("LOGO_CLEARANCE_DP"),
-        )
-    }
-
-    @Test
-    fun theMapLibreLogoClearsTheBarAndTheCreditLine() {
-        val logo = logo()
-        assertNoOverlap("the MapLibre logo", "the bottom bar", logo, bottomBar())
-        assertNoOverlap("the MapLibre logo", "the map credit", logo, credit())
-        assertNoOverlap("the MapLibre logo", "Layers", logo, layers())
-        assertNoOverlap("the MapLibre logo", "the scale bar", logo, scaleBar())
-        assertNoOverlap("the MapLibre logo", "the sheet chevron", logo, chevron())
     }
 
     @Test
@@ -278,28 +246,6 @@ class MapRailDefaultTest {
         )
     }
 
-    /** The logo rises past the bar by the clearance the host declares. */
-    private fun logo(): Rect {
-        val bottom = bottomBar().top + sourceConstant("LOGO_CLEARANCE_DP")
-        return Rect(
-            left = ATTRIBUTION_MARGIN_DP,
-            right = ATTRIBUTION_MARGIN_DP + LOGO_WIDTH_DP,
-            bottom = bottom,
-            top = bottom + LOGO_HEIGHT_DP,
-        )
-    }
-
-    private fun sourceConstant(name: String): Int {
-        val declaration =
-            File(HOST_FILE)
-                .readText()
-                .lines()
-                .firstOrNull { Regex("""(?:private |internal )?const val $name =""").containsMatchIn(it) }
-                ?: throw AssertionError("MapScreen does not declare $name")
-        return declaration.substringAfter("=").trim().toIntOrNull()
-            ?: throw AssertionError("$name is not an integer dp constant")
-    }
-
     private fun assertNoOverlap(
         part: String,
         chrome: String,
@@ -334,11 +280,12 @@ class MapRailDefaultTest {
         // Mirrors MapControlBar's private 4 dp stack gap; the model must stay
         // in step with the shell if that gap changes.
         const val HOST_FILE = "src/main/java/nl/r1a/grassmaps/app/MapScreen.kt"
+        const val MAP_HOST_FILE = "../map/src/main/java/nl/r1a/grassmaps/map/MaplibreComposeMapHost.kt"
         const val ARC_STACK_GAP_DP = 4
         const val LAYERS_HALF_WIDTH_DP = 32
         const val LAYERS_HEIGHT_DP = 48
         const val LAYERS_GAP_DP = 8
-        const val CREDIT_LOGO_GAP_DP = 8
+        const val CREDIT_LAYERS_GAP_DP = 8
 
         // The credit sits above the bar's reach and, in arc mode, above the
         // centred Layers target: its 48 dp height plus an 8 dp gap.
@@ -347,10 +294,6 @@ class MapRailDefaultTest {
         const val ATTRIBUTION_MARGIN_DP = 4
         const val CREDIT_WIDTH_DP = 190
         const val CREDIT_HEIGHT_DP = 24
-
-        // The engine's mark is drawn about 88x43 dp; bound it generously.
-        const val LOGO_WIDTH_DP = 96
-        const val LOGO_HEIGHT_DP = 48
 
         // Conservative glass box: the drawn value is narrower and shorter.
         const val SCALE_BAR_WIDTH_DP = 120

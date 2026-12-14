@@ -2,7 +2,6 @@ package nl.r1a.grassmaps.map
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -12,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -72,8 +70,6 @@ import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.RenderStats
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.overlay.MapOverlay
-import org.maplibre.compose.overlay.MaplibreLogo
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.DpPadding
 import org.maplibre.nativeffi.MaplibreAndroid
@@ -337,9 +333,9 @@ class MapSurface internal constructor(
 )
 
 /**
- * Draws [surface]. The engine type never leaves this module. The credit and
- * the logo rise by their bottom insets, but never above [marksTopLimit] from
- * the top. [onCreditReach] gets the credit's reach from the bottom, in pixels,
+ * Draws [surface]. The engine type never leaves this module. The credit rises
+ * by its bottom inset, but never above [marksTopLimit] from the top.
+ * [onCreditReach] gets the credit's reach from the bottom, in pixels,
  * [onCreditLineHeight] the closed credit line's height and [onCreditMarkHeight]
  * the height with its open card, in pixels.
  */
@@ -354,7 +350,6 @@ fun MapSurfaceView(
     onManualPan: () -> Unit = {},
     onTap: (GeoPoint) -> Unit = {},
     creditBottomInset: Dp = 0.dp,
-    logoBottomInset: Dp = 0.dp,
     marksTopLimit: Dp = 0.dp,
     creditMaxOpenHeight: Dp = Dp.Unspecified,
     creditOpenToEnd: Boolean = false,
@@ -424,17 +419,11 @@ fun MapSurfaceView(
             state = surface.state,
             interactions = interactions,
             uiOptions = uiOptions,
-            // The logo follows the bottom chrome too: a fixed bottom-start
-            // placement put the pale mark over the bar's Search control.
-            overlay = {
-                MaplibreLogo(
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .notAbove(marksTopLimit)
-                        .padding(MapOverlay.Spacing)
-                        .padding(bottom = logoBottomInset),
-                )
-            },
+            // The BSD-2 licence needs no on-map mark: its copyright and conditions
+            // live in the open credit card (MapLibre registry entry). The
+            // engine's own attribution button is off too, so the overlay slot
+            // stays empty and the credit line is the only mark on the map.
+            overlay = {},
         )
         MapAttributionOverlay(
             style = surface.state.style,

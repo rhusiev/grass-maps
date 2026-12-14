@@ -751,22 +751,32 @@ sentence the switch sends: the tile server sees which area is on screen.
 
 The preset is OpenStreetMap's own tile server, z0-z19, with the credit its
 licence requires shown in the map's credit line, the one credit surface: the
-engine's own attribution button is off. The line reads "© OpenStreetMap
-contributors", plus "Copernicus" when contours are on, and a tap on it opens
-the full texts with their links. The Copernicus WorldDEM-30 licence fixes the
-wording of its notice (Article 6(b)) and of a liability sentence for the legal
-notice that carries it (Article 6(c)). The open card is that notice in the app,
-so it shows both word for word beside the contours they cover, in every
-language; `MapCreditsTest` pins them. The licence sets no rule for the short
-line. It sits above the engine's logo in the
+engine draws neither its attribution button nor its logo. The line reads "©
+OpenStreetMap contributors", plus "EOxCloudless" while a satellite layer is on;
+Copernicus is tap-only (its licence sets no always-visible rule), so contours
+never change the line. The line is one renderer over a declared notice registry
+(`NOTICE_REGISTRY` in `plugin-api`): each entry states its policy
+(`AlwaysShort` or `PopupOnly`), its activation and its texts, and the renderer
+draws the shorts of the active `AlwaysShort` rows. A tap on the line opens the
+full texts with their links: every declared notice whatever the map draws -
+the OpenStreetMap, Copernicus, liability, both EOX and MapLibre texts - then
+the credit of any other source. The Copernicus
+WorldDEM-30 licence fixes the wording of its notice (Article 6(b)) and of a
+liability sentence for the legal notice that carries it (Article 6(c)). The open
+card is that notice in the app, so it shows both word for word in every
+language; `MapCreditsTest` and `NoticeRegistryTest` pin them. A download distributes the same data, so
+the sheet of a region with contours or elevation shows both texts too
+(`DownloadsScreen.licenceNotices` reads the registry's contour rows), and the
+pipeline writes them into `catalog.json`. The licence sets no rule for the short line. It sits in the
 bottom-left corner and rises above any bottom bar or sheet that is showing
 (the navigation trip bar, the route, track and follow sheets, the layers
 card): each reports its top edge through `BottomChrome` in `ui-shell`, and
 `MapAttributionOverlay` takes the highest as `bottomInset`. The scale bar reads
 the same collector: a bottom sheet hides it rather than letting it sit on the
 sheet's own controls. The debug build's development-tools panel takes the
-sheet's reach as bottom padding, so it stays above an open sheet. MapLibre's
-logo is optional under its BSD licence, while the source credits are not. OSM's tile
+sheet's reach as bottom padding, so it stays above an open sheet. The engine
+draws no logo: the BSD licences need no on-map mark, while the source credits
+are not optional. OSM's tile
 policy forbids offline bulk download, so `RasterOfflineDownload.prepare`
 refuses it. The same refusal applies to a custom template on the same host.
 
@@ -787,7 +797,7 @@ read it, so a preset turns offline download on or off in one place. The layers
 card shows the licence name, its link and, for a layer that cannot be saved, a
 line saying it is online-only. The same licence text shows on each installed
 area, read from the pack's own metadata, so it is there with no network. The
-credit line for both EOX layers reads "EOxCloudless https://cloudless.eox.at by
+full credit of both EOX layers, in the open card, reads "EOxCloudless https://cloudless.eox.at by
 EOX IT Services GmbH (Contains modified Copernicus Sentinel data YEAR)", with
 the link to cloudless.eox.at, online and offline.
 

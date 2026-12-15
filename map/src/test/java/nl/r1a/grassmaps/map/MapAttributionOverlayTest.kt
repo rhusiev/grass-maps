@@ -145,16 +145,17 @@ class MapAttributionOverlayTest {
 
     /**
      * Round 12 P2-1: at font 2.0 the satellite segment ellipsised off the pill.
-     * The collapsed line wraps to two lines instead, so both segments stay
-     * readable without a tap.
+     * The collapsed line wraps instead, so both segments stay readable without
+     * a tap. Round 13 left a P3 at 360 dp: two lines still ellipsised, so the
+     * cap is three lines (round 14, cleared on the AVD at 360 dp/font 2.0).
      */
     @Test
-    fun theCollapsedLineWrapsToTwoLines() {
+    fun theCollapsedLineWrapsToThreeLines() {
         val overlay = File("src/main/java/nl/r1a/grassmaps/map/MapAttributionOverlay.kt").readText()
         val line = overlay.substringAfter("BasicText(")
 
         assertTrue("the satellite segment ellipsises again", line.contains("softWrap = true"))
-        assertTrue("the pill is back to one line", overlay.contains("const val COLLAPSED_MAX_LINES = 2"))
+        assertTrue("the pill is back to one line", overlay.contains("const val COLLAPSED_MAX_LINES = 3"))
     }
 
     @Test

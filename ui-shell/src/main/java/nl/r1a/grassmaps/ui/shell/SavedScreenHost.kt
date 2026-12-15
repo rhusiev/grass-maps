@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -263,7 +264,10 @@ internal fun NewGroupPanel(
  * The rename panel of one saved place: the current name in the field, Save to
  * confirm (the keyboard's Done asks the same) and the sheet's Cancel to leave
  * it unchanged. A blank name, or one another record at this point already
- * carries, stays put with [errorText] instead of renaming.
+ * carries, stays put with [errorText] instead of renaming. Save is disabled
+ * while the field is blank; [errorText] then says why, and a confirm attempt
+ * hides the keyboard so the message is seen, not hidden under it. Hiding the
+ * keyboard keeps focus in the field, so a tap there goes on typing.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -276,6 +280,11 @@ internal fun RenamePlacePanel(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalShellColors.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val confirm = {
+        keyboard?.hide()
+        onConfirm()
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp)) {
         SecondaryLine(text = text.name)
         BasicTextField(
@@ -283,7 +292,7 @@ internal fun RenamePlacePanel(
             onValueChange = onNameChange,
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+            keyboardActions = KeyboardActions(onDone = { confirm() }),
             textStyle = TextStyle(color = colors.ink, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp),
             modifier =
                 Modifier
@@ -304,7 +313,8 @@ internal fun RenamePlacePanel(
             text = text.save,
             background = colors.accent,
             ink = colors.onAccent,
-            onClick = onConfirm,
+            enabled = name.isNotBlank(),
+            onClick = confirm,
             corner = (BUTTON_DP / 2).dp,
             fill = true,
         )

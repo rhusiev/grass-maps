@@ -265,7 +265,9 @@ internal fun FavouritesListsBody(
                         },
                     onNameChange = { changed ->
                         renameName = changed
-                        if (changed.isNotBlank()) renameError = null
+                        // A blank field disables Save; name why in the same breath
+                        // so the disabled state is never silent.
+                        renameError = if (changed.isBlank()) RenameProblem.BLANK else null
                     },
                     onConfirm = {
                         val cleanName = renameName.trim()

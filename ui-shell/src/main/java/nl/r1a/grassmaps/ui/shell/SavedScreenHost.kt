@@ -110,7 +110,9 @@ internal fun SavedScreenSection(
         when (segment) {
             SavedSegment.PLACES -> {
                 SavedInfoLine(hint = content.hint, onMap = content.onMapSummary)
-                content.empty?.let { empty -> SecondaryLine(text = empty) }
+                // Wraps at font scale 2.0 on a narrow screen instead of running
+                // off the right edge: the line takes the full width and wraps.
+                content.empty?.let { empty -> SecondaryLine(text = empty, modifier = Modifier.fillMaxWidth()) }
                 content.noMatches?.let { message -> SecondaryLine(text = message) }
                 content.groups.forEach { group ->
                     val expanded = content.searching || group.name == expandedGroup
@@ -752,11 +754,16 @@ private fun noteStyle(): TextStyle = TextStyle(color = LocalShellColors.current.
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun SecondaryLine(text: String) {
+private fun SecondaryLine(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     BasicText(
         text = text,
         style = TextStyle(color = LocalShellColors.current.muted, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp),
-        modifier = Modifier.padding(vertical = SMALL_GAP_DP.dp),
+        modifier = modifier.padding(vertical = SMALL_GAP_DP.dp),
+        softWrap = true,
+        maxLines = Int.MAX_VALUE,
     )
 }
 

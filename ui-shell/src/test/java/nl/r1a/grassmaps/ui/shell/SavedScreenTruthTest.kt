@@ -181,6 +181,20 @@ class SavedScreenTruthTest {
         )
     }
 
+    @Test
+    fun theSavedEmptyLineWrapsAtTheFullWidth() {
+        val host = File("src/main/java/nl/r1a/grassmaps/ui/shell/SavedScreenHost.kt").readText()
+
+        assertTrue(
+            "the empty line must take the full width so it wraps on a narrow screen",
+            host.contains("SecondaryLine(text = empty, modifier = Modifier.fillMaxWidth())"),
+        )
+        assertTrue(
+            "the secondary line must wrap instead of clipping at font scale 2.0",
+            host.contains("softWrap = true") && host.contains("maxLines = Int.MAX_VALUE"),
+        )
+    }
+
     private fun undeclaredState(): FavouriteListsState {
         val points =
             listOf(

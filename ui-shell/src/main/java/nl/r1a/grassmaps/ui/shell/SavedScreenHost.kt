@@ -265,9 +265,12 @@ internal fun NewGroupPanel(
  * confirm (the keyboard's Done asks the same) and the sheet's Cancel to leave
  * it unchanged. A blank name, or one another record at this point already
  * carries, stays put with [errorText] instead of renaming. Save is disabled
- * while the field is blank; [errorText] then says why, and a confirm attempt
- * hides the keyboard so the message is seen, not hidden under it. Hiding the
- * keyboard keeps focus in the field, so a tap there goes on typing.
+ * while the field is blank; [errorText] then says why. The message stands
+ * above the field: with the keyboard up the window keeps the focused field
+ * on screen, so a message below it sits under the keyboard until the
+ * keyboard hides. A confirm attempt still hides the keyboard so the refusal
+ * is seen in full. Hiding the keyboard keeps focus in the field, so a tap
+ * there goes on typing.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -287,6 +290,12 @@ internal fun RenamePlacePanel(
     }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp)) {
         SecondaryLine(text = text.name)
+        errorText?.let { message ->
+            BasicText(
+                text = message,
+                style = TextStyle(color = colors.danger, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp),
+            )
+        }
         BasicTextField(
             value = name,
             onValueChange = onNameChange,
@@ -303,12 +312,6 @@ internal fun RenamePlacePanel(
                     .padding(horizontal = FIELD_PADDING_DP.dp, vertical = CENTRE_PADDING_DP.dp)
                     .semantics { contentDescription = text.name },
         )
-        errorText?.let { message ->
-            BasicText(
-                text = message,
-                style = TextStyle(color = colors.danger, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp),
-            )
-        }
         ListActionButton(
             text = text.save,
             background = colors.accent,

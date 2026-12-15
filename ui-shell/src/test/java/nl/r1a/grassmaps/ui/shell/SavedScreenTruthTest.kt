@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Round 9 design review: with three saved places the Saved screen said "3 places
@@ -163,6 +164,21 @@ class SavedScreenTruthTest {
         assertEquals("Set as Home", text.setHome)
         assertEquals("Set as Work", text.setWork)
         assertEquals("Color for Coffee", savedRecolourTitle("Coffee", english))
+    }
+
+    @Test
+    fun theRenameMessageStandsAboveTheFieldAndConfirmStillHidesTheKeyboard() {
+        val host = File("src/main/java/nl/r1a/grassmaps/ui/shell/SavedScreenHost.kt").readText()
+        val panel = host.substringAfter("internal fun RenamePlacePanel(").substringBefore("\n/** The sort panel")
+
+        assertTrue(
+            "the rename message must stand above the field, clear of the keyboard",
+            panel.indexOf("errorText?.let") < panel.indexOf("BasicTextField("),
+        )
+        assertTrue(
+            "a confirm attempt must still hide the keyboard (round 16)",
+            panel.contains("keyboard?.hide()"),
+        )
     }
 
     private fun undeclaredState(): FavouriteListsState {

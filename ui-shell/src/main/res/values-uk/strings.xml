@@ -73,6 +73,9 @@
     <string name="saved_screen_recolour">Колір для %1$s</string>
     <string name="saved_screen_place_actions">Дії для «%1$s»</string>
     <string name="saved_screen_show_on_map">Показати на карті</string>
+    <string name="saved_screen_rename">Перейменувати</string>
+    <string name="saved_screen_save">Зберегти</string>
+    <string name="saved_screen_name_empty">Введіть назву</string>
     <string name="saved_screen_set_home">Позначити як дім</string>
     <string name="saved_screen_set_work">Позначити як роботу</string>
     <string name="saved_screen_move_to">Перемістити в %1$s</string>

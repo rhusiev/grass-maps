@@ -2146,7 +2146,7 @@ private fun MapContent(
                 onSave = {
                     placeCard?.let { place ->
                         scope.launch {
-                            savePlaceCard(container.commandBus, place).onFailure { error ->
+                            savePlaceCard(container.commandBus, place) { container.favourites }.onFailure { error ->
                                 Log.w(TAG, "place card save failed: $error")
                                 Toast.makeText(context, strings.resolve(PLACE_SAVE_FAILED_KEY), Toast.LENGTH_LONG).show()
                             }
@@ -3273,6 +3273,13 @@ private fun MapSavedListsHost(
             scope.launch {
                 invokeListsCommand(container, FavouritesUiContract.deletePoint, listParams("pointId" to pointId)) {
                     Toast.makeText(context, strings.resolve(PLACE_DELETE_FAILED_KEY), Toast.LENGTH_LONG).show()
+                }
+            }
+        },
+        onRenamePoint = { pointId, name ->
+            scope.launch {
+                invokeListsCommand(container, FavouriteCommandIds.RENAME, listParams("id" to pointId, "name" to name)) {
+                    Toast.makeText(context, strings.resolve(PLACE_RENAME_FAILED_KEY), Toast.LENGTH_LONG).show()
                 }
             }
         },

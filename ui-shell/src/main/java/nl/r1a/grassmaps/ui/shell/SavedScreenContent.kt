@@ -331,6 +331,9 @@ data class SavedSheetText(
     val cancel: String,
     val sortTitle: String,
     val showOnMap: String,
+    val rename: String,
+    val save: String,
+    val nameEmpty: String,
     val setHome: String,
     val setWork: String,
     val delete: String,
@@ -350,6 +353,9 @@ fun savedSheetText(strings: Strings): SavedSheetText =
         cancel = strings.resolve(SAVED_CANCEL_KEY),
         sortTitle = strings.resolve(SAVED_SORT_KEY),
         showOnMap = strings.resolve(SAVED_SHOW_ON_MAP_KEY),
+        rename = strings.resolve(SAVED_RENAME_KEY),
+        save = strings.resolve(SAVED_SAVE_KEY),
+        nameEmpty = strings.resolve(SAVED_NAME_EMPTY_KEY),
         setHome = strings.resolve(SAVED_SET_HOME_KEY),
         setWork = strings.resolve(SAVED_SET_WORK_KEY),
         delete = strings.resolve(SAVED_DELETE_KEY),
@@ -436,6 +442,9 @@ internal const val SAVED_CANCEL_KEY = "saved_screen_cancel"
 internal const val SAVED_RECOLOUR_KEY = "saved_screen_recolour"
 internal const val SAVED_PLACE_ACTIONS_KEY = "saved_screen_place_actions"
 internal const val SAVED_SHOW_ON_MAP_KEY = "saved_screen_show_on_map"
+internal const val SAVED_RENAME_KEY = "saved_screen_rename"
+internal const val SAVED_SAVE_KEY = "saved_screen_save"
+internal const val SAVED_NAME_EMPTY_KEY = "saved_screen_name_empty"
 internal const val SAVED_SET_HOME_KEY = "saved_screen_set_home"
 internal const val SAVED_SET_WORK_KEY = "saved_screen_set_work"
 internal const val SAVED_MOVE_TO_KEY = "saved_screen_move_to"

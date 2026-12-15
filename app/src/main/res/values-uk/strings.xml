@@ -201,6 +201,7 @@
     <string name="route_saved">Маршрут збережено в треках</string>
     <string name="route_save_failed">Маршрут не збережено: %1$s</string>
     <string name="place_save_failed">Місце не збережено. Спробуйте ще раз</string>
+    <string name="place_rename_failed">Місце не перейменовано. Спробуйте ще раз</string>
     <string name="place_delete_failed">Місце не видалено. Спробуйте ще раз</string>
     <string name="favourites_lists_undo_failed">Дію не скасовано. Спробуйте ще раз</string>
     <string name="route_preview_minutes">%1$s хв</string>

@@ -38,7 +38,7 @@ import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
  * groups are read; search, Show on map, sort and + sit in the bottom bar. The
  * controls attached to one row stay on it: the eye hides a group, the colour
  * disc recolours a list, and a tapped place shows its own actions - Show on
- * map, Home, Work, a move to each other list and Delete. Creating a list is the + panel
+ * map, Rename, Home, Work, a move to each other list and Delete. Creating a list is the + panel
  * (round 8 `x-saved-add`).
  *
  * T-0214's search and four-way sort ask the plugin for a new derived view; this
@@ -67,6 +67,7 @@ fun FavouritesListsHost(
     onMovePoint: (pointId: String, list: String) -> Unit,
     onRecolourList: (list: String, color: String) -> Unit,
     onSetSpecial: (pointId: String, special: FavouriteSpecial) -> Unit,
+    onRenamePoint: (pointId: String, name: String) -> Unit,
     onDeletePoint: (pointId: String) -> Unit,
     onUndo: () -> Unit,
     onQueryChange: (String) -> Unit,
@@ -83,6 +84,7 @@ fun FavouritesListsHost(
             onMovePoint = onMovePoint,
             onRecolourList = onRecolourList,
             onSetSpecial = onSetSpecial,
+            onRenamePoint = onRenamePoint,
             onDeletePoint = onDeletePoint,
             onUndo = onUndo,
             onQueryChange = onQueryChange,
@@ -116,6 +118,7 @@ internal class SavedHostActions(
     val onMovePoint: (pointId: String, list: String) -> Unit,
     val onRecolourList: (list: String, color: String) -> Unit,
     val onSetSpecial: (pointId: String, special: FavouriteSpecial) -> Unit,
+    val onRenamePoint: (pointId: String, name: String) -> Unit,
     val onDeletePoint: (pointId: String) -> Unit,
     val onUndo: () -> Unit,
     val onQueryChange: (String) -> Unit,
@@ -130,6 +133,7 @@ internal class SavedHostActions(
 private enum class SavedPanel {
     NONE,
     NEW_GROUP,
+    RENAME,
     SORT,
 }
 
@@ -150,6 +154,9 @@ internal fun FavouritesListsBody(
     val browse = favouritesBrowseContent(state, strings)
     val text = savedSheetText(strings)
     var selectedPoint by remember { mutableStateOf<String?>(null) }
+    var renamePointId by remember { mutableStateOf<String?>(null) }
+    var renameName by remember { mutableStateOf("") }
+    var renameError by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     var newColor by remember { mutableStateOf(PRESET_COLOURS.first()) }
     // Saveable so a recreation (a system font size change) restores the typed
@@ -180,6 +187,12 @@ internal fun FavouritesListsBody(
                     place = place,
                     moveTargets = savedMoveTargets(state, place.id, strings),
                     onShowOnMap = { showOnMap(place) },
+                    onRename = {
+                        renamePointId = place.id
+                        renameName = place.name
+                        renameError = false
+                        panel = SavedPanel.RENAME
+                    },
                     onSetHome = { actions.onSetSpecial(place.id, FavouriteSpecial.HOME) },
                     onSetWork = { actions.onSetSpecial(place.id, FavouriteSpecial.WORK) },
                     onMove = { list ->
@@ -223,6 +236,36 @@ internal fun FavouritesListsBody(
                         }
                     },
                     onCancel = { panel = SavedPanel.NONE },
+                    modifier = panelModifier,
+                )
+            }
+
+            SavedPanel.RENAME -> {
+                val closeRename = {
+                    panel = SavedPanel.NONE
+                    renameError = false
+                }
+                RenamePlacePanel(
+                    text = text,
+                    name = renameName,
+                    showError = renameError,
+                    onNameChange = { changed ->
+                        renameName = changed
+                        if (changed.isNotBlank()) renameError = false
+                    },
+                    onConfirm = {
+                        val cleanName = renameName.trim()
+                        val pointId = renamePointId
+                        if (cleanName.isEmpty() || pointId == null) {
+                            renameError = true
+                        } else {
+                            closeRename()
+                            // The rename derives a new id for the point, so the
+                            // old selection cannot follow it to the renamed row.
+                            selectedPoint = null
+                            actions.onRenamePoint(pointId, cleanName)
+                        }
+                    },
                     modifier = panelModifier,
                 )
             }
@@ -283,10 +326,14 @@ internal fun FavouritesListsBody(
                 sheetTitle =
                     when (panel) {
                         SavedPanel.NEW_GROUP -> text.newGroup
+                        SavedPanel.RENAME -> text.rename
                         SavedPanel.SORT -> text.sortTitle
                         SavedPanel.NONE -> ""
                     },
-                onDismiss = { panel = SavedPanel.NONE },
+                onDismiss = {
+                    panel = SavedPanel.NONE
+                    renameError = false
+                },
                 closeLabel = text.cancel,
             ) {
                 panelContent(Modifier)

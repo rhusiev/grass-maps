@@ -94,6 +94,21 @@ fun FavouritesSnapshot.find(
     }
 }
 
+/**
+ * Any record saved at this point, whatever its name, or null. Coordinates
+ * compare at the precision the file stores, as in [find]. A renamed copy of a
+ * place still counts: the point, not the spelling, is what the place card
+ * asks whether it already holds.
+ */
+fun FavouritesSnapshot.findAt(
+    latitude: Double,
+    longitude: Double,
+): Favourite? =
+    favourites.firstOrNull { favourite ->
+        coordinate(favourite.latitude) == coordinate(latitude) &&
+            coordinate(favourite.longitude) == coordinate(longitude)
+    }
+
 /** A deleted favourite and the index it occupied, enough to restore it exactly. */
 data class DeletedFavourite(
     val favourite: Favourite,

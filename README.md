@@ -3429,7 +3429,7 @@ map, then one row per group. The groups are the declared lists, then any group
 name a point carries without a definition, then one "No list" row for points
 without a group, which the map always draws and which has no eye. The eye, the
 colour disc of a declared list and a tapped place's own actions (Show on map,
-Home, Work, move to another list, Delete) stay on their rows; search, Show on map, sort
+Rename, Home, Work, move to another list, Delete) stay on their rows; search, Show on map, sort
 and + (a new group) are in the bottom bar under the Places|Tracks switch.
 
 A list is an OsmAnd group. Moving a point changes its `<type>`; if the point's
@@ -3455,8 +3455,12 @@ local backup copy, as the `core.favourite.*` commands do.
 Save on the place card calls `core.favourite.add` with `skipExisting`, which
 stores nothing when the same name is already saved at the same point. The store
 checks under its own mutex, so a double tap cannot store two records. The card
-reads its saved state from the library (`PlaceCardSave.kt`): a saved place shows
-"Saved", which is not a button, and a place deleted meanwhile offers Save again.
+reads its saved state from the library (`PlaceCardSave.kt`) by point: any
+record saved at the card's point shows "Saved", which is not a button, so a
+copy renamed since it was saved offers no second save under its old name, and
+a place deleted meanwhile offers Save again. Rename in a saved row's own
+actions sends `core.favourite.rename` with the trimmed new name; a blank name
+is refused in the panel with a message.
 The state is published as `favourites.ui.lists`; `ui-shell` draws the sheet and
 `app` wires the callbacks. The debug-only commands
 `core.favourites.lists_show` and `core.favourites.lists_hide` open it until the

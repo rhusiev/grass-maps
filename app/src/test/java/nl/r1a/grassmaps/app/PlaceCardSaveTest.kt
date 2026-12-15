@@ -36,7 +36,7 @@ class PlaceCardSaveTest {
         runBlocking {
             val container = container()
 
-            val taps = List(TAPS) { async(Dispatchers.Default) { savePlaceCard(container.commandBus, CARD) } }
+            val taps = List(TAPS) { async(Dispatchers.Default) { savePlaceCard(container.commandBus, CARD) { container.favourites } } }
 
             assertTrue(taps.awaitAll().all { it is Outcome.Success })
             assertEquals(listOf("Svit Kavy"), container.saved().map { it.name })
@@ -48,10 +48,9 @@ class PlaceCardSaveTest {
             val container = container()
             container.awaitSaved(CARD, false)
 
-            savePlaceCard(container.commandBus, CARD)
+            savePlaceCard(container.commandBus, CARD) { container.favourites }
             container.awaitSaved(CARD, true)
             container().awaitSaved(CARD, true)
-            container.awaitSaved(CARD.copy(name = "Another cafe"), false)
 
             val id =
                 container
@@ -62,13 +61,38 @@ class PlaceCardSaveTest {
             container.awaitSaved(CARD.copy(saved = true), false)
         }
 
+    /** A renamed copy is the same place: its card stays saved and a tap stores no second record. */
+    @Test
+    fun aRenamedPlaceStaysSavedAndASaveTapStoresNothing() =
+        runBlocking {
+            val container = container()
+            savePlaceCard(container.commandBus, CARD) { container.favourites }
+            val id =
+                container
+                    .saved()
+                    .single()
+                    .id.value
+            container.commandBus.invoke(
+                FavouriteCommandIds.RENAME,
+                buildJsonObject {
+                    put("id", id)
+                    put("name", "My cafe")
+                },
+            )
+
+            container.awaitSaved(CARD, true)
+            container.awaitSaved(CARD.copy(name = "My cafe"), true)
+            assertTrue(savePlaceCard(container.commandBus, CARD) { container.favourites } is Outcome.Success)
+            assertEquals(listOf("My cafe"), container.saved().map { it.name })
+        }
+
     @Test
     fun aPlaceWithoutANameIsSavedUnderItsAddress() =
         runBlocking {
             val container = container()
             val card = CARD.copy(name = null, address = "Staroievreiska Street 10")
 
-            savePlaceCard(container.commandBus, card)
+            savePlaceCard(container.commandBus, card) { container.favourites }
 
             assertEquals(listOf("Staroievreiska Street 10"), container.saved().map { it.name })
             container.awaitSaved(card, true)
@@ -78,12 +102,18 @@ class PlaceCardSaveTest {
     fun aSaveThatCannotStoreIsAFailureTheScreenReports() =
         runBlocking {
             val container = container()
-            assertEquals(Outcome.Failure(AppError.InvalidInput), savePlaceCard(container.commandBus, CARD.copy(position = null)))
-            assertEquals(Outcome.Failure(AppError.InvalidInput), savePlaceCard(container.commandBus, CARD.copy(name = " ")))
+            assertEquals(
+                Outcome.Failure(AppError.InvalidInput),
+                savePlaceCard(container.commandBus, CARD.copy(position = null)) { container.favourites },
+            )
+            assertEquals(
+                Outcome.Failure(AppError.InvalidInput),
+                savePlaceCard(container.commandBus, CARD.copy(name = " ")) { container.favourites },
+            )
 
             // A file where the library's directory belongs makes the write fail.
             File(root, "favourites").writeText("")
-            assertTrue(savePlaceCard(container.commandBus, CARD) is Outcome.Failure)
+            assertTrue(savePlaceCard(container.commandBus, CARD) { container.favourites } is Outcome.Failure)
             container.awaitSaved(CARD, false)
 
             val save =

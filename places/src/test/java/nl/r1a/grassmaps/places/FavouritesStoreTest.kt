@@ -177,6 +177,19 @@ class FavouritesStoreTest {
         }
 
     @Test
+    fun findAtMatchesAnyNameAtThePoint() =
+        runTest {
+            val store = FavouritesStore(file)
+            val place = favourite(latitude = 49.84190001, longitude = 24.03160004, name = "Rynok Square")
+            store.add(place)
+
+            val loaded = (store.load() as Outcome.Success).value
+            assertEquals("Rynok Square", loaded.findAt(49.8419, 24.0316)?.name)
+            assertEquals(null, loaded.findAt(49.8420, 24.0316))
+            assertEquals(null, loaded.findAt(place.latitude, 24.0317))
+        }
+
+    @Test
     fun skippingAnExistingPlaceStoresItOnceAlsoAcrossAReload() =
         runTest {
             val store = FavouritesStore(file)

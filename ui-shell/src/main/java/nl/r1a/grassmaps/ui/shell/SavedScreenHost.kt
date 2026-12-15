@@ -259,6 +259,57 @@ internal fun NewGroupPanel(
     }
 }
 
+/**
+ * The rename panel of one saved place: the current name in the field, Save to
+ * confirm (the keyboard's Done asks the same) and the sheet's Cancel to leave
+ * it unchanged. A blank name stays put with a message instead of renaming.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+internal fun RenamePlacePanel(
+    text: SavedSheetText,
+    name: String,
+    showError: Boolean,
+    onNameChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalShellColors.current
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp)) {
+        SecondaryLine(text = text.name)
+        BasicTextField(
+            value = name,
+            onValueChange = onNameChange,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+            textStyle = TextStyle(color = colors.ink, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
+                    .background(colors.soft, RoundedCornerShape(FIELD_CORNER_DP.dp))
+                    .fieldOutline(colors, RoundedCornerShape(FIELD_CORNER_DP.dp))
+                    .padding(horizontal = FIELD_PADDING_DP.dp, vertical = CENTRE_PADDING_DP.dp)
+                    .semantics { contentDescription = text.name },
+        )
+        if (showError) {
+            BasicText(
+                text = text.nameEmpty,
+                style = TextStyle(color = colors.danger, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp),
+            )
+        }
+        ListActionButton(
+            text = text.save,
+            background = colors.accent,
+            ink = colors.onAccent,
+            onClick = onConfirm,
+            corner = (BUTTON_DP / 2).dp,
+            fill = true,
+        )
+    }
+}
+
 /** The sort panel: the plugin's four orders, the current one checked. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -557,8 +608,8 @@ private fun SavedPlace(
 }
 
 /**
- * The selected place's own actions, under its row: Show on map, Home, Work, a
- * move to each other declared list and Delete, which Undo reverses.
+ * The selected place's own actions, under its row: Show on map, Rename, Home,
+ * Work, a move to each other declared list and Delete, which Undo reverses.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -567,6 +618,7 @@ internal fun PlaceActions(
     place: SavedPlaceRow,
     moveTargets: List<SavedMoveTarget>,
     onShowOnMap: () -> Unit,
+    onRename: () -> Unit,
     onSetHome: () -> Unit,
     onSetWork: () -> Unit,
     onMove: (String) -> Unit,
@@ -576,6 +628,7 @@ internal fun PlaceActions(
         if (place.position != null) {
             ActionRow(text = text.showOnMap, onClick = onShowOnMap)
         }
+        ActionRow(text = text.rename, onClick = onRename)
         ActionRow(text = text.setHome, onClick = onSetHome)
         ActionRow(text = text.setWork, onClick = onSetWork)
         moveTargets.forEach { target -> ActionRow(text = target.label, onClick = { onMove(target.list) }) }

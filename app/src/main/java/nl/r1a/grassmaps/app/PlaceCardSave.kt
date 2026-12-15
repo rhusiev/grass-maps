@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import nl.r1a.grassmaps.core.CommandBus
-import nl.r1a.grassmaps.places.find
+import nl.r1a.grassmaps.places.findAt
 import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.error.map
@@ -22,6 +22,7 @@ import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.PlaceCard
 
 internal const val PLACE_SAVE_FAILED_KEY = "place_save_failed"
+internal const val PLACE_RENAME_FAILED_KEY = "place_rename_failed"
 internal const val PLACE_DELETE_FAILED_KEY = "place_delete_failed"
 internal const val LISTS_UNDO_FAILED_KEY = "favourites_lists_undo_failed"
 
@@ -44,20 +45,33 @@ private fun placeSave(card: PlaceCard): PlaceSave? {
     return card.position?.let { position -> PlaceSave(name, position) }
 }
 
-/** Saves the card's place once; a place the library already holds is a success and stores nothing. */
+/**
+ * Saves the card's place once; a place the library already holds is a success
+ * and stores nothing. Holding is by point: a saved copy renamed since it was
+ * stored still counts, so its card offers no second save under the old name.
+ * Two taps racing past that check still store one record, because the add
+ * command's own skip-existing check runs under the store's mutex.
+ */
 internal suspend fun savePlaceCard(
     commands: CommandBus,
     card: PlaceCard,
+    favourites: () -> FavouritesAccess,
 ): Outcome<Unit> {
     val save = placeSave(card) ?: return Outcome.Failure(AppError.InvalidInput)
+    val loaded = favourites().load()
+    if (loaded is Outcome.Success && loaded.value.findAt(save.position.latitude, save.position.longitude) != null) {
+        return Outcome.Success(Unit)
+    }
     return commands.invoke(FavouriteCommandIds.ADD, save.params()).map { }
 }
 
 /**
  * Whether the library holds the card's place, followed across every write. The
  * library decides, not the tap, so a reopened card shows the same state and a
- * place deleted meanwhile can be saved again. An unreadable library keeps what
- * the card itself says.
+ * place deleted meanwhile can be saved again. Holding is by point, so a copy
+ * saved under another name (a rename) still shows saved rather than offering
+ * a second save at the same point. An unreadable library keeps what the card
+ * itself says.
  */
 internal fun placeCardSaved(
     card: PlaceCard,
@@ -73,7 +87,7 @@ internal fun placeCardSaved(
         emitAll(
             library.revision.map {
                 when (val loaded = library.load()) {
-                    is Outcome.Success -> loaded.value.find(save.name, save.position.latitude, save.position.longitude) != null
+                    is Outcome.Success -> loaded.value.findAt(save.position.latitude, save.position.longitude) != null
                     is Outcome.Failure -> card.saved
                 }
             },

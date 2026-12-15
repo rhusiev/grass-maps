@@ -70,6 +70,9 @@
     <string name="saved_screen_recolour">Color for %1$s</string>
     <string name="saved_screen_place_actions">Actions for %1$s</string>
     <string name="saved_screen_show_on_map">Show on map</string>
+    <string name="saved_screen_rename">Rename</string>
+    <string name="saved_screen_save">Save</string>
+    <string name="saved_screen_name_empty">Enter a name</string>
     <string name="saved_screen_set_home">Set as Home</string>
     <string name="saved_screen_set_work">Set as Work</string>
     <string name="saved_screen_move_to">Move to %1$s</string>

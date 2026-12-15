@@ -136,10 +136,11 @@ fun savedScreenContent(
         (named + if (ungrouped) listOf(ungroupedRow(rows, strings)) else emptyList())
             .filter { group -> !searching || group.places.isNotEmpty() }
     val placeCount = state.points.size
+    val groupedCount = state.points.count { it.list != null }
     val visibleCount = names.count { it !in hiddenGroups }
     return SavedScreenContent(
         title = strings.resolve(SAVED_TITLE_KEY),
-        subtitle = subtitle(placeCount, names.size, strings),
+        subtitle = subtitle(groupedCount, placeCount - groupedCount, names.size, strings),
         hint = strings.resolve(favouriteSortKey(state.browse.sort)),
         onMapSummary =
             if (names.isEmpty()) {
@@ -196,14 +197,22 @@ private fun browseRows(state: FavouriteListsState): List<SavedPoint> =
 private fun storedPoints(state: FavouriteListsState): List<SavedPoint> =
     state.points.map { SavedPoint(it.id, it.name, it.list, it.special, null, it.position) }
 
+/**
+ * The header counts must name the sections below them: the named groups, and
+ * the no-list row when places sit in none. Without any group the header counts
+ * places only; with both kinds it breaks the count down so neither section is
+ * hidden inside the other's number.
+ */
 private fun subtitle(
-    placeCount: Int,
+    groupedCount: Int,
+    ungroupedCount: Int,
     groupCount: Int,
     strings: Strings,
 ): String {
-    val places = placesPhrase(placeCount, strings)
-    if (groupCount == 0) return places
-    return strings.resolve(SAVED_SUBTITLE_KEY, listOf(places, groupsPhrase(groupCount, strings)))
+    if (groupCount == 0) return placesPhrase(groupedCount + ungroupedCount, strings)
+    val grouped = strings.resolve(SAVED_SUBTITLE_KEY, listOf(placesPhrase(groupedCount, strings), groupsPhrase(groupCount, strings)))
+    if (ungroupedCount == 0) return grouped
+    return strings.resolve(SAVED_SUBTITLE_NO_LIST_KEY, listOf(grouped, placesPhrase(ungroupedCount, strings)))
 }
 
 private fun savedGroup(
@@ -334,6 +343,7 @@ data class SavedSheetText(
     val rename: String,
     val save: String,
     val nameEmpty: String,
+    val nameDuplicate: String,
     val setHome: String,
     val setWork: String,
     val delete: String,
@@ -356,6 +366,7 @@ fun savedSheetText(strings: Strings): SavedSheetText =
         rename = strings.resolve(SAVED_RENAME_KEY),
         save = strings.resolve(SAVED_SAVE_KEY),
         nameEmpty = strings.resolve(SAVED_NAME_EMPTY_KEY),
+        nameDuplicate = strings.resolve(SAVED_NAME_DUPLICATE_KEY),
         setHome = strings.resolve(SAVED_SET_HOME_KEY),
         setWork = strings.resolve(SAVED_SET_WORK_KEY),
         delete = strings.resolve(SAVED_DELETE_KEY),
@@ -421,6 +432,7 @@ internal const val SAVED_TITLE_KEY = "saved_screen_title"
 internal const val SAVED_PLACES_KEY = "saved_screen_places"
 internal const val SAVED_GROUPS_KEY = "saved_screen_groups"
 internal const val SAVED_SUBTITLE_KEY = "saved_screen_subtitle"
+internal const val SAVED_SUBTITLE_NO_LIST_KEY = "saved_screen_subtitle_no_list"
 internal const val SAVED_ON_MAP_SUMMARY_KEY = "saved_screen_on_map_summary"
 internal const val SAVED_GROUP_ON_MAP_KEY = "saved_screen_group_on_map"
 internal const val SAVED_GROUP_OFF_MAP_KEY = "saved_screen_group_off_map"
@@ -445,6 +457,7 @@ internal const val SAVED_SHOW_ON_MAP_KEY = "saved_screen_show_on_map"
 internal const val SAVED_RENAME_KEY = "saved_screen_rename"
 internal const val SAVED_SAVE_KEY = "saved_screen_save"
 internal const val SAVED_NAME_EMPTY_KEY = "saved_screen_name_empty"
+internal const val SAVED_NAME_DUPLICATE_KEY = "saved_screen_name_duplicate"
 internal const val SAVED_SET_HOME_KEY = "saved_screen_set_home"
 internal const val SAVED_SET_WORK_KEY = "saved_screen_set_work"
 internal const val SAVED_MOVE_TO_KEY = "saved_screen_move_to"

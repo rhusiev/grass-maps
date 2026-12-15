@@ -262,14 +262,15 @@ internal fun NewGroupPanel(
 /**
  * The rename panel of one saved place: the current name in the field, Save to
  * confirm (the keyboard's Done asks the same) and the sheet's Cancel to leave
- * it unchanged. A blank name stays put with a message instead of renaming.
+ * it unchanged. A blank name, or one another record at this point already
+ * carries, stays put with [errorText] instead of renaming.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 internal fun RenamePlacePanel(
     text: SavedSheetText,
     name: String,
-    showError: Boolean,
+    errorText: String?,
     onNameChange: (String) -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
@@ -293,9 +294,9 @@ internal fun RenamePlacePanel(
                     .padding(horizontal = FIELD_PADDING_DP.dp, vertical = CENTRE_PADDING_DP.dp)
                     .semantics { contentDescription = text.name },
         )
-        if (showError) {
+        errorText?.let { message ->
             BasicText(
-                text = text.nameEmpty,
+                text = message,
                 style = TextStyle(color = colors.danger, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp),
             )
         }

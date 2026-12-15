@@ -22,7 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.model.FavouriteListsState
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSort
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
@@ -67,7 +69,7 @@ fun FavouritesListsHost(
     onMovePoint: (pointId: String, list: String) -> Unit,
     onRecolourList: (list: String, color: String) -> Unit,
     onSetSpecial: (pointId: String, special: FavouriteSpecial) -> Unit,
-    onRenamePoint: (pointId: String, name: String) -> Unit,
+    onRenamePoint: (pointId: String, name: String, onResult: (AppError?) -> Unit) -> Unit,
     onDeletePoint: (pointId: String) -> Unit,
     onUndo: () -> Unit,
     onQueryChange: (String) -> Unit,
@@ -118,7 +120,7 @@ internal class SavedHostActions(
     val onMovePoint: (pointId: String, list: String) -> Unit,
     val onRecolourList: (list: String, color: String) -> Unit,
     val onSetSpecial: (pointId: String, special: FavouriteSpecial) -> Unit,
-    val onRenamePoint: (pointId: String, name: String) -> Unit,
+    val onRenamePoint: (pointId: String, name: String, onResult: (AppError?) -> Unit) -> Unit,
     val onDeletePoint: (pointId: String) -> Unit,
     val onUndo: () -> Unit,
     val onQueryChange: (String) -> Unit,
@@ -128,6 +130,12 @@ internal class SavedHostActions(
     val onShowOnMap: (SavedPlaceRow) -> Unit,
     val onOpenTracks: (() -> Unit)?,
 )
+
+/** Why the rename panel stays open with a message. */
+private enum class RenameProblem {
+    BLANK,
+    DUPLICATE,
+}
 
 /** The panel the bottom bar opened, if any. */
 private enum class SavedPanel {
@@ -156,7 +164,8 @@ internal fun FavouritesListsBody(
     var selectedPoint by remember { mutableStateOf<String?>(null) }
     var renamePointId by remember { mutableStateOf<String?>(null) }
     var renameName by remember { mutableStateOf("") }
-    var renameError by remember { mutableStateOf(false) }
+    var renameError by remember { mutableStateOf<RenameProblem?>(null) }
+    val keyboard = LocalSoftwareKeyboardController.current
     var newName by remember { mutableStateOf("") }
     var newColor by remember { mutableStateOf(PRESET_COLOURS.first()) }
     // Saveable so a recreation (a system font size change) restores the typed
@@ -190,7 +199,7 @@ internal fun FavouritesListsBody(
                     onRename = {
                         renamePointId = place.id
                         renameName = place.name
-                        renameError = false
+                        renameError = null
                         panel = SavedPanel.RENAME
                     },
                     onSetHome = { actions.onSetSpecial(place.id, FavouriteSpecial.HOME) },
@@ -243,27 +252,48 @@ internal fun FavouritesListsBody(
             SavedPanel.RENAME -> {
                 val closeRename = {
                     panel = SavedPanel.NONE
-                    renameError = false
+                    renameError = null
                 }
                 RenamePlacePanel(
                     text = text,
                     name = renameName,
-                    showError = renameError,
+                    errorText =
+                        when (renameError) {
+                            RenameProblem.BLANK -> text.nameEmpty
+                            RenameProblem.DUPLICATE -> text.nameDuplicate
+                            null -> null
+                        },
                     onNameChange = { changed ->
                         renameName = changed
-                        if (changed.isNotBlank()) renameError = false
+                        if (changed.isNotBlank()) renameError = null
                     },
                     onConfirm = {
                         val cleanName = renameName.trim()
                         val pointId = renamePointId
                         if (cleanName.isEmpty() || pointId == null) {
-                            renameError = true
+                            renameError = RenameProblem.BLANK
                         } else {
-                            closeRename()
-                            // The rename derives a new id for the point, so the
-                            // old selection cannot follow it to the renamed row.
-                            selectedPoint = null
-                            actions.onRenamePoint(pointId, cleanName)
+                            actions.onRenamePoint(pointId, cleanName) { error ->
+                                when (error) {
+                                    null -> {
+                                        closeRename()
+                                        // The rename derives a new id for the point, so the
+                                        // old selection cannot follow it to the renamed row.
+                                        selectedPoint = null
+                                    }
+
+                                    AppError.Duplicate -> {
+                                        renameError = RenameProblem.DUPLICATE
+                                        // The message sits under the keyboard; hide it so the
+                                        // refusal is visible where the panel stays open.
+                                        keyboard?.hide()
+                                    }
+
+                                    else -> {
+                                        closeRename()
+                                    }
+                                }
+                            }
                         }
                     },
                     modifier = panelModifier,
@@ -332,7 +362,7 @@ internal fun FavouritesListsBody(
                     },
                 onDismiss = {
                     panel = SavedPanel.NONE
-                    renameError = false
+                    renameError = null
                 },
                 closeLabel = text.cancel,
             ) {

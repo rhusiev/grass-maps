@@ -191,6 +191,10 @@ object JsonRpcCodec {
                 refusal(RpcCodes.INTERNAL, "conflict", "conflict")
             }
 
+            AppError.Duplicate -> {
+                refusal(RpcCodes.INTERNAL, "duplicate", "duplicate")
+            }
+
             is AppError.NewerSchema -> {
                 refusal(
                     RpcCodes.INTERNAL,

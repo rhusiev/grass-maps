@@ -81,6 +81,19 @@ class FavouriteCommandsTest {
         }
 
     @Test
+    fun aRenameThroughTheBusOntoAnExistingNameAtTheSamePointIsDuplicate() =
+        runTest {
+            val container = container(StandardTestDispatcher(testScheduler))
+            val alpha = text(container.commandBus.invoke(FavouriteCommandIds.ADD, addParams("Alpha")))
+            text(container.commandBus.invoke(FavouriteCommandIds.ADD, addParams("Beta")))
+
+            assertEquals(
+                Outcome.Failure(AppError.Duplicate),
+                container.commandBus.invoke(FavouriteCommandIds.RENAME, renameParams(alpha, "Beta")),
+            )
+        }
+
+    @Test
     fun undoOfNothingIsATypedNoOpOnTheBus() =
         runTest {
             val container = container(StandardTestDispatcher(testScheduler))

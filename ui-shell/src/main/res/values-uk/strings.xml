@@ -48,6 +48,7 @@
         <item quantity="many">%1$s групах</item>
     </plurals>
     <string name="saved_screen_subtitle">%1$s у %2$s</string>
+    <string name="saved_screen_subtitle_no_list">%1$s, %2$s без списку</string>
     <string name="saved_screen_on_map_summary">%1$s з %2$s на карті</string>
     <string name="saved_screen_group_on_map">%1$s · на карті</string>
     <string name="saved_screen_group_off_map">%1$s · не на карті</string>
@@ -76,6 +77,7 @@
     <string name="saved_screen_rename">Перейменувати</string>
     <string name="saved_screen_save">Зберегти</string>
     <string name="saved_screen_name_empty">Введіть назву</string>
+    <string name="saved_screen_name_duplicate">Місце з такою назвою вже існує тут</string>
     <string name="saved_screen_set_home">Позначити як дім</string>
     <string name="saved_screen_set_work">Позначити як роботу</string>
     <string name="saved_screen_move_to">Перемістити в %1$s</string>

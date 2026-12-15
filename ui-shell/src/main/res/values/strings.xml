@@ -46,6 +46,7 @@
         <item quantity="other">%1$s groups</item>
     </plurals>
     <string name="saved_screen_subtitle">%1$s in %2$s</string>
+    <string name="saved_screen_subtitle_no_list">%1$s, %2$s with no list</string>
     <string name="saved_screen_on_map_summary">%1$s of %2$s on the map</string>
     <string name="saved_screen_group_on_map">%1$s · on the map</string>
     <string name="saved_screen_group_off_map">%1$s · off the map</string>
@@ -73,6 +74,7 @@
     <string name="saved_screen_rename">Rename</string>
     <string name="saved_screen_save">Save</string>
     <string name="saved_screen_name_empty">Enter a name</string>
+    <string name="saved_screen_name_duplicate">A place with this name already exists here</string>
     <string name="saved_screen_set_home">Set as Home</string>
     <string name="saved_screen_set_work">Set as Work</string>
     <string name="saved_screen_move_to">Move to %1$s</string>

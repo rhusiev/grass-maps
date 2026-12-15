@@ -28,7 +28,7 @@ class SavedScreenTruthTest {
     fun placesWithoutADeclaredListAreCountedAndTheEmptyNoticeStaysAway() {
         val content = savedScreenContent(undeclaredState(), english, COMMANDS)
 
-        assertEquals("3 places in 1 group", content.subtitle)
+        assertEquals("2 places in 1 group, 1 place with no list", content.subtitle)
         assertEquals("1 of 1 on the map", content.onMapSummary)
         assertNull("the screen claims there are no saved places", content.empty)
         assertEquals(listOf("Coffee", "No list"), content.groups.map { it.name })
@@ -74,7 +74,7 @@ class SavedScreenTruthTest {
 
         assertEquals(listOf("Parks", "Coffee", "No list"), content.groups.map { it.name })
         assertTrue(content.groups[0].canRecolour)
-        assertEquals("3 places in 2 groups", content.subtitle)
+        assertEquals("2 places in 2 groups, 1 place with no list", content.subtitle)
         assertEquals("1 of 2 on the map", content.onMapSummary)
         assertEquals("2 places · off the map", content.groups[1].summary)
     }
@@ -159,6 +159,7 @@ class SavedScreenTruthTest {
         assertEquals("Rename", text.rename)
         assertEquals("Save", text.save)
         assertEquals("Enter a name", text.nameEmpty)
+        assertEquals("A place with this name already exists here", text.nameDuplicate)
         assertEquals("Set as Home", text.setHome)
         assertEquals("Set as Work", text.setWork)
         assertEquals("Color for Coffee", savedRecolourTitle("Coffee", english))

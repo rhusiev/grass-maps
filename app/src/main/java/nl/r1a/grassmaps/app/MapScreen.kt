@@ -3276,10 +3276,22 @@ private fun MapSavedListsHost(
                 }
             }
         },
-        onRenamePoint = { pointId, name ->
+        onRenamePoint = { pointId, name, onResult ->
             scope.launch {
-                invokeListsCommand(container, FavouriteCommandIds.RENAME, listParams("id" to pointId, "name" to name)) {
-                    Toast.makeText(context, strings.resolve(PLACE_RENAME_FAILED_KEY), Toast.LENGTH_LONG).show()
+                when (val outcome = container.commandBus.invoke(FavouriteCommandIds.RENAME, listParams("id" to pointId, "name" to name))) {
+                    is Outcome.Success -> {
+                        onResult(null)
+                    }
+
+                    is Outcome.Failure -> {
+                        Log.w(TAG, "lists command ${FavouriteCommandIds.RENAME} failed: ${outcome.error}")
+                        // A duplicate stays in the panel with its own message; the
+                        // toast would only repeat that the rename failed.
+                        if (outcome.error != AppError.Duplicate) {
+                            Toast.makeText(context, strings.resolve(PLACE_RENAME_FAILED_KEY), Toast.LENGTH_LONG).show()
+                        }
+                        onResult(outcome.error)
+                    }
                 }
             }
         },

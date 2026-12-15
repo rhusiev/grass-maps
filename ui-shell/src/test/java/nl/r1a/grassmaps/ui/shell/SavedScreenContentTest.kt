@@ -58,6 +58,40 @@ class SavedScreenContentTest {
         assertEquals(listOf("Місця", "Треки"), content.segments.map { it.label })
     }
 
+    /** Round 16: "2 places in 1 group" sat above a group section and a no-list section. */
+    @Test
+    fun groupedAndUngroupedPlacesAreBothNamedInTheSubtitle() {
+        val state =
+            FavouriteListsState(
+                lists = listOf(FavouriteListSummary("Test", "#D48865")),
+                points =
+                    listOf(
+                        FavouritePointSummary("one", "Bench", "Test"),
+                        FavouritePointSummary("two", "Loose"),
+                    ),
+            )
+
+        assertEquals("1 place in 1 group, 1 place with no list", savedScreenContent(state, english, COMMANDS).subtitle)
+        assertEquals("1 місце у 1 групі, 1 місце без списку", savedScreenContent(state, ukrainian, COMMANDS).subtitle)
+    }
+
+    @Test
+    fun twoUngroupedPlacesTakeThePluralWithNoList() {
+        val state =
+            FavouriteListsState(
+                lists = listOf(FavouriteListSummary("Test", "#D48865")),
+                points =
+                    listOf(
+                        FavouritePointSummary("one", "Bench", "Test"),
+                        FavouritePointSummary("two", "Loose one"),
+                        FavouritePointSummary("three", "Loose two"),
+                    ),
+            )
+
+        assertEquals("1 place in 1 group, 2 places with no list", savedScreenContent(state, english, COMMANDS).subtitle)
+        assertEquals("1 місце у 1 групі, 2 місця без списку", savedScreenContent(state, ukrainian, COMMANDS).subtitle)
+    }
+
     /** One saved place takes the singular search label in both languages. */
     @Test
     fun theSearchActionUsesTheSingularForOneSavedPlace() {
@@ -206,6 +240,7 @@ class SavedScreenContentTest {
                 "saved_screen_places",
                 "saved_screen_groups",
                 "saved_screen_subtitle",
+                "saved_screen_subtitle_no_list",
                 "saved_screen_on_map_summary",
                 "saved_screen_group_on_map",
                 "saved_screen_group_off_map",
@@ -229,6 +264,7 @@ class SavedScreenContentTest {
                 "saved_screen_rename",
                 "saved_screen_save",
                 "saved_screen_name_empty",
+                "saved_screen_name_duplicate",
                 "saved_screen_set_home",
                 "saved_screen_set_work",
                 "saved_screen_move_to",

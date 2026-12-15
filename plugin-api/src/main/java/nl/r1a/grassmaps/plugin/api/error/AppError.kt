@@ -35,6 +35,9 @@ sealed interface AppError {
     /** The stored state changed since the action was recorded, so repeating it would overwrite that change. */
     data object Conflict : AppError
 
+    /** A record with the same identity already exists, so the change would duplicate it. */
+    data object Duplicate : AppError
+
     data class PluginFailed(
         val pluginId: PluginId,
     ) : AppError

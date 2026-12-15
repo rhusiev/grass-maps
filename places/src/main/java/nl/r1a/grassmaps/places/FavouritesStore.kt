@@ -127,7 +127,10 @@ class FavouritesStore(
     /**
      * Renames one favourite and persists the library (T-0215). A blank or
      * unportable name is [AppError.InvalidInput] and a missing point is
-     * [AppError.NotFound]. The store derives ids from stored values, so the
+     * [AppError.NotFound]. Renaming to the name of another record at the same
+     * point is [AppError.Duplicate] and writes nothing, so the library never
+     * holds two identical records from a rename; the same name at a different
+     * point is allowed. The store derives ids from stored values, so the
      * returned record carries the id the renamed point now has.
      */
     suspend fun rename(
@@ -148,6 +151,17 @@ class FavouritesStore(
                     val index = loaded.value.favourites.indexOfFirst { favourite -> favourite.id == id }
                     if (index < 0) {
                         return@withLock Outcome.Failure(AppError.NotFound)
+                    }
+                    val target = loaded.value.favourites[index]
+                    val duplicate =
+                        loaded.value.favourites.withIndex().any { (otherIndex, favourite) ->
+                            otherIndex != index &&
+                                favourite.name.trim() == cleanName &&
+                                coordinate(favourite.latitude) == coordinate(target.latitude) &&
+                                coordinate(favourite.longitude) == coordinate(target.longitude)
+                        }
+                    if (duplicate) {
+                        return@withLock Outcome.Failure(AppError.Duplicate)
                     }
                     val renamed =
                         loaded.value.favourites

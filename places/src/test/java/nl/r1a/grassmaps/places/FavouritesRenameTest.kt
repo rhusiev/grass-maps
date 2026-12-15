@@ -42,6 +42,51 @@ class FavouritesRenameTest {
         }
 
     @Test
+    fun renamingOntoAnotherRecordAtTheSamePointIsRefusedAndWritesNothing() =
+        runTest {
+            val store = FavouritesStore(file)
+            val alpha = favourite(49.84, 24.03, "Alpha")
+            val beta = favourite(49.84, 24.03, "Beta")
+            assertEquals(Outcome.Success(alpha), store.add(alpha))
+            assertEquals(Outcome.Success(beta), store.add(beta))
+
+            val outcome = store.rename(alpha.id, "Beta")
+
+            assertEquals(Outcome.Failure(AppError.Duplicate), outcome)
+            val stored = store.load()
+            assertEquals(
+                Outcome.Success(listOf("Alpha", "Beta")),
+                stored.map { snapshot -> snapshot.favourites.map { it.name } },
+            )
+            // No duplicate record reaches the export either.
+            val exported =
+                when (val result = store.export()) {
+                    is Outcome.Success -> result.value.decodeToString()
+                    is Outcome.Failure -> throw AssertionError("export failed: ${result.error}")
+                }
+            assertEquals(1, exported.split("<name>Beta</name>").size - 1)
+        }
+
+    @Test
+    fun theSameNameAtADifferentPointStaysAllowed() =
+        runTest {
+            val store = FavouritesStore(file)
+            val alpha = favourite(49.84, 24.03, "Alpha")
+            val beta = favourite(49.85, 24.04, "Beta")
+            assertEquals(Outcome.Success(alpha), store.add(alpha))
+            assertEquals(Outcome.Success(beta), store.add(beta))
+
+            val renamed =
+                when (val outcome = store.rename(alpha.id, "Beta")) {
+                    is Outcome.Success -> outcome.value
+                    is Outcome.Failure -> throw AssertionError("rename failed: ${outcome.error}")
+                }
+
+            assertEquals("Beta", renamed.name)
+            assertEquals(2, (store.load() as Outcome.Success).value.favourites.count { it.name == "Beta" })
+        }
+
+    @Test
     fun aBlankNameAndAMissingPointAreRefused() =
         runTest {
             val store = FavouritesStore(file)

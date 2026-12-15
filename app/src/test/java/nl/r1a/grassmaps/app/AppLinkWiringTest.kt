@@ -22,6 +22,24 @@ class AppLinkWiringTest {
         assertEquals("singleTop", activity().getAttribute("android:launchMode"))
     }
 
+    /**
+     * Round 16 (h-149): the resolver showed Grass Maps twice for one geo: link.
+     * The merged manifest carries one geo registration; the second entry was the
+     * pre-rename `nl.r1a.grassmap` package (alpha.1) still installed beside this
+     * one. Pin the count so a second registration cannot reappear here.
+     */
+    @Test
+    fun exactlyOneActivityRegistersTheGeoScheme() {
+        val geoFilters =
+            elements(manifest(), "activity").flatMap { activity ->
+                elements(activity, "intent-filter").filter { filter ->
+                    elements(filter, "data").any { it.android("scheme") == "geo" }
+                }
+            }
+
+        assertEquals(1, geoFilters.size)
+    }
+
     @Test
     fun theGeoFilterHasTheViewActionAndBothCategories() {
         val filter = filterWithScheme("geo") ?: error("no geo intent-filter")

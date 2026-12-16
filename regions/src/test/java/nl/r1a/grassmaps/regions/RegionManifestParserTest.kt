@@ -28,7 +28,7 @@ class RegionManifestParserTest {
         assertEquals(FixturePackages.FIXTURE_VERSION, manifest.version)
         assertEquals(RegionIdentifiers.SUPPORTED_PACKAGE_FORMAT, manifest.packageFormat)
         assertEquals("2026-11-03T21:24:23Z", manifest.osmTimestamp)
-        assertEquals(13, manifest.components.size)
+        assertEquals(14, manifest.components.size)
         assertEquals(listOf(23.94, 49.94, 23.96, 49.96), manifest.pipeline?.bbox)
         assertEquals(
             setOf("ukraine-final.pmtiles", "lviv-90m-10m.pmtiles", "way-alerts.osm.pbf", "route-relations.osm.pbf"),
@@ -51,6 +51,9 @@ class RegionManifestParserTest {
         val features = manifest.components.single { it.kind == "features" }
         assertEquals("place-features", features.format)
         assertEquals(1, features.formatVersion)
+        val searchFormat = manifest.components.single { it.kind == "search-format" }
+        assertEquals("search-section", searchFormat.format)
+        assertEquals(2, searchFormat.formatVersion)
     }
 
     @Test

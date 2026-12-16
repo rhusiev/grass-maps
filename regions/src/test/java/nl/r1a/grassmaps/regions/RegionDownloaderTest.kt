@@ -56,8 +56,8 @@ class RegionDownloaderTest {
 
                 val installed = success(download(server.baseUrl, token = token))
                 assertEquals(FixturePackages.FIXTURE_VERSION, installed.currentVersion)
-                assertEquals(13, installed.manifest.components.size)
-                assertEquals(140_757L, installed.verifiedBytes)
+                assertEquals(14, installed.manifest.components.size)
+                assertEquals(140_919L, installed.verifiedBytes)
                 assertEquals(
                     listOf("Bearer ${"wrong-token-0123456789"}", "Bearer $token"),
                     server.authorizations(),

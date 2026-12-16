@@ -777,12 +777,35 @@ mod tests {
     }
 
     #[test]
-    fn the_committed_version_one_fixture_still_opens() {
+    fn the_committed_fixture_is_version_two_and_opens_as_version_one_without_its_header() {
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-data/regions/fixture-mini/2026-11-03-1");
         let index = Index::open(&fixture).expect("open the committed fixture");
-        assert_eq!(index.format_version(), format::LEGACY_FORMAT_VERSION);
+        assert_eq!(index.format_version(), format::FORMAT_VERSION);
         assert!(index.place_count() > 0);
+
+        // A version-1 section has no format.bin. The fixture rows carry no
+        // address flag, so its tables without the header are a version-1
+        // section; the legacy path must still open them.
+        let directory = temp_directory();
+        let section = directory.join("section");
+        fs::create_dir_all(&section).expect("create section directory");
+        for name in [
+            format::TERMS_FILE,
+            format::POSTINGS_FILE,
+            format::PLACES_FILE,
+            format::CONTEXT_FILE,
+            format::ENTITIES_FILE,
+            format::KINDS_FILE,
+            format::STRINGS_FILE,
+            features::FEATURES_FILE,
+        ] {
+            fs::copy(fixture.join(name), section.join(name)).expect("copy fixture file");
+        }
+        let legacy = Index::open(&section).expect("open without the header");
+        assert_eq!(legacy.format_version(), format::LEGACY_FORMAT_VERSION);
+        assert!(legacy.place_count() > 0);
+        fs::remove_dir_all(directory).ok();
     }
 
     #[test]

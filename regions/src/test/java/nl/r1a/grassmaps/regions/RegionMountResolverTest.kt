@@ -267,6 +267,7 @@ class RegionMountResolverTest {
     @Test
     fun aVersionTwoSearchSectionWithoutItsFormatFileIsNotSearchable() {
         install(manifest = ::versionTwoSearch)
+        Files.delete(versionDirectory().resolve(SEARCH_FORMAT_FILE))
 
         assertNull("a version-2 table without format.bin is incomplete", mounts().installed.single().search)
     }
@@ -275,10 +276,17 @@ class RegionMountResolverTest {
      * The fixture's search components as a version-2 section: every table and
      * the new `format.bin` declare version 2. The mount checks sizes only, so
      * a stand-in file of the declared size is enough; the reader checks it.
+     * A `search-format` the base manifest already declares (the committed
+     * fixture does) is dropped, so the stand-in below stays the only one.
      */
     private fun versionTwoSearch(manifest: String): String {
         val root = Json.parseToJsonElement(manifest).jsonObject
-        val components = root.getValue("components").jsonArray.map { it.jsonObject }
+        val components =
+            root
+                .getValue("components")
+                .jsonArray
+                .map { it.jsonObject }
+                .filter { it.getValue("kind").jsonPrimitive.content != "search-format" }
         val upgraded =
             components.map { component ->
                 if (component

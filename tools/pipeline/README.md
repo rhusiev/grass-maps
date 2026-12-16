@@ -21,11 +21,10 @@ search section and its feature component come from `cargo run --bin
 build-section`, so the script also needs the Rust toolchain; set `CARGO_HOME` to
 its real path when it is reached through a symlink. The output is deterministic:
 the same source archives and the same builder produce the same bytes and the
-same manifest. The committed package predates the version-2 search section, so
-re-running the script now writes `format.bin` and a version-2 manifest and does
-not reproduce the committed bytes until the package is regenerated and
-committed. The elevation component is already regenerated: only it and its
-manifest entry changed when T-0308 replaced the stand-in.
+same manifest. The committed package is a version-2 search section: it carries
+`format.bin` and its search components declare version 2. The elevation
+component is already regenerated: only it and its manifest entry changed when
+T-0308 replaced the stand-in.
 
 The package is committed because tests must run without the bench repository or
 a multi-gigabyte download. The manifest records each file's size and sha256;
@@ -41,7 +40,7 @@ packages a byte-for-byte copy of `contours.pmtiles` as
 | `map.pmtiles` | `ukraine-final.pmtiles`, Protomaps basemap profile, z12-14 | no |
 | `contours.pmtiles` | `lviv-90m-10m.pmtiles`, Copernicus GLO-30 10 m contours from the 90 m DEM, z9-14 | no |
 | `elevation.bin` | Copernicus GLO-30, 3 arcsec cells (one bbox tile in the fixture) | no |
-| `format.bin`, `terms.fst`, `postings.bin`, `places.bin`, `context.bin`, `entities.bin`, `kinds.bin`, `strings.bin` | the search section, built by `rust/grass-core` from `fixture-places.tsv`; a version-2 build writes `format.bin`, the committed version-1 package has no such file | no |
+| `format.bin`, `terms.fst`, `postings.bin`, `places.bin`, `context.bin`, `entities.bin`, `kinds.bin`, `strings.bin` | the search section, built by `rust/grass-core` from `fixture-places.tsv`; version 2, so it carries `format.bin` | no |
 | `features.bin` | the feature component, built in the same pass | no |
 | `way-alerts.geojson` | extracted by `osm-extract --way-alerts` from the fixture's own small OSM extract `test-data/regions/fixture-mini/way-alerts.osm.pbf`: two crossings, one tunnel, three hazards, one ford and one gate | no |
 | `relations.json` | extracted by `osm-extract --route-relations` from the fixture's own `test-data/regions/fixture-mini/route-relations.osm.pbf`: two parallel hiking routes sharing a track, one hiking route without a symbol, two cycling routes, five cycling node-network numbers, and the bus, proposed, node-only and foot relations that prove the skips | no |
@@ -778,17 +777,16 @@ authored place list: four places inside the fixture bbox, one with a phone,
 website, `opening_hours` and `wheelchair`, one with a brand, one with no tags and
 one with a non-ASCII name. `build-test-region.sh` runs the `build-section` binary
 in `rust/grass-core`, which writes the search files and `features.bin` in one
-pass: eight files for a version-2 build (including `format.bin`) and seven in
-the committed version-1 package. The feature component carries, per place row, the canonical OSM type
+pass: eight files including `format.bin`. The feature component carries, per place row, the canonical OSM type
 and id and the raw tag map; the search table itself keeps its 20-byte row and no
 OSM id.
 
 The committed section is stored unpacked because the reader maps its files
 directly. The single-file `search.idx` container for real oblast packs is not
 built yet; until it is, the package declares each search file as its own
-component with the `search-section` format. A section built now is format
-version 2 and carries `format.bin`; the committed package predates it and is
-version 1, which the reader opens without the header. The feature component is
+component with the `search-section` format. The committed section is format
+version 2 and carries `format.bin`; a version-1 section has no header file,
+which the reader still opens. The feature component is
 a single `features.bin` file with the `place-features` format, version 1.
 
 The Lviv section under `places/src/test/resources/search/lviv/` is the P4a spike

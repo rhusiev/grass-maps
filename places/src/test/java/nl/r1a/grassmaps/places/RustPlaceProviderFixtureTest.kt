@@ -79,6 +79,22 @@ class RustPlaceProviderFixtureTest {
     }
 
     @Test
+    fun `a Cyrillic name is found by its Latin transliteration`() {
+        // The fixture places carry only Cyrillic names (fixture-places.tsv has
+        // no alias column), so a Latin spelling can hit only if the builder
+        // indexed its transliteration variants.
+        for ((query, name) in listOf("levada" to "Кав'ярня Левада", "atb" to "АТБ")) {
+            val hits =
+                (
+                    runBlocking {
+                        provider.search(query, SearchContext(), 5, CancellationHandle.None)
+                    } as Outcome.Success
+                ).value
+            assertTrue("no hit for $query in $hits", hits.any { it.name == name })
+        }
+    }
+
+    @Test
     fun `a non-ASCII brand is searchable and carries its brand tag`() {
         val hits =
             (
@@ -165,9 +181,10 @@ class RustPlaceProviderFixtureTest {
         private const val VERSION_OFFSET = 4
         private const val FIRST_OFFSET_OFFSET = 9
 
-        /** The seven search files plus the feature component. */
+        /** The eight search files plus the feature component. */
         private val SECTION_FILES =
             listOf(
+                "format.bin",
                 "terms.fst",
                 "postings.bin",
                 "places.bin",

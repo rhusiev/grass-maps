@@ -298,8 +298,8 @@ manifest = {
         component("elevation", "elevation.bin", "elevation-grid", 1, None, False),
         # The search segment is the eight files a version-2 reader maps, stored
         # unpacked until the single-file search.idx container lands. `format.bin`
-        # declares the section version; the committed package predates it and is
-        # still version 1, which the reader opens without the header.
+        # declares the section version; a version-1 section without it still
+        # opens in the reader.
         component("search-format", "format.bin", "search-section", 2, None, False),
         component("search-terms", "terms.fst", "search-section", 2, None, False),
         component("search-postings", "postings.bin", "search-section", 2, None, False),

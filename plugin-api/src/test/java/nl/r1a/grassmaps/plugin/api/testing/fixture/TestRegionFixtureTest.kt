@@ -71,6 +71,7 @@ class TestRegionFixtureTest {
     fun theSearchSectionAndFeaturesAreRealComponents() {
         val kinds =
             listOf(
+                "search-format",
                 "search-terms",
                 "search-postings",
                 "search-places",

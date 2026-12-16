@@ -56,6 +56,30 @@ class OpenWaterLayersTest {
         assertFalse(StyleFilters.matches(filter("water__region"), line("kind" to "canal")))
     }
 
+    // The waterway label starts at zoom 13 and named streams carry line
+    // geometry in the z13 tiles, so the stream and river lines must already
+    // be visible there; a label must never promise a feature the style hides.
+    @Test
+    fun aWaterwayLineIsVisibleWhereverItsLabelShows() {
+        for (variant in listOf(style, StyleId("trail-dark"))) {
+            val label = minZoom("water_waterway_label__region", variant)
+            val stream = minZoom("water_stream__region", variant)
+            val river = minZoom("water_river__region", variant)
+
+            assertTrue("$variant stream line at $stream, label at $label", stream <= label)
+            assertTrue("$variant river line at $river, label at $label", river <= label)
+        }
+    }
+
+    private fun minZoom(
+        id: String,
+        variant: StyleId,
+    ): Float =
+        provider
+            .layers(variant)
+            .single { it.spec.id.value == id }
+            .spec.minZoom
+
     private fun polygon(vararg tags: Pair<String, Any>) = mapOf("\$type" to "Polygon", *tags)
 
     private fun line(vararg tags: Pair<String, Any>) = mapOf("\$type" to "LineString", *tags)

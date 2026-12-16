@@ -540,7 +540,7 @@
       "id": "water_stream",
       "type": "line",
       "source-layer": "water",
-      "minzoom": 14,
+      "minzoom": 13,
       "maxzoom": 24,
       "filter": [
         "all",

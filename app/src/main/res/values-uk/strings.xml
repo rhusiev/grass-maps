@@ -270,31 +270,31 @@
     <string name="download_notification_starting">Готуємо завантаження мапи</string>
     <string name="download_notification_use_mobile_data">Завантажити зараз через мобільні дані</string>
     <plurals name="download_notification_waiting">
-        <item quantity="one">Чекаємо на Wi-Fi · %1$d мапа, %2$d МБ</item>
-        <item quantity="few">Чекаємо на Wi-Fi · %1$d мапи, %2$d МБ</item>
-        <item quantity="many">Чекаємо на Wi-Fi · %1$d мап, %2$d МБ</item>
-        <item quantity="other">Чекаємо на Wi-Fi · %1$d мапи, %2$d МБ</item>
+        <item quantity="one">Чекаємо на Wi-Fi · %1$s мапа, %2$s МБ</item>
+        <item quantity="few">Чекаємо на Wi-Fi · %1$s мапи, %2$s МБ</item>
+        <item quantity="many">Чекаємо на Wi-Fi · %1$s мап, %2$s МБ</item>
+        <item quantity="other">Чекаємо на Wi-Fi · %1$s мапи, %2$s МБ</item>
     </plurals>
     <plurals name="download_notification_downloading">
-        <item quantity="one">Завантажуємо %1$d мапу</item>
-        <item quantity="few">Завантажуємо %1$d мапи</item>
-        <item quantity="many">Завантажуємо %1$d мап</item>
-        <item quantity="other">Завантажуємо %1$d мапи</item>
+        <item quantity="one">Завантажуємо %1$s мапу</item>
+        <item quantity="few">Завантажуємо %1$s мапи</item>
+        <item quantity="many">Завантажуємо %1$s мап</item>
+        <item quantity="other">Завантажуємо %1$s мапи</item>
     </plurals>
     <string name="map_update_channel_name">Оновлення мап</string>
     <string name="map_update_channel_description">Повідомляє, коли мапи оновлюються у фоні</string>
     <string name="map_update_applies_at_next_start">Висоти використають нові мапи під час наступного запуску застосунку</string>
     <plurals name="map_update_installed">
-        <item quantity="one">Оновлено %1$d мапу</item>
-        <item quantity="few">Оновлено %1$d мапи</item>
-        <item quantity="many">Оновлено %1$d мап</item>
-        <item quantity="other">Оновлено %1$d мапи</item>
+        <item quantity="one">Оновлено %1$s мапу</item>
+        <item quantity="few">Оновлено %1$s мапи</item>
+        <item quantity="many">Оновлено %1$s мап</item>
+        <item quantity="other">Оновлено %1$s мапи</item>
     </plurals>
     <plurals name="map_update_waiting">
-        <item quantity="one">%1$d оновлення мапи чекає на Wi-Fi</item>
-        <item quantity="few">%1$d оновлення мап чекають на Wi-Fi</item>
-        <item quantity="many">%1$d оновлень мап чекають на Wi-Fi</item>
-        <item quantity="other">%1$d оновлення мап чекають на Wi-Fi</item>
+        <item quantity="one">%1$s оновлення мапи чекає на Wi-Fi</item>
+        <item quantity="few">%1$s оновлення мап чекають на Wi-Fi</item>
+        <item quantity="many">%1$s оновлень мап чекають на Wi-Fi</item>
+        <item quantity="other">%1$s оновлення мап чекають на Wi-Fi</item>
     </plurals>
     <string name="backup_title">Резервна копія</string>
     <string name="backup_description">Один файл із вашими треками, збереженими місцями, профілями, налаштуваннями та історією.</string>

@@ -95,7 +95,7 @@ open class GrassMapsApplication : Application() {
             meteredNetwork = meteredNetworkMonitor(),
             autoUpdateLedgerFileProvider = { File(filesDir, AUTO_UPDATE_LEDGER_PATH) },
             autoUpdateScheduler = AndroidAutoUpdateScheduler(this),
-            autoUpdateNotifier = AndroidAutoUpdateNotifier(this),
+            autoUpdateNotifier = AndroidAutoUpdateNotifier(this, mutableStrings),
             beepSink = AndroidBeepSink(this),
             alertEffectSink = AndroidAlertEffects(this),
             defaultRegionToken = defaultRegionToken(),

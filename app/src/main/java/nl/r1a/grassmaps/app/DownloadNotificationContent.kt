@@ -2,6 +2,7 @@ package nl.r1a.grassmaps.app
 
 import nl.r1a.grassmaps.plugin.api.model.DownloadTransfer
 import nl.r1a.grassmaps.plugin.api.model.DownloadTransferState
+import nl.r1a.grassmaps.plugin.api.service.Strings
 
 /** What the download notification shows, before any string is resolved. */
 internal sealed interface DownloadNotificationContent {
@@ -43,3 +44,44 @@ internal fun downloadNotificationContent(transfers: List<DownloadTransfer>): Dow
     val percent = if (total > 0) (done * PERCENT_SCALE / total).toInt() else null
     return DownloadNotificationContent.Downloading(maps = transfers.size, percent = percent)
 }
+
+/** The resource keys the download notification and its channel draw, resolved by the service. */
+internal object DownloadNotificationStrings {
+    const val STARTING = "download_notification_starting"
+    const val WAITING = "download_notification_waiting"
+    const val DOWNLOADING = "download_notification_downloading"
+    const val USE_MOBILE_DATA = "download_notification_use_mobile_data"
+    const val CHANNEL_NAME = "download_notification_channel_name"
+    const val CHANNEL_DESCRIPTION = "download_notification_channel_description"
+}
+
+/**
+ * The notification title for [content] in the language [strings] carries. The
+ * service resolves it through the in-app strings: its own resources follow the
+ * phone's language instead.
+ */
+internal fun downloadNotificationTitle(
+    content: DownloadNotificationContent?,
+    strings: Strings,
+): String =
+    when (content) {
+        is DownloadNotificationContent.WaitingForWifi -> {
+            strings.resolveQuantity(
+                DownloadNotificationStrings.WAITING,
+                content.maps,
+                listOf(content.maps.toString(), content.megabytes.toString()),
+            )
+        }
+
+        is DownloadNotificationContent.Downloading -> {
+            strings.resolveQuantity(
+                DownloadNotificationStrings.DOWNLOADING,
+                content.maps,
+                listOf(content.maps.toString()),
+            )
+        }
+
+        null -> {
+            strings.resolve(DownloadNotificationStrings.STARTING)
+        }
+    }

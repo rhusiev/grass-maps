@@ -71,7 +71,26 @@ class DownloadServiceTest {
         assertTrue("the service shows download state before its foreground start", start < collect)
     }
 
+    /**
+     * The download notification followed the phone's language under a Ukrainian app (post-v1 priority 2).
+     * A service cannot run on the JVM, so its string source is pinned here and the
+     * rendered text is proven by the instrumented locale test.
+     */
+    @Test
+    fun theServiceDrawsEveryStringInTheAppLanguage() {
+        val service = File(SERVICE).readText()
+        val notifier = File(AUTO_UPDATE_NOTIFIER).readText()
+
+        assertFalse("download service still reads the phone language", service.contains("getString("))
+        assertFalse(service.contains("getQuantityString("))
+        assertTrue(service.contains("mutableStrings.active.collect"))
+        assertFalse("map update notice still reads the phone language", notifier.contains("getString("))
+        assertFalse(notifier.contains("getQuantityString("))
+        assertFalse(notifier.contains("context.resources"))
+    }
+
     private companion object {
         const val SERVICE = "src/main/java/nl/r1a/grassmaps/app/DownloadService.kt"
+        const val AUTO_UPDATE_NOTIFIER = "src/main/java/nl/r1a/grassmaps/app/AndroidAutoUpdateNotifier.kt"
     }
 }

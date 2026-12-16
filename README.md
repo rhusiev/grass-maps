@@ -4514,6 +4514,9 @@ builds require. A stop that arrives while the service is starting is deferred
 until after its `startForeground` call, because destroying the service first
 makes Android kill the process with `ForegroundServiceDidNotStartInTimeException`.
 Its notification shows "Downloading N maps" with a progress bar.
+Its title, its mobile-data action and its channel name and description use the
+in-app language; a language change redraws the notification and renames the
+channel at once, keeping the channel's settings.
 The transfer itself runs in the store's single worker, not in the service.
 `MobileDataPolicy` is `WIFI_ONLY` (default) or `ANY`, stored in
 `settings/downloads.json` by `DownloadsSettings` and set with
@@ -4546,7 +4549,8 @@ retries and a dead server is asked once a day, not in a loop.
 enforces the unmetered-network constraint itself. The job is `persisted`
 (`RECEIVE_BOOT_COMPLETED`) and requires an unmetered network under `WIFI_ONLY`.
 `AutoUpdateJobService` runs the window. The notification in channel
-`map_updates` reads "N maps updated" or "N map updates wait for Wi-Fi", and says
+`map_updates` reads "N maps updated" or "N map updates wait for Wi-Fi" in the
+in-app language at post time, and says
 that the maps apply the next time the app starts. The job ends only when the
 queued update installs or waits for Wi-Fi, because a background start of
 `DownloadService` is refused on Android 12 and later and nothing else keeps the

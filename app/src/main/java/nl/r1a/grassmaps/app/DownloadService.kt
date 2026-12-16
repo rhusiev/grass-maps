@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import nl.r1a.grassmaps.plugin.api.service.Strings
 
 /**
  * The dataSync foreground service that keeps region downloads alive while the
@@ -38,10 +39,14 @@ import kotlinx.coroutines.launch
  */
 class DownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var strings: Strings
     private var foregroundStarted = false
+    private var currentContent: DownloadNotificationContent? = null
+    private var finished = false
 
     override fun onCreate() {
         super.onCreate()
+        strings = (application as GrassMapsApplication).mutableStrings
         createChannel()
         startForegroundSafely(notificationFor(null))
         if (!foregroundStarted) {
@@ -56,6 +61,10 @@ class DownloadService : Service() {
         }
         scope.launch {
             store.data.collect { data -> show(downloadNotificationContent(data.transfers)) }
+        }
+        // A language change redraws the notification and renames its channel at once.
+        scope.launch {
+            (application as GrassMapsApplication).mutableStrings.active.collect { redrawInAppLanguage() }
         }
     }
 
@@ -86,8 +95,18 @@ class DownloadService : Service() {
         super.onDestroy()
     }
 
+    private fun redrawInAppLanguage() {
+        if (finished || !foregroundStarted) {
+            return
+        }
+        createChannel()
+        getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notificationFor(currentContent))
+    }
+
     private fun show(content: DownloadNotificationContent?) {
+        currentContent = content
         if (content == null) {
+            finished = true
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
@@ -120,8 +139,9 @@ class DownloadService : Service() {
     private fun notificationFor(content: DownloadNotificationContent?): Notification {
         val builder =
             Notification
-                .Builder(this, CHANNEL_ID)
+                .Builder(this, DOWNLOAD_NOTIFICATION_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle(downloadNotificationTitle(content, strings))
                 .setContentIntent(openIntent())
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setOngoing(true)
@@ -129,26 +149,15 @@ class DownloadService : Service() {
                 .setShowWhen(false)
         when (content) {
             is DownloadNotificationContent.WaitingForWifi -> {
-                builder.setContentTitle(
-                    resources.getQuantityString(
-                        R.plurals.download_notification_waiting,
-                        content.maps,
-                        content.maps,
-                        content.megabytes,
-                    ),
-                )
                 builder.addAction(useMobileDataAction())
             }
 
             is DownloadNotificationContent.Downloading -> {
-                builder.setContentTitle(
-                    resources.getQuantityString(R.plurals.download_notification_downloading, content.maps, content.maps),
-                )
                 content.percent?.let { builder.setProgress(PERCENT_MAX, it, false) }
             }
 
             null -> {
-                builder.setContentTitle(getString(R.string.download_notification_starting))
+                Unit
             }
         }
         return builder.build()
@@ -159,7 +168,7 @@ class DownloadService : Service() {
         return Notification.Action
             .Builder(
                 Icon.createWithResource(this, android.R.drawable.stat_sys_download),
-                getString(R.string.download_notification_use_mobile_data),
+                strings.resolve(DownloadNotificationStrings.USE_MOBILE_DATA),
                 PendingIntent.getService(
                     this,
                     USE_MOBILE_DATA_REQUEST,
@@ -181,19 +190,7 @@ class DownloadService : Service() {
 
     private fun createChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) {
-            return
-        }
-        val channel =
-            NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.download_notification_channel_name),
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = getString(R.string.download_notification_channel_description)
-                setShowBadge(false)
-            }
-        manager.createNotificationChannel(channel)
+        ensureDownloadChannel(manager, strings)
     }
 
     companion object {
@@ -201,10 +198,35 @@ class DownloadService : Service() {
 
         const val ACTION_USE_MOBILE_DATA = "nl.r1a.grassmaps.app.action.DOWNLOAD_USE_MOBILE_DATA"
         private const val TAG = "DownloadService"
-        private const val CHANNEL_ID = "downloads"
         private const val NOTIFICATION_ID = 4505
         private const val USE_MOBILE_DATA_REQUEST = 1
         private const val OPEN_REQUEST = 2
         private const val PERCENT_MAX = 100
     }
+}
+
+/** The downloads channel id. One id for every language, so its name can follow the in-app language. */
+internal const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = "downloads"
+
+/**
+ * Creates the downloads channel, or renames an existing one in the language
+ * [strings] carries. Android keeps the channel's importance and the user's
+ * settings when the same id is created again and updates only its name and
+ * description, so a language change re-applies the localized copy here
+ * instead of deleting the channel.
+ */
+internal fun ensureDownloadChannel(
+    manager: NotificationManager,
+    strings: Strings,
+) {
+    val channel =
+        NotificationChannel(
+            DOWNLOAD_NOTIFICATION_CHANNEL_ID,
+            strings.resolve(DownloadNotificationStrings.CHANNEL_NAME),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = strings.resolve(DownloadNotificationStrings.CHANNEL_DESCRIPTION)
+            setShowBadge(false)
+        }
+    manager.createNotificationChannel(channel)
 }

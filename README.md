@@ -1118,14 +1118,13 @@ tile serves it. Both packs come from one country build, so a tile on a border is
 present in both neighbours byte for byte. The second copy is therefore never
 requested, and a border label draws once.
 The `world` pack (T-0502) is the one pack from another build: z0-z7 whole-world
-tiles, about 190 MB, a map-only package with no `features` component. Only region `world` may
+tiles, the bench `world-overview-borders` archive at 42,992,597 B, a map-only package with no `features` component. Only region `world` may
 omit it. It holds
 no z8+ tile and an oblast pack holds no z0-z7 tile, so the two never serve the
 same tile, and the style draws `world` layers up to z7 and `region` layers from
 z8. With an oblast installed the oblast draws at its zooms. With the world pack
 alone the map opens on a world camera (`MapSources.WORLD_CAMERA`, 49 N 31 E at
-z4), draws up to z7 and stays blank above that: there is no overzoom. The
-overview is 1.9x the 100 MB top of the planned 50-100 MB budget, on purpose.
+z4), draws up to z7 and stays blank above that: there is no overzoom.
 Its credit lines (OpenStreetMap contributors, Natural Earth, Protomaps schema)
 are in the manifest and the catalogue. The map's credit pill shows only a
 source's own `attribution`, and no vector source sets one, so these lines are

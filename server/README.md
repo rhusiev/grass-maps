@@ -36,8 +36,8 @@ so `publish-packs.py` builds the archive from it.
 
 The `world` region (T-0502, `oblast_pipeline.py world`) is published the same
 way: it is one more region directory with a `map` part and kind `world` in the
-catalogue, about 190 MB, so a `Range` resume matters more for it than for an
-oblast.
+catalogue, about 43 MB (the bench `world-overview-borders` archive), so a
+`Range` resume matters more for it than for an oblast part.
 
 ## Configuration
 

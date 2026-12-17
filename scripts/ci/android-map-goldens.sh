@@ -6,8 +6,8 @@
 # T-0015 fixture asset, no region package and no archive. The oblast profile is
 # local acceptance: pass --region-package with an installed T-0015-shaped
 # package built from the bench archives. The 59 MB archive never enters CI.
-# The world profile (T-0502) is the same kind of run with only the 190 MB world
-# overview installed: it captures both sides of the antimeridian at one zoom.
+# The world profile (T-0502) is the same kind of run with only the 43 MB bench
+# world-overview-borders pack installed: it captures both sides of the antimeridian at one zoom.
 #
 # On this machine the script re-executes under the `gm-emulator` slot and boots
 # the AVD when no device is attached. CI boots its own emulator.
@@ -22,7 +22,7 @@
 #       --region-package /hdd/t-0102-evidence/region/ua-46/2026-11-05-bench \
 #       --output /hdd/t-0102-evidence/oblast [APK]
 #   ./scripts/ci/android-map-goldens.sh --profile world \
-#       --region-package /hdd/t-0502-world/out/world/2026-11-16 [--update] [APK]
+#       --region-package /hdd/claude-navapp/world-goldens/pkg-adopted/world/2026-12-13 [--update] [APK]
 #
 # The fixture, meadow, trail and raster profiles run with contours off, which keeps
 # their existing references valid; the contours profile runs with the fixture's

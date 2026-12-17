@@ -424,9 +424,9 @@ class WorldPackageTest(unittest.TestCase):
             "out": self.out,
             "version": "2026-11-16",
             "osmTimestamp": "2026-11-16T04:00:00Z",
-            "mapArchive": "protomaps 20261116",
+            "mapArchive": "bench world-overview-borders (build-overview.sh)",
             "mapSha256": "f" * 64,
-            "schema": "protomaps basemap 4.15.2",
+            "schema": "bench basemaps-final profile, build-overview.sh",
             "tool": "oblast_pipeline.py world",
         }
 
@@ -439,6 +439,9 @@ class WorldPackageTest(unittest.TestCase):
         written = json.loads((self.out / "world" / "2026-11-16" / "manifest.json").read_text())
         self.assertEqual(written["region"], "world")
         self.assertEqual(written["pipeline"]["bbox"], pipeline.WORLD_BBOX)
+        self.assertEqual(written["pipeline"]["mapSource"]["extraction"], pipeline.WORLD_EXTRACTION)
+        self.assertNotIn("protomaps daily", written["pipeline"]["mapSource"]["extraction"])
+        self.assertIn("build-overview.sh", written["pipeline"]["mapSource"]["extraction"])
         self.assertIn("Natural Earth (public domain)", written["pipeline"]["mapSource"]["attribution"])
         outline = json.loads((self.out / "outlines" / "world.geojson").read_text())
         self.assertEqual(outline["features"][0]["geometry"]["type"], "Polygon")

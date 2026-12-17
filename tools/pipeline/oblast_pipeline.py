@@ -92,10 +92,10 @@ WORLD_NAME = {"en": "World overview", "uk": "Огляд світу"}
 WORLD_MAP_FILE = "map.pmtiles"
 WORLD_MIN_ZOOM = 0
 WORLD_MAX_ZOOM = 7
-# Web Mercator stops at this latitude, the edge of the Protomaps world tiles.
+# Web Mercator stops at this latitude, the edge of the world tiles.
 WORLD_MAX_LATITUDE = 85.0511287798
 WORLD_BBOX = [-180.0, -WORLD_MAX_LATITUDE, 180.0, WORLD_MAX_LATITUDE]
-WORLD_EXTRACTION = "pmtiles extract --maxzoom=7 <protomaps daily build>"
+WORLD_EXTRACTION = "bench scripts/build-overview.sh (Natural Earth + osmdata sea/land polygons + Ukraine PBF, z0-7)"
 
 PMTILES_MAGIC = b"PMTiles"
 PMTILES_VERSION = 3

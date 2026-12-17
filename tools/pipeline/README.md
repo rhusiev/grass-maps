@@ -528,25 +528,32 @@ part). The package is map-only. Its manifest has no `features` component, which
 ```
 agent-lock run gm-data --timeout 20m -- nice -n 15 ionice -c3 \
   python3 -I tools/pipeline/oblast_pipeline.py world \
-    --pmtiles /hdd/t-0502-world/world-z7.pmtiles --out /hdd/t-0502-world/out \
-    --version 2026-11-16 --osm-timestamp 2026-11-16T04:00:00Z \
-    --map-archive "protomaps-basemap-20261116 (pmtiles extract --maxzoom=7)" \
-    --schema "protomaps basemap 4.15.2, planetiler 0.10.2"
+    --pmtiles /hdd/drive/Projects/Life/grass-maps-bench/data/world-overview-borders.pmtiles \
+    --out /hdd/claude-navapp/world-goldens/pkg-adopted \
+    --version 2026-12-13 --osm-timestamp 2026-11-04T00:00:00Z \
+    --map-archive "bench world-overview-borders (build-overview.sh, protomaps-basemap-HEAD profile)" \
+    --schema "bench basemaps-final profile, build-overview.sh"
 ```
 
 The command reads the PMTiles header and refuses an archive that is not vector
 tiles or does not span exactly z0-z7. It hard-links the archive into the
-package (a copy on another file system), so the 190 MB file is not duplicated.
+package (a copy on another file system), so the 43 MB file is not duplicated.
 `write_catalog` keeps an existing world entry, so an oblast rebuild into the
 same output directory does not drop it.
 
-Measured: `world-z7.pmtiles` is 189,868,812 B, sha256 `539a1623...`. The input
-is a Protomaps daily build 20261116 extract (schema 4.15.2, planetiler 0.10.2,
-replication time 2026-11-16T04:00:00Z). The package is the same bytes under the
-`map` component. The size is over the 50-100 MB design budget on purpose (user
-decision for T-0502). Attribution: OpenStreetMap contributors (ODbL), Natural
-Earth (public domain) and the Protomaps basemap schema. The pipeline does not
-upload anything: `server/publish-packs.py` zips the directory.
+Measured: `world-overview-borders.pmtiles` is 42,992,597 B, sha256
+`ff53619dbcb36a0b18d41a7af90533230f36adc52ded5b8ae1c57fceb32247ec`. The input
+is the grass-maps-bench world overview archive: Natural Earth, the osmdata
+sea/land polygons and the Ukraine PBF through the bench
+`scripts/build-overview.sh` with the Protomaps basemap profile (the
+`-borders` build of 2026-12-13, which drops the Donetsk and Luhansk
+Breakaway lines wholly inside the OSM extract). The package is the same bytes
+under the `map` component. The former source, a Protomaps daily build
+20261116 extract (189,868,812 B), was pruned upstream with no surviving copy,
+so the world golden refs were recaptured from this bench pack. Attribution:
+OpenStreetMap contributors and osmdata polygons (ODbL), Natural Earth
+(public domain) and the Protomaps basemap schema (BSD-3-Clause). The pipeline
+does not upload anything: `server/publish-packs.py` zips the directory.
 
 ### Measured all-oblast build (T-0501)
 

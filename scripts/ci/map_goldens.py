@@ -271,7 +271,7 @@ TRACK_CASES = {
 # T-0506: the installed oblasts highlighted on the world overview. The
 # fixture marks three Galician oblasts installed, so the frame shows a
 # highlighted block with its neighbours plain. It is the world profile's, which
-# draws from the 190 MB world package, so it is local acceptance like the rest.
+# draws from the 43 MB bench world package, so it is local acceptance like the rest.
 REGION_HIGHLIGHT_CASES = {
     "world": (("region-highlights-z6", 49.2, 24.4, 6.0, 0.0, 0.0),),
 }

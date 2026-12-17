@@ -565,6 +565,7 @@ class FavouritesStore(
 
                         is Outcome.Success -> {
                             cached = canonicalize(parsed.value.snapshot)
+                            revisionState.value += 1
                             // The library the receipts describe is gone, so an
                             // undo from before the restore cannot re-add a record
                             // or a list to the library that replaced it.

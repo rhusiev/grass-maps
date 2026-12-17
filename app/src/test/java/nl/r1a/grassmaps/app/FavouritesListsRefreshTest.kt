@@ -74,6 +74,29 @@ class FavouritesListsRefreshTest {
             )
         }
 
+    @Test
+    fun aRestoreReachesTheOpenSheet() =
+        runBlocking {
+            val container = container()
+            container.add()
+            val lists = container.lists()
+            lists.await { it.points.isNotEmpty() }
+            val document =
+                when (val exported = container.favourites.export()) {
+                    is Outcome.Success -> exported.value
+                    is Outcome.Failure -> throw AssertionError("export failed: ${exported.error}")
+                }
+            assertEquals(Outcome.Success(Unit), container.favourites.save(FavouritesSnapshot()))
+            lists.await { it.points.isEmpty() }
+
+            assertEquals(Outcome.Success(Unit), container.favourites.restore(document))
+
+            assertEquals(
+                listOf(NAME),
+                lists.await { it.points.isNotEmpty() }.points.map { it.name },
+            )
+        }
+
     private fun container(): AppContainer =
         AppContainer(
             strings = KeyOnlyStrings,

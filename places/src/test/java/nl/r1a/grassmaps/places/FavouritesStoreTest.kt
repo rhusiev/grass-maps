@@ -55,6 +55,26 @@ class FavouritesStoreTest {
         }
 
     @Test
+    fun aReplaceRaisesTheRevisionAndAFailedReplaceDoesNot() =
+        runTest {
+            val store = FavouritesStore(file)
+            store.save(snapshot())
+            assertEquals(1L, store.revision.value)
+            val document =
+                when (val exported = store.export()) {
+                    is Outcome.Success -> exported.value
+                    is Outcome.Failure -> throw AssertionError("export failed: ${exported.error}")
+                }
+
+            assertEquals(Outcome.Success(Unit), store.replace(document))
+            assertEquals(2L, store.revision.value)
+
+            val corrupt = "<gpx version=\"1.1\"><wpt lat=\"49.8"
+            assertEquals(Outcome.Failure(AppError.CorruptData), store.replace(corrupt.toByteArray()))
+            assertEquals(2L, store.revision.value)
+        }
+
+    @Test
     fun aCorruptStoreFileIsATypedErrorAndIsNotOverwritten() =
         runTest {
             file.parentFile?.mkdirs()

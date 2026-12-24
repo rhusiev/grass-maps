@@ -116,7 +116,7 @@ class SettingsIndexContentTest {
         assertEquals(listOf("Profiles"), english.filtered("profiles").rows.map { it.title })
         assertEquals(listOf("Map downloads"), english.filtered("DOWNLOAD").rows.map { it.title })
         assertEquals(listOf("Профілі"), ukrainian.filtered("ПРОФІ").rows.map { it.title })
-        assertEquals(listOf("Завантаження карт"), ukrainian.filtered("завантаження").rows.map { it.title })
+        assertEquals(listOf("Завантаження мап"), ukrainian.filtered("завантаження").rows.map { it.title })
     }
 
     @Test
@@ -193,7 +193,7 @@ class SettingsIndexContentTest {
                 "settings.index.row.appearance" to if (english) "Appearance" else "Вигляд",
                 "settings.index.row.tracks" to if (english) "Tracks" else "Треки",
                 "settings.index.row.plugins" to if (english) "Plugins" else "Плагіни",
-                "settings.index.row.downloads" to if (english) "Map downloads" else "Завантаження карт",
+                "settings.index.row.downloads" to if (english) "Map downloads" else "Завантаження мап",
                 "settings.index.row.saved" to if (english) "Saved" else "Збережене",
                 "settings.index.row.backup" to if (english) "Backup" else "Резервна копія",
                 "settings.index.search" to if (english) "Search settings" else "Пошук налаштувань",

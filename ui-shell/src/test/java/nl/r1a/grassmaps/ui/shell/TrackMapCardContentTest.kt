@@ -73,7 +73,7 @@ class TrackMapCardContentTest {
         assertEquals("Приховати", content.visibilityAction)
         assertEquals("7,5 км · 219 м вгору · 2 год 41 хв", content.stats)
         assertEquals(
-            "Прихований на карті",
+            "Прихований на мапі",
             trackMapCardContent(CARD.copy(hidden = true), MapStrings(UKRAINIAN), UKRAINIAN_LOCALE).hiddenNotice,
         )
     }
@@ -139,7 +139,7 @@ class TrackMapCardContentTest {
                 "track_card_colour" to "Колір",
                 "track_card_hide" to "Приховати",
                 "track_card_show" to "Показати",
-                "track_card_hidden" to "Прихований на карті",
+                "track_card_hidden" to "Прихований на мапі",
                 "track_card_ascent" to "%1\$s вгору",
                 "track_card_colour_choice" to "Колір %1\$s",
                 "unit_distance_metres" to "%1\$s м",

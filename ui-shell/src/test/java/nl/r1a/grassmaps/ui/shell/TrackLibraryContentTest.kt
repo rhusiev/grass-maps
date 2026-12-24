@@ -201,11 +201,11 @@ class TrackLibraryContentTest {
         val row = trackLibraryContent(state, strings(UKRAINIAN, APP_UKRAINIAN), Locale.forLanguageTag("uk")).rows.first()
         val edit = trackEditContent(row, state, strings(UKRAINIAN, APP_UKRAINIAN))
 
-        assertEquals("Показати на карті", edit.visibilityLabel)
-        assertEquals("Коли вимкнено, трек не малюється на карті", edit.visibilityNote)
+        assertEquals("Показати на мапі", edit.visibilityLabel)
+        assertEquals("Коли вимкнено, трек не малюється на мапі", edit.visibilityNote)
 
         val hiddenContent = trackLibraryContent(hiddenFirstTrack(), strings(UKRAINIAN, APP_UKRAINIAN), Locale.forLanguageTag("uk"))
-        assertEquals("Прихований на карті", hiddenContent.rows.first().hiddenNotice)
+        assertEquals("Прихований на мапі", hiddenContent.rows.first().hiddenNotice)
     }
 
     @Test

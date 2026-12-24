@@ -67,7 +67,7 @@ class SearchOnlineNoticeTest {
         val notice = searchOnlineNotice(UKRAINIAN_LABELS, onlineEnabled = false, positionAllowed = false)
 
         assertEquals(
-            "Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту та вашу IP-адресу до photon.komoot.io. Позиція на карті не надсилається.",
+            "Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту та вашу IP-адресу до photon.komoot.io. Позиція на мапі не надсилається.",
             notice.text,
         )
         assertEquals("Увімкнути онлайн-пошук", notice.action)
@@ -164,16 +164,16 @@ class SearchOnlineNoticeTest {
                 hint = "Назва, вулиця або номер будинку",
                 close = "Закрити пошук",
                 noMatches = "Немає збігів",
-                notReady = "Для цих карт немає пошукового індексу",
+                notReady = "Для цих мап немає пошукового індексу",
                 loading = "Пошук",
                 onlineOffSendsPosition =
-                    "Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту, вашу IP-адресу та позицію на карті до photon.komoot.io.",
+                    "Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту, вашу IP-адресу та позицію на мапі до photon.komoot.io.",
                 onlineOffNoPosition =
-                    "Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту та вашу IP-адресу до photon.komoot.io. Позиція на карті не надсилається.",
+                    "Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту та вашу IP-адресу до photon.komoot.io. Позиція на мапі не надсилається.",
                 onlineOnSendsPosition =
-                    "Онлайн-результати надходять від Photon (photon.komoot.io) та учасників OpenStreetMap. Ваша позиція на карті надсилається.",
+                    "Онлайн-результати надходять від Photon (photon.komoot.io) та учасників OpenStreetMap. Ваша позиція на мапі надсилається.",
                 onlineOnNoPosition =
-                    "Онлайн-результати надходять від Photon (photon.komoot.io) та учасників OpenStreetMap. Ваша позиція на карті не надсилається.",
+                    "Онлайн-результати надходять від Photon (photon.komoot.io) та учасників OpenStreetMap. Ваша позиція на мапі не надсилається.",
                 onlineEnable = "Увімкнути онлайн-пошук",
                 onlineDisable = "Вимкнути онлайн-функцію",
                 onlineBadge = "Онлайн",

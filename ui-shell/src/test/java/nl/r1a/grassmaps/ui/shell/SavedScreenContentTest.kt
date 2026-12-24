@@ -42,10 +42,10 @@ class SavedScreenContentTest {
 
         assertEquals("Збережене", content.title)
         assertEquals("6 місць у 3 групах", content.subtitle)
-        assertEquals("2 з 3 на карті", content.onMapSummary)
-        assertEquals("Приховати Home & work на карті", content.groups[0].visibilityLabel)
-        assertEquals("Показати Coffee на карті", content.groups[1].visibilityLabel)
-        assertEquals("3 місця · не на карті", content.groups[1].summary)
+        assertEquals("2 з 3 на мапі", content.onMapSummary)
+        assertEquals("Приховати Home & work на мапі", content.groups[0].visibilityLabel)
+        assertEquals("Показати Coffee на мапі", content.groups[1].visibilityLabel)
+        assertEquals("3 місця · не на мапі", content.groups[1].summary)
     }
 
     /** Round 9: one group read "у 1 група", and the Tracks tab carried the word for routes. */

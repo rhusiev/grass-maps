@@ -40,7 +40,7 @@ class RoutePlanRecoveryWiringTest {
             english.resolve(GUIDANCE_KEY),
         )
         assertEquals(
-            "Відкрийте Завантаження карт, щоб встановити відсутню карту",
+            "Відкрийте Завантаження мап, щоб встановити відсутню мапу",
             ukrainian.resolve(GUIDANCE_KEY),
         )
         assertFalse(

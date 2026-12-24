@@ -49,11 +49,11 @@
     </plurals>
     <string name="saved_screen_subtitle">%1$s у %2$s</string>
     <string name="saved_screen_subtitle_no_list">%1$s, %2$s без списку</string>
-    <string name="saved_screen_on_map_summary">%1$s з %2$s на карті</string>
-    <string name="saved_screen_group_on_map">%1$s · на карті</string>
-    <string name="saved_screen_group_off_map">%1$s · не на карті</string>
-    <string name="saved_screen_hide_group">Приховати %1$s на карті</string>
-    <string name="saved_screen_show_group">Показати %1$s на карті</string>
+    <string name="saved_screen_on_map_summary">%1$s з %2$s на мапі</string>
+    <string name="saved_screen_group_on_map">%1$s · на мапі</string>
+    <string name="saved_screen_group_off_map">%1$s · не на мапі</string>
+    <string name="saved_screen_hide_group">Приховати %1$s на мапі</string>
+    <string name="saved_screen_show_group">Показати %1$s на мапі</string>
     <string name="saved_screen_more">Ще %1$s у %2$s</string>
     <string name="saved_screen_tab_places">Місця</string>
     <string name="saved_screen_tab_tracks">Треки</string>
@@ -62,7 +62,7 @@
         <item quantity="few">Пошук серед %1$s збережених місць</item>
         <item quantity="many">Пошук серед %1$s збережених місць</item>
     </plurals>
-    <string name="saved_screen_map">Карта</string>
+    <string name="saved_screen_map">Мапа</string>
     <string name="saved_screen_sort">Сортування</string>
     <string name="saved_screen_add">Додати</string>
     <string name="saved_screen_tracks_empty">Збережені треки відображаються на екрані «Треки»</string>
@@ -73,7 +73,7 @@
     <string name="saved_screen_cancel">Скасувати</string>
     <string name="saved_screen_recolour">Колір для %1$s</string>
     <string name="saved_screen_place_actions">Дії для «%1$s»</string>
-    <string name="saved_screen_show_on_map">Показати на карті</string>
+    <string name="saved_screen_show_on_map">Показати на мапі</string>
     <string name="saved_screen_rename">Перейменувати</string>
     <string name="saved_screen_save">Зберегти</string>
     <string name="saved_screen_name_empty">Введіть назву</string>
@@ -92,10 +92,10 @@
     <string name="search_not_ready">Для офлайн-пошуку потрібна завантажена мапа області з пошуковим індексом.</string>
     <string name="search_not_ready_action">Відкрити завантаження, щоб отримати область</string>
     <string name="search_loading">Пошук</string>
-    <string name="search_online_off_sends_position">Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту, вашу IP-адресу та позицію на карті до photon.komoot.io.</string>
-    <string name="search_online_off_no_position">Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту та вашу IP-адресу до photon.komoot.io. Позиція на карті не надсилається.</string>
-    <string name="search_online_on_sends_position">Онлайн-результати надходять від Photon (photon.komoot.io) та учасників OpenStreetMap. Ваша позиція на карті надсилається.</string>
-    <string name="search_online_on_no_position">Онлайн-результати надходять від Photon (photon.komoot.io) та учасників OpenStreetMap. Ваша позиція на карті не надсилається.</string>
+    <string name="search_online_off_sends_position">Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту, вашу IP-адресу та позицію на мапі до photon.komoot.io.</string>
+    <string name="search_online_off_no_position">Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту та вашу IP-адресу до photon.komoot.io. Позиція на мапі не надсилається.</string>
+    <string name="search_online_on_sends_position">Онлайн-результати надходять від Photon (photon.komoot.io) та учасників OpenStreetMap. Ваша позиція на мапі надсилається.</string>
+    <string name="search_online_on_no_position">Онлайн-результати надходять від Photon (photon.komoot.io) та учасників OpenStreetMap. Ваша позиція на мапі не надсилається.</string>
     <string name="search_online_enable">Увімкнути онлайн-пошук</string>
     <string name="search_online_disable">Вимкнути онлайн-функцію</string>
     <string name="search_online_badge">Онлайн</string>
@@ -166,7 +166,7 @@
     </plurals>
     <string name="search_result_distance_metres">%1$d м</string>
     <string name="search_result_distance_kilometres">%1$.1f км</string>
-    <string name="search_chip_show_on_map">Показати %1$d на карті</string>
+    <string name="search_chip_show_on_map">Показати %1$d на мапі</string>
     <string name="search_chip_open_now">Відкрито зараз</string>
     <string name="search_chip_open_now_unavailable">Години роботи для цих результатів недоступні</string>
 
@@ -187,9 +187,9 @@
     <string name="nav_screen_auto_zoom">Автомасштаб</string>
     <string name="nav_screen_auto_zoom_detail">Залежить від вашої швидкості</string>
     <string name="nav_screen_auto_centre">Автоцентрування</string>
-    <string name="nav_screen_auto_centre_detail">Через 5 с після переміщення карти</string>
+    <string name="nav_screen_auto_centre_detail">Через 5 с після переміщення мапи</string>
     <string name="nav_screen_3d">3D-вигляд</string>
-    <string name="nav_screen_3d_detail">Нахиляє карту на 45°</string>
+    <string name="nav_screen_3d_detail">Нахиляє мапу на 45°</string>
     <string name="nav_screen_reset">Скинути до профілю</string>
     <string name="nav_screen_back">Назад</string>
     <string name="nav_screen_speed_current">Зараз</string>
@@ -319,7 +319,7 @@
     <string name="track_card_colour">Колір</string>
     <string name="track_card_hide">Приховати</string>
     <string name="track_card_show">Показати</string>
-    <string name="track_card_hidden">Прихований на карті</string>
+    <string name="track_card_hidden">Прихований на мапі</string>
     <string name="track_card_ascent">%1$s вгору</string>
     <string name="track_card_colour_choice">Колір %1$s</string>
     <string name="follow_track_title">Рухатися треком %1$s</string>
@@ -404,8 +404,8 @@
     <string name="track_library_folder">Тека</string>
     <string name="track_library_description">Опис</string>
     <string name="track_library_description_note">HTML з GPX показується як форматування тексту; скрипти й зображення видалено</string>
-    <string name="track_library_show_on_map">Показати на карті</string>
-    <string name="track_library_show_on_map_note">Коли вимкнено, трек не малюється на карті</string>
+    <string name="track_library_show_on_map">Показати на мапі</string>
+    <string name="track_library_show_on_map_note">Коли вимкнено, трек не малюється на мапі</string>
     <string name="track_library_cancel">Скасувати</string>
     <string name="track_library_save">Зберегти</string>
     <string name="track_library_folder_name">Назва теки</string>
@@ -521,9 +521,9 @@
     <string name="map_layout_add_description">Додати кнопку або віджет</string>
     <string name="map_layout_place_description">Додати до розкладки: %1$s</string>
     <string name="map_layout_remove_description">Прибрати з розкладки: %1$s</string>
-    <string name="map_layout_edit_on_map">Змінити на карті</string>
-    <string name="map_layout_done_editing">Завершити редагування на карті</string>
-    <string name="map_layout_edit_on_map_description">Змінювати кнопки та віджети карти безпосередньо</string>
+    <string name="map_layout_edit_on_map">Змінити на мапі</string>
+    <string name="map_layout_done_editing">Завершити редагування на мапі</string>
+    <string name="map_layout_edit_on_map_description">Змінювати кнопки та віджети мапи безпосередньо</string>
     <string name="map_layout_button_zoom_in">Наблизити</string>
     <string name="map_layout_button_zoom_out">Віддалити</string>
     <string name="map_layout_button_compass">Компас</string>

@@ -12,7 +12,7 @@
     <string name="plugin.file_gpx.description">Імпортує треки, маршрути та точки з GPX 1.0 і 1.1.</string>
     <string name="plugin.dev_tools.name">Інструменти розробника</string>
     <string name="plugin.dev_tools.description">Запускає відтворення GPX і показує частоту кадрів і пам\'ять.</string>
-    <string name="plugin.map_controls.name">Керування картою</string>
+    <string name="plugin.map_controls.name">Керування мапою</string>
     <string name="plugin.map_controls.description">Режими камери, компас, зсув позначки позиції та масштабна лінійка.</string>
     <string name="plugin.point_info.name">Інформація про точку</string>
     <string name="plugin.point_info.description">Відстань і азимут від вашого місця до точки, яку ви натиснули й утримали.</string>
@@ -23,7 +23,7 @@
     <string name="control_zoom_in_description">Наблизити</string>
     <string name="control_zoom_out_label">-</string>
     <string name="control_zoom_out_description">Віддалити</string>
-    <string name="control_zoom_slider_description">Масштаб карти. Потягніть, щоб змінити.</string>
+    <string name="control_zoom_slider_description">Масштаб мапи. Потягніть, щоб змінити.</string>
     <string name="control_compass_label">П</string>
     <string name="control_compass_description">Компас. Натисніть, щоб повернути на північ.</string>
     <string name="control_follow_label_free">П</string>
@@ -33,8 +33,8 @@
     <string name="control_follow_label_heading">К</string>
     <string name="control_follow_description_heading">Орієнтація за курсом. Натисніть, щоб припинити стеження.</string>
     <string name="location_permission_denied">Місцеположення вимкнено. Grass Maps потрібне воно лише для того, щоб показати, де ви. Увімкніть його для Grass Maps у налаштуваннях Android.</string>
-    <string name="link_not_opened">Це посилання тут відкрити не можна. Grass Maps залишається на карті, яку вже показує.</string>
-    <string name="link_without_coordinates">Це посилання OpenStreetMap не має координат. Grass Maps показує карту без цього місця.</string>
+    <string name="link_not_opened">Це посилання тут відкрити не можна. Grass Maps залишається на мапі, яку вже показує.</string>
+    <string name="link_without_coordinates">Це посилання OpenStreetMap не має координат. Grass Maps показує мапу без цього місця.</string>
     <string name="location_age_now">щойно</string>
     <string name="location_age_seconds">%1$d с тому</string>
     <string name="location_age_minutes">%1$d хв тому</string>
@@ -42,11 +42,11 @@
     <string name="location_age_long_ago">дуже давно</string>
     <string name="control_edit_label">Змінити розкладку</string>
     <string name="control_edit_done_label">Готово</string>
-    <string name="control_edit_description">Змінити кнопки та віджети карти</string>
-    <string name="control_edit_done_description">Завершити редагування кнопок і віджетів карти</string>
+    <string name="control_edit_description">Змінити кнопки та віджети мапи</string>
+    <string name="control_edit_done_description">Завершити редагування кнопок і віджетів мапи</string>
     <string name="map_region_needs_redownload">Дані мапи потребують повторного завантаження</string>
     <string name="map_loading">Завантаження мапи…</string>
-    <string name="map_no_data">Мапу ще не завантажено. Завантажте її в Налаштування › Завантаження карт</string>
+    <string name="map_no_data">Мапу ще не завантажено. Завантажте її в Налаштування › Завантаження мап</string>
     <string name="dev_tools_title">Інструменти розробника</string>
     <string name="dev_tools_replay_active">Відтворення: увімкнено</string>
     <string name="dev_tools_replay_inactive">Відтворення: вимкнено</string>
@@ -91,15 +91,15 @@
     <string name="route_planner_sheet_title">Планування маршруту</string>
     <string name="route_planner_swap">Поміняти початок і пункт призначення</string>
     <string name="route_planner_close">Закрити планування маршруту</string>
-    <string name="route_planner_pick_start">Торкніться карти або результату пошуку, щоб задати початок</string>
-    <string name="route_planner_pick_destination">Торкніться карти або результату пошуку, щоб задати пункт призначення</string>
+    <string name="route_planner_pick_start">Торкніться мапи або результату пошуку, щоб задати початок</string>
+    <string name="route_planner_pick_destination">Торкніться мапи або результату пошуку, щоб задати пункт призначення</string>
     <string name="route_planner_planning">Планування маршруту</string>
     <string name="route_planner_failed">Маршрут для цих точок не знайдено</string>
     <string name="route_planner_too_far">Маршрут надто далекий: ліміт для цього режиму - %1$s</string>
-    <string name="route_planner_pack_missing">Маршрутизація недоступна: набір карт для маршрутів відсутній або неповний</string>
-    <string name="route_planner_pack_unusable">Маршрутизація недоступна: не вдається прочитати набір карт для маршрутів</string>
+    <string name="route_planner_pack_missing">Маршрутизація недоступна: набір мап для маршрутів відсутній або неповний</string>
+    <string name="route_planner_pack_unusable">Маршрутизація недоступна: не вдається прочитати набір мап для маршрутів</string>
     <string name="route_planner_engine_unavailable">Маршрутизація недоступна в цій збірці</string>
-    <string name="route_planner_open_downloads">Відкрийте Завантаження карт, щоб встановити відсутню карту</string>
+    <string name="route_planner_open_downloads">Відкрийте Завантаження мап, щоб встановити відсутню мапу</string>
     <string name="route_planner_missing_title">%1$s немає на цьому телефоні</string>
     <plurals name="route_planner_missing_title_many">
         <item quantity="one">%1$s та ще %2$s регіон відсутні на цьому телефоні</item>
@@ -107,7 +107,7 @@
         <item quantity="many">%1$s та ще %2$s регіонів відсутні на цьому телефоні</item>
         <item quantity="other">%1$s та ще %2$s регіону відсутні на цьому телефоні</item>
     </plurals>
-    <string name="route_planner_missing_summary">Для маршруту потрібні карта, пошук, висоти й маршрутизація: усього %1$s</string>
+    <string name="route_planner_missing_summary">Для маршруту потрібні мапа, пошук, висоти й маршрутизація: усього %1$s</string>
     <string name="route_planner_missing_details">Докладніше</string>
     <string name="route_planner_missing_hide_details">Сховати</string>
     <string name="route_planner_missing_download">Завантажити й прокласти маршрут</string>
@@ -372,7 +372,7 @@
     <string name="settings.index.row.profiles">Профілі</string>
     <string name="settings.index.row.language">Мова</string>
     <string name="settings.index.row.appearance">Вигляд</string>
-    <string name="settings.index.row.downloads">Завантаження карт</string>
+    <string name="settings.index.row.downloads">Завантаження мап</string>
     <string name="settings.index.row.saved">Збережене</string>
     <string name="settings.index.row.tracks">Треки</string>
     <string name="settings.index.row.plugins">Плагіни</string>

@@ -13,7 +13,7 @@ class DownloadsReviewStatesTest {
     @Test
     fun theTitleMatchesTheMapDownloadsEntryInBothLocales() {
         assertEquals("Map downloads", label("values", "downloads_title"))
-        assertEquals("Завантаження карт", label("values-uk", "downloads_title"))
+        assertEquals("Завантаження мап", label("values-uk", "downloads_title"))
     }
 
     @Test

@@ -192,6 +192,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ElevationChartStretch
 import nl.r1a.grassmaps.plugin.ui.api.LayerStyleRow
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.NavigationScreenState
+import nl.r1a.grassmaps.plugin.ui.api.NavigationScreenStatus
 import nl.r1a.grassmaps.plugin.ui.api.ProfileColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
@@ -3843,6 +3844,20 @@ private fun NavigationOverlay(
             announcement = next
         }
     }
+    val dismissArrival = {
+        container.navigation.dismiss()
+        container.navigationScreenFixture.clear()
+        onSheetChange(NavigationSheet.Collapsed)
+    }
+    val arrived = navigationScreen.status == NavigationScreenStatus.Arrived
+    // With the sheet closed, Back leaves the app and guidance goes on in the background.
+    BackHandler(enabled = arrived || sheet != NavigationSheet.Collapsed) {
+        when {
+            arrived -> dismissArrival()
+            sheet == NavigationSheet.Settings -> onSheetChange(NavigationSheet.Trip)
+            else -> onSheetChange(NavigationSheet.Collapsed)
+        }
+    }
     NavigationScreenHost(
         state = navigationScreen,
         strings = strings,
@@ -3859,11 +3874,7 @@ private fun NavigationOverlay(
         },
         onPause = { container.navigation.pause() },
         onResume = { container.navigation.resume() },
-        onDone = {
-            container.navigation.dismiss()
-            container.navigationScreenFixture.clear()
-            onSheetChange(NavigationSheet.Collapsed)
-        },
+        onDone = dismissArrival,
         onRecentre = {
             onCameraPanned(false)
             navigationCamera.clearPan()

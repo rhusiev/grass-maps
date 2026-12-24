@@ -116,6 +116,24 @@ class SpeedTrackerTest {
     }
 
     @Test
+    fun theReceiversOwnSpeedShowsWhileThePositionIsCoarse() {
+        val tracker = SpeedTracker()
+        tracker.offer(SpeedReplay.initialFix())
+        val coarse =
+            fixAt(
+                position = SpeedReplay.start,
+                accuracyMeters = 25.0,
+                timeMillis =
+                    SpeedReplay.initialFix().timeMillis + SpeedReplay.TICK_MILLIS,
+            )
+
+        tracker.offer(coarse.copy(speedMetersPerSecond = 5.0 / 3.6))
+
+        assertKmh(5.0, tracker.reading.currentMetersPerSecond)
+        assertEquals("the average needs a measured distance", null, tracker.reading.averageMetersPerSecond)
+    }
+
+    @Test
     fun aFixThatIsNotNewerChangesNothing() {
         val tracker = SpeedTracker()
         tracker.offer(SpeedReplay.initialFix())

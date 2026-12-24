@@ -93,7 +93,9 @@ internal class SpeedTracker(
         }
         if (!isAccurate(previous) || !isAccurate(fix)) {
             // A fix outside the radius is a jump, not travel: the interval is no
-            // measurement, so current, average and max keep their last value.
+            // measurement, so average and max keep their last value. The receiver
+            // measures its own speed without the position, so that one still counts.
+            fix.speedMetersPerSecond?.takeIf { it.isFinite() && it >= 0.0 }?.let { currentMetersPerSecond = it }
             lastFix = fix
             return reading
         }

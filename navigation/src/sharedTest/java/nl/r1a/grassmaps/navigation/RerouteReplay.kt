@@ -57,7 +57,7 @@ internal object RerouteReplay {
             stepMeters: Double = speed,
         ): Builder = append(count, sidewaysMeters = offsetMeters, accuracyMeters = accuracyMeters, stepMeters = stepMeters)
 
-        /** One fix on the line whose accuracy is worse than the configured limit. */
+        /** One fix on the line too coarse to be deviation evidence on its own. */
         fun inaccurateOnRouteFix(): Builder =
             append(
                 count = 1,

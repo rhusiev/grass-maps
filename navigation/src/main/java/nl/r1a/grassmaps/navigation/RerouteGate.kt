@@ -16,9 +16,11 @@ import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
  * One fix is never allowed to spend more than [MAX_PLAUSIBLE_STEP_FACTOR] times
  * the gate speed for its own elapsed time. A fix that jumps - 40 m between two
  * one-second fixes - is a new reading, not travel, and does not satisfy the
- * gate on its own. When the source reports a speed, a speed below
- * [MIN_MOVING_SPEED_METERS_PER_SECOND] also credits nothing, so a stationary
- * fix with a few metres of jitter does not walk the driver off route.
+ * gate on its own. A second such step in a row is travel after all, up to
+ * [MAX_RIDE_SPEED_METERS_PER_SECOND]: the user rides a bus or a bike on a
+ * walking route, and must still get a new one. When the source reports a speed,
+ * a speed below [MIN_MOVING_SPEED_METERS_PER_SECOND] also credits nothing, so a
+ * stationary fix with a few metres of jitter does not walk the driver off route.
  */
 internal class RerouteGate(
     profile: RouteProfile,
@@ -30,6 +32,9 @@ internal class RerouteGate(
 
     var travelledMeters: Double = 0.0
         private set
+
+    /** Whether the last step was too fast for the profile. */
+    private var previousStepJumped = false
 
     /** True when some travel is banked but the budget is not spent yet. */
     val hasPending: Boolean get() = travelledMeters > 0.0
@@ -53,6 +58,7 @@ internal class RerouteGate(
 
     fun reset() {
         travelledMeters = 0.0
+        previousStepJumped = false
     }
 
     private fun travelBetween(
@@ -72,10 +78,10 @@ internal class RerouteGate(
             return 0.0
         }
         val impliedSpeed = step / (elapsedMillis / MILLIS_PER_SECOND)
-        if (impliedSpeed > gateSpeedMetersPerSecond * MAX_PLAUSIBLE_STEP_FACTOR) {
-            return 0.0
-        }
-        return step
+        val jumped = impliedSpeed > gateSpeedMetersPerSecond * MAX_PLAUSIBLE_STEP_FACTOR
+        val counts = !jumped || (previousStepJumped && impliedSpeed <= MAX_RIDE_SPEED_METERS_PER_SECOND)
+        previousStepJumped = jumped
+        return if (counts) step else 0.0
     }
 
     private companion object {
@@ -83,5 +89,8 @@ internal class RerouteGate(
         const val MIN_STEP_METERS = 0.1
         const val MIN_MOVING_SPEED_METERS_PER_SECOND = 0.3
         const val MAX_PLAUSIBLE_STEP_FACTOR = 4.0
+
+        /** Chosen, not measured: faster than any road or local train in Ukraine. */
+        const val MAX_RIDE_SPEED_METERS_PER_SECOND = 40.0
     }
 }

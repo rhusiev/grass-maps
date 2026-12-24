@@ -58,14 +58,14 @@ class FerrostarRouteFollower(
             stepAdvanceDistanceEntryAndExit(
                 STEP_ADVANCE_ENTRY_METERS,
                 STEP_ADVANCE_EXIT_METERS,
-                STEP_ADVANCE_MIN_ACCURACY_METERS,
+                config.usableAccuracyMeters.toUShort(),
             ),
             stepAdvanceDistanceToEndOfStep(
                 config.arrivalDistanceMeters
                     .roundToInt()
                     .coerceIn(MIN_ARRIVAL_ADVANCE_METERS.toInt(), MAX_ARRIVAL_ADVANCE_METERS.toInt())
                     .toUShort(),
-                STEP_ADVANCE_MIN_ACCURACY_METERS,
+                config.usableAccuracyMeters.toUShort(),
             ),
             RouteDeviationTracking.StaticThreshold(
                 config.minimumHorizontalAccuracyMeters.toUShort(),
@@ -199,7 +199,6 @@ class FerrostarRouteFollower(
     private companion object {
         const val STEP_ADVANCE_ENTRY_METERS: UShort = 30u
         const val STEP_ADVANCE_EXIT_METERS: UShort = 5u
-        const val STEP_ADVANCE_MIN_ACCURACY_METERS: UShort = 32u
 
         // The core takes a UShort, and a zero would make it wait for the exact
         // waypoint. The session's own arrival check uses the same configured

@@ -150,7 +150,21 @@ class ReroutePolicyTest {
         }
 
     @Test
-    fun anInaccurateFixCannotStartAReroute() =
+    fun aRideOnAWalkingRouteStillGetsANewRoute() =
+        runTest {
+            val router = RecordingRouter()
+            val journey =
+                ReplayReroute
+                    .walk()
+                    .onRoute(3)
+                    .offRoute(12, stepMeters = RIDE_METERS_PER_SECOND)
+                    .build()
+
+            assertEquals(1, follow(router, journey).rerouteCount)
+        }
+
+    @Test
+    fun anUnusableFixCannotStartAReroute() =
         runTest {
             val router = RecordingRouter()
             val states = mutableListOf<NavigationState>()
@@ -158,7 +172,7 @@ class ReroutePolicyTest {
                 ReplayReroute
                     .walk()
                     .onRoute(3)
-                    .offRoute(30, accuracyMeters = 40.0)
+                    .offRoute(30, accuracyMeters = 60.0)
                     .build()
 
             val run = follow(router, journey, states)
@@ -167,12 +181,55 @@ class ReroutePolicyTest {
             assertEquals(30, run.inaccurateFixCount)
             assertEquals(0, run.offRouteFixCount)
             assertEquals(
-                "only the good fixes are published",
+                "only the usable fixes are published",
                 3,
                 states.mapNotNull { it.fix?.timeMillis }.distinct().size,
             )
             assertTrue(states.filter { it.fix != null }.all { it.relation == RouteRelation.OnRoute })
             assertTrue(router.requests.isEmpty())
+        }
+
+    @Test
+    fun aTripWithCoarseFixesOnlyStillAdvancesAndStaysOnRoute() =
+        runTest {
+            val states = mutableListOf<NavigationState>()
+            val router = RecordingRouter()
+
+            val run = follow(router, ReplayReroute.walk().onRoute(60, accuracyMeters = 25.0).build(), states)
+
+            val remaining = states.filter { it.fix != null }.map { it.remainingDistanceMeters }
+            assertEquals(0, run.inaccurateFixCount)
+            assertTrue("$remaining", remaining.first() - remaining.last() > 50.0)
+            assertTrue(states.filter { it.fix != null }.all { it.relation == RouteRelation.OnRoute })
+            assertTrue(router.requests.isEmpty())
+        }
+
+    @Test
+    fun aCoarseFixIsOffRouteOnlyBeyondItsOwnError() =
+        runTest {
+            val limit = MAX_DEVIATION_METERS + COARSE_METERS
+            val near = RecordingRouter()
+            val far = RecordingRouter()
+
+            follow(
+                near,
+                ReplayReroute
+                    .walk()
+                    .onRoute(3)
+                    .offRoute(40, limit - 5.0, COARSE_METERS)
+                    .build(),
+            )
+            follow(
+                far,
+                ReplayReroute
+                    .walk()
+                    .onRoute(3)
+                    .offRoute(40, limit + 5.0, COARSE_METERS)
+                    .build(),
+            )
+
+            assertTrue(near.requests.isEmpty())
+            assertEquals(1, far.requests.size)
         }
 
     @Test
@@ -190,7 +247,7 @@ class ReroutePolicyTest {
 
             val run = follow(router, journey)
 
-            assertEquals(1, run.inaccurateFixCount)
+            assertEquals(0, run.inaccurateFixCount)
             assertEquals(1, run.rerouteCount)
             assertEquals(1, router.requests.size)
         }
@@ -382,7 +439,7 @@ class ReroutePolicyTest {
                 follower = GeometryRouteFollower(),
                 routing = router,
                 profile = profile,
-                config = NavigationConfig(maxDeviationMeters = 5.0),
+                config = NavigationConfig(maxDeviationMeters = MAX_DEVIATION_METERS),
                 clockMillis = { testScheduler.currentTime },
                 log = { message -> logs?.add(message) },
                 onReroute = { event -> events?.add(event) },
@@ -471,6 +528,9 @@ class ReroutePolicyTest {
 
     private companion object {
         const val TOLERANCE_METERS = 0.5
+        const val MAX_DEVIATION_METERS = 5.0
+        const val RIDE_METERS_PER_SECOND = 7.0
+        const val COARSE_METERS = 25.0
         const val SAMPLES = 21
         const val FAKE_ENGINE_MILLIS = 40L
         const val ACCEPTANCE_MILLIS = 300L

@@ -13,9 +13,12 @@ import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
  * walking and 56 m cycling. The gate is distance, not wall clock: a fix that
  * stands still never spends the budget, and a single jump in the fix never
  * spends it either. [minimumHorizontalAccuracyMeters] is the same value
- * Ferrostar uses to refuse deviation evidence; a fix worse than it neither
- * starts nor cancels a reroute. [offRouteConfirmFixes] is the existing two-fix
- * confirmation, which still has to agree with the distance gate.
+ * Ferrostar uses to refuse deviation evidence. A fix worse than it still moves
+ * the driver along the route, because a phone between buildings reports 15 to
+ * 40 m for a whole trip, but it needs a deviation larger by its own error to
+ * count as off route. A fix worse than [usableAccuracyMeters] is dropped.
+ * [offRouteConfirmFixes] is the existing two-fix confirmation, which still has
+ * to agree with the distance gate.
  *
  * [arrivalDistanceMeters] is the single arrival radius: it sets the core's
  * end-of-step advance and the session's own remaining-distance check, so the
@@ -24,6 +27,7 @@ import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 data class NavigationConfig(
     val maxDeviationMeters: Double = 35.0,
     val minimumHorizontalAccuracyMeters: Int = 15,
+    val usableAccuracyMeters: Int = 50,
     val offRouteConfirmFixes: Int = 2,
     val offRouteDelaySeconds: Double = 20.0,
     val profileSpeedsMetersPerSecond: Map<RouteProfile, Double> = PROFILE_SPEEDS_METERS_PER_SECOND,
@@ -34,6 +38,7 @@ data class NavigationConfig(
     init {
         require(maxDeviationMeters > 0.0)
         require(minimumHorizontalAccuracyMeters > 0)
+        require(usableAccuracyMeters >= minimumHorizontalAccuracyMeters)
         require(offRouteConfirmFixes >= 1)
         require(offRouteDelaySeconds > 0.0)
         require(

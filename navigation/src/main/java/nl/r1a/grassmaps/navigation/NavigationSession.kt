@@ -48,8 +48,11 @@ import kotlin.math.roundToLong
  * The reroute is speculative: the request is made while the current line is
  * still the published one, and the rerouted line is announced only when the
  * engine has returned it. A fix worse than
- * [NavigationConfig.minimumHorizontalAccuracyMeters] is ignored entirely, so it
- * can neither start nor cancel a reroute and the last good fix stays on screen.
+ * [NavigationConfig.minimumHorizontalAccuracyMeters] is coarse: it moves the
+ * driver along the line, it is off route only when it is further out than its
+ * own error explains, and one alone does not cancel a pending reroute. A fix
+ * worse than [NavigationConfig.usableAccuracyMeters] is ignored entirely and
+ * the last usable one stays on screen.
  * One request is in flight at a time, and every attempt resets the budget, so a
  * burst of off-route fixes cannot queue a storm of requests.
  *
@@ -110,6 +113,7 @@ class NavigationSession(
         var offRouteFixCount = 0
         var offRouteStreak = 0
         var offRouteStartFix = 0
+        var coarseOnRouteStreak = 0
         var detectionMillis: Long? = null
         var lastRerouteMillis: Long? = null
         var arrived = false
@@ -145,14 +149,14 @@ class NavigationSession(
                         .filter { !control.paused.value }
                         .transformWhile<LocationFix, Unit> { fix ->
                             fixCount += 1
-                            if (!isAccurate(fix)) {
+                            if (!isUsable(fix)) {
                                 inaccurateFixCount += 1
                                 if (!inaccurate) {
                                     inaccurate = true
                                     log(
                                         "navigation-fix-ignored fixes=$fixCount " +
                                             "accuracy_m=${format(fix.accuracyMeters)} " +
-                                            "limit_m=${config.minimumHorizontalAccuracyMeters}",
+                                            "limit_m=${config.usableAccuracyMeters}",
                                     )
                                 }
                                 return@transformWhile true
@@ -164,15 +168,23 @@ class NavigationSession(
                             var projection = locator.locate(fix.position)
                             var snapshot = read(active, fix)
 
-                            val candidateOffRoute = isOffRoute(snapshot, projection?.distanceMeters)
+                            val coarse = isCoarse(fix)
+                            val candidateOffRoute = isOffRoute(fix, snapshot, projection?.distanceMeters)
                             if (candidateOffRoute && offRouteStreak == 0) {
                                 offRouteStartFix = fixCount
                             }
-                            offRouteStreak = if (candidateOffRoute) offRouteStreak + 1 else 0
+                            coarseOnRouteStreak = if (coarse && !candidateOffRoute) coarseOnRouteStreak + 1 else 0
+                            // One coarse reading near the line does not prove a return to it.
+                            val undecided = coarseOnRouteStreak in 1 until config.offRouteConfirmFixes
+                            if (candidateOffRoute) {
+                                offRouteStreak += 1
+                            } else if (!undecided) {
+                                offRouteStreak = 0
+                            }
                             if (candidateOffRoute) {
                                 offRouteFixCount += 1
                                 rerouteGate.observe(previousFix, fix)
-                            } else if (rerouteGate.hasPending) {
+                            } else if (!undecided && rerouteGate.hasPending) {
                                 log(
                                     "navigation-reroute-cancelled fixes=$fixCount " +
                                         "travel_m=${format(rerouteGate.travelledMeters)}",
@@ -239,7 +251,7 @@ class NavigationSession(
                                                 // still be off the new line. Do not report
                                                 // on-route until the geometry says so.
                                                 offRouteStreak =
-                                                    if (isOffRoute(snapshot, projection?.distanceMeters)) 1 else 0
+                                                    if (isOffRoute(fix, snapshot, projection?.distanceMeters)) 1 else 0
                                                 if (offRouteStreak == 1) {
                                                     // Still off the replacement: a new episode
                                                     // starts here, not at the original one.
@@ -381,15 +393,17 @@ class NavigationSession(
     }
 
     /**
-     * A fix worse than the configured horizontal accuracy is not navigation
-     * input: it is dropped before the follower, the off-route streak, the gate
-     * and the published state, so a bad reading cannot move the marker, start a
-     * reroute or cancel one that the last good fix armed.
+     * A fix worse than the usable accuracy is not navigation input: it is
+     * dropped before the follower, the off-route streak, the gate and the
+     * published state, so a bad reading cannot move the marker, start a reroute
+     * or cancel one that the last usable fix armed.
      */
-    private fun isAccurate(fix: LocationFix): Boolean {
+    private fun isUsable(fix: LocationFix): Boolean {
         val accuracy = fix.accuracyMeters
-        return accuracy.isFinite() && accuracy > 0.0 && accuracy <= config.minimumHorizontalAccuracyMeters
+        return accuracy.isFinite() && accuracy > 0.0 && accuracy <= config.usableAccuracyMeters
     }
+
+    private fun isCoarse(fix: LocationFix): Boolean = fix.accuracyMeters > config.minimumHorizontalAccuracyMeters
 
     /**
      * The waypoints still ahead: each remaining leg's endpoint, ending with the
@@ -479,9 +493,15 @@ class NavigationSession(
         }
 
     private fun isOffRoute(
+        fix: LocationFix,
         snapshot: FollowerSnapshot?,
         distanceMeters: Double?,
     ): Boolean {
+        if (isCoarse(fix)) {
+            // The core gives no verdict on a coarse fix, so only a distance
+            // that the fix's own error cannot explain counts.
+            return distanceMeters != null && distanceMeters > config.maxDeviationMeters + fix.accuracyMeters
+        }
         val distance = distanceMeters ?: snapshot?.deviationMeters ?: 0.0
         return when (snapshot?.deviation) {
             FollowerDeviation.OffRoute -> {

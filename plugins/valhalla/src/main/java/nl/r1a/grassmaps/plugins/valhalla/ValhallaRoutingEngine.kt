@@ -39,6 +39,7 @@ class ValhallaRoutingEngine internal constructor(
     private val log: RoutingLog = RoutingLog.None,
     private val elevation: ElevationAccess = NoElevationAccess,
     private val packKey: () -> String? = { null },
+    private val language: () -> String = { ValhallaRequest.DEFAULT_LANGUAGE },
 ) : RoutingEngine,
     Closeable {
     /** A platform engine over the pack copied to the device. */
@@ -58,6 +59,7 @@ class ValhallaRoutingEngine internal constructor(
         packs: RoutingPackAccess,
         log: RoutingLog = RoutingLog.None,
         elevation: ElevationAccess = NoElevationAccess,
+        language: () -> String = { ValhallaRequest.DEFAULT_LANGUAGE },
     ) : this(
         {
             val pack = ValhallaPack.inspect(packs.packDirectory()).readyOrThrow()
@@ -66,6 +68,7 @@ class ValhallaRoutingEngine internal constructor(
         log,
         elevation,
         { packs.packDirectory() },
+        language,
     )
 
     private val lock = Any()
@@ -124,7 +127,7 @@ class ValhallaRoutingEngine internal constructor(
                             return@withContext internalFailure("routing.valhalla.engine", exception)
                         }
                     try {
-                        active.route(ValhallaRequest.build(request))
+                        active.route(ValhallaRequest.build(request, language()))
                     } catch (exception: CancellationException) {
                         throw exception
                     } catch (exception: ValhallaPackException) {
@@ -140,7 +143,7 @@ class ValhallaRoutingEngine internal constructor(
                         log.info("cost line has no edges near it; using exclusion polygons")
                         try {
                             active.route(
-                                ValhallaRequest.build(request, useExclusionForModifiers = true),
+                                ValhallaRequest.build(request, language(), useExclusionForModifiers = true),
                             )
                         } catch (retry: CancellationException) {
                             throw retry

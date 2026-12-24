@@ -3,6 +3,7 @@ package nl.r1a.grassmaps.plugins.valhalla
 import nl.r1a.grassmaps.plugin.api.contract.Plugin
 import nl.r1a.grassmaps.plugin.api.contract.PluginContext
 import nl.r1a.grassmaps.plugin.api.error.Outcome
+import java.util.Locale
 
 /**
  * The Valhalla routing plugin: one `routing.engine` provider (T-0301).
@@ -18,6 +19,7 @@ class ValhallaPlugin : Plugin {
             ValhallaRoutingEngine(
                 packs = context.services.routingPacks,
                 elevation = context.services.elevation,
+                language = { ValhallaRequest.languageFor(Locale.getDefault()) },
             ),
         )
         return Outcome.Success(Unit)

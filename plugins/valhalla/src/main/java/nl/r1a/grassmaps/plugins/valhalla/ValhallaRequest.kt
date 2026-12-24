@@ -11,6 +11,7 @@ import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.provider.RouteModifier
 import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.provider.RouteRequest
+import java.util.Locale
 
 /**
  * Builds the JSON body of a Valhalla `/route` request.
@@ -22,13 +23,22 @@ import nl.r1a.grassmaps.plugin.api.provider.RouteRequest
  * v1 mapping.
  */
 internal object ValhallaRequest {
+    const val DEFAULT_LANGUAGE = "en-US"
+
+    /**
+     * The Valhalla language for the app's [locale]. The app has English and
+     * Ukrainian texts, so every other locale reads English instructions too.
+     */
+    fun languageFor(locale: Locale): String = if (locale.language == "uk") "uk-UA" else DEFAULT_LANGUAGE
+
     private const val METRES_PER_DEGREE_LATITUDE = 111_320.0
     private const val EXCLUDE_BUFFER_METRES = 10.0
     private const val MIN_FACTOR = 0.1
     private const val MAX_FACTOR = 100_000.0
 
     /**
-     * Builds one Valhalla request. With [useExclusionForModifiers], every
+     * Builds one Valhalla request, whose turn instructions come back in
+     * [language], a Valhalla locale tag. With [useExclusionForModifiers], every
      * modifier becomes an exclusion ring instead of a linear cost factor. The
      * engine retries with that form when Valhalla cannot match a cost line to
      * graph edges, which is the normal result for the off-graph synthetic
@@ -36,6 +46,7 @@ internal object ValhallaRequest {
      */
     fun build(
         request: RouteRequest,
+        language: String = DEFAULT_LANGUAGE,
         useExclusionForModifiers: Boolean = false,
     ): String {
         val profile = ValhallaProfiles.of(request.profile)
@@ -45,7 +56,7 @@ internal object ValhallaRequest {
                 put(profile.costing, ValhallaProfiles.costingOptions(request.profile, request.options))
             }
             put("units", "kilometers")
-            put("language", "uk-UA")
+            put("language", language)
             putJsonArray("locations") {
                 for (point in request.waypoints) {
                     addJsonObject {

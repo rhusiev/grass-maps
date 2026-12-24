@@ -21,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -43,6 +44,30 @@ class ValhallaRoutingEngineTest {
             assertEquals(1_009.0, routes.single().distanceMeters, 0.5)
             assertEquals(1, transport.requests.size)
             assertTrue(transport.requests.single().contains("\"pedestrian\""))
+        }
+
+    @Test
+    fun theInstructionsAreUkrainianOnlyInAUkrainianApp() {
+        assertEquals("uk-UA", ValhallaRequest.languageFor(Locale.forLanguageTag("uk-UA")))
+        assertEquals("en-US", ValhallaRequest.languageFor(Locale.forLanguageTag("en-GB")))
+        assertEquals("en-US", ValhallaRequest.languageFor(Locale.forLanguageTag("pl-PL")))
+    }
+
+    @Test
+    fun theInstructionsFollowTheLanguageOfTheMoment() =
+        runTest {
+            val transport = RecordingTransport(response(shape()))
+            var language = "en-US"
+            val engine = ValhallaRoutingEngine({ transport }, language = { language })
+
+            engine.route(request(), CancellationHandle.None)
+            language = "uk-UA"
+            engine.route(request(), CancellationHandle.None)
+
+            assertEquals(
+                listOf(true, true),
+                listOf("en-US", "uk-UA").mapIndexed { index, tag -> transport.requests[index].contains("\"language\":\"$tag\"") },
+            )
         }
 
     @Test

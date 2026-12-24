@@ -3846,9 +3846,11 @@ private fun SearchOverlay(
     // The camera places hit markers and orders hits by distance. With no hits
     // it draws nothing, so the overlay that stays composed over the plain map
     // does not recompose on every pan frame.
+    val unmarked = state.hits.isEmpty()
+    val resting = remember(surface, unmarked) { surface.host.camera.value }
     val camera =
-        if (state.hits.isEmpty()) {
-            surface.host.camera.value
+        if (unmarked) {
+            resting
         } else {
             surface.host.camera
                 .collectAsState()
@@ -4141,7 +4143,7 @@ private fun MapScaleOverlay(
         surface.host.camera
             .map { camera -> scaleReading(camera, units, density) }
             .distinctUntilChanged()
-    }.collectAsState(initial = scaleReading(surface.host.camera.value, units, density))
+    }.collectAsState(initial = remember(surface, units, density) { scaleReading(surface.host.camera.value, units, density) })
     val shown = reading ?: return
     MapScaleBar(
         label = scaleBarLabel(LocalContext.current, shown),

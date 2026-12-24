@@ -25,7 +25,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WidgetLayoutControllerTest {
@@ -120,7 +119,9 @@ class WidgetLayoutControllerTest {
             val edited: Job = screenScope.launch { controller.edit { it.remove(GridWidget.Altitude) } }
             assertTrue(backing.writeStarted.await(AWAIT_S, TimeUnit.SECONDS))
             screenScope.cancel()
-            runBlocking { withTimeout(AWAIT_S.seconds) { edited.join() } }
+            // The write starts on another thread before the edit has returned, so
+            // the edit gets time to finish; the blocked write must not hold it.
+            runBlocking { withTimeout(TimeUnit.SECONDS.toMillis(AWAIT_S / 2)) { edited.join() } }
             backing.releaseWrite.countDown()
             assertTrue(backing.writeFinished.await(AWAIT_S, TimeUnit.SECONDS))
             assertEquals("gps_accuracy,selected_point", backing.values[walk]?.get("widgets"))

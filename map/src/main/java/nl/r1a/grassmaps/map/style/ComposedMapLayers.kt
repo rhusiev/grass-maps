@@ -256,7 +256,7 @@ private fun MarkerLayerSlot(
     // the slot: a pan at a fixed zoom changes the camera on every frame.
     val zoomBucket by remember(session) {
         session.camera.map { camera -> zoomBucketOf(camera.zoom) }.distinctUntilChanged()
-    }.collectAsState(initial = zoomBucketOf(session.camera.value.zoom))
+    }.collectAsState(initial = remember(session) { zoomBucketOf(session.camera.value.zoom) })
     val latitudeBucket = ((puck?.fix?.position?.latitude ?: 0.0) * LATITUDE_BUCKET_STEPS).toInt()
     val accuracyRadius =
         remember(zoomBucket, latitudeBucket, puck?.fix?.accuracyMeters, puck?.showAccuracy) {

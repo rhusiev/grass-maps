@@ -125,10 +125,8 @@ fn parse_place(columns: &[&str]) -> Result<SourcePlace, CoreError> {
     }
     let latitude = parse_coordinate(columns[2], MAX_LATITUDE)?;
     let longitude = parse_coordinate(columns[3], MAX_LONGITUDE)?;
+    // A tap or a toilet seldom has a name; its category is what finds it.
     let name = columns[4].trim();
-    if name.is_empty() {
-        return Err(CoreError::InvalidInput);
-    }
     let kind = columns[5].trim();
     if !kind.contains(TAG_VALUE_SEPARATOR) {
         return Err(CoreError::InvalidInput);
@@ -563,6 +561,69 @@ mod tests {
         // pharmacy whose name is unrelated.
         let hits = query(&section, "аптека №3", 5);
         assert_eq!(hits.first().map(|hit| hit.name.as_str()), Some("Аптека №3"));
+
+        fs::remove_dir_all(directory).ok();
+    }
+
+    #[test]
+    fn a_category_lists_the_nearest_places_first_even_without_a_name() {
+        let directory = temp_directory();
+        let source = directory.join("places.tsv");
+        fs::write(
+            &source,
+            concat!(
+                "# osm_type\tosm_id\tlat\tlon\tname\tkind\tcontext\ttags\taliases\n",
+                "node\t1\t49.8500\t24.0300\tТуалет\tamenity=toilets\tЛьвів\tname=Туалет\n",
+                "node\t2\t49.8401\t24.0300\t\tamenity=toilets\tЛьвів\t\n",
+                "node\t3\t49.8400\t24.0300\tБар Туалет\tamenity=bar\tЛьвів\tname=Бар Туалет\n",
+                "node\t4\t49.8400\t24.0301\t\tamenity=charging_station\tЛьвів\t\n",
+                "node\t5\t49.8402\t24.0300\tЛьвів\trailway=station\tЛьвів\tname=Львів\n",
+            ),
+        )
+        .expect("write source");
+        let section = directory.join("section");
+        build(&source, &section).expect("build");
+        let index = std::sync::Arc::new(Index::open(&section).expect("open"));
+        let typos = std::sync::Arc::new(crate::search::TypoAutomata::new());
+        let mut session = crate::search::Session::new(index, typos, Some((49.84, 24.03)));
+        let flag = std::sync::atomic::AtomicBool::new(false);
+        let mut ids = |text: &str| -> Vec<u32> {
+            let cancel = crate::search::Cancel { flag: &flag };
+            let hits = session.query(text, 5, &cancel).expect("query");
+            hits.into_iter().map(|hit| hit.id).collect()
+        };
+
+        // The nearest toilet, then the far one, then what only shares the word.
+        assert_eq!(ids("туалет"), vec![1, 0, 2]);
+        // A charging station has the word but is not a railway station.
+        assert_eq!(ids("вокзал"), vec![4]);
+
+        fs::remove_dir_all(directory).ok();
+    }
+
+    #[test]
+    fn a_street_of_many_ways_is_one_row() {
+        let directory = temp_directory();
+        let source = directory.join("places.tsv");
+        let mut text = String::new();
+        for way in 0..300 {
+            text.push_str(&format!(
+                "way\t{}\t{:.4}\t24.0300\tГородоцька вулиця\thighway=primary\tЛьвів\t\n",
+                way + 1,
+                49.84 + f64::from(way) / 1000.0,
+            ));
+        }
+        text.push_str("way\t900\t49.7000\t23.8000\tГородоцька вулиця\thighway=primary\tГородок\t\n");
+        fs::write(&source, text).expect("write source");
+        let section = directory.join("section");
+        build(&source, &section).expect("build");
+
+        let contexts: Vec<String> = query(&section, "Городоцька", 5)
+            .into_iter()
+            .map(|hit| hit.context)
+            .collect();
+        assert_eq!(contexts.len(), 2, "{contexts:?}");
+        assert!(contexts.contains(&"Львів".to_owned()) && contexts.contains(&"Городок".to_owned()));
 
         fs::remove_dir_all(directory).ok();
     }

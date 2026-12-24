@@ -46,21 +46,33 @@ const CONTEXT_PENALTY: f32 = 0.25;
 const W_WORDS: f32 = 1.0;
 const W_ALL_WORDS: f32 = 0.3;
 const W_EXACT_NAME_WORD: f32 = 0.1;
-const W_AREA: f32 = 0.25;
-const W_STREET: f32 = 0.15;
+/// A name that says only what was typed beats one that says more.
+const W_NAME_COVERAGE: f32 = 0.05;
+/// A place of the category the whole query names, over a place that only has
+/// that word in its name: "аптека" is the nearest pharmacy, not a cafe called
+/// "Кондитерська аптека".
+const W_CATEGORY: f32 = 0.15;
 const W_IMPORTANCE: f32 = 0.2;
 const W_LOG_DISTANCE: f32 = 0.04;
 /// Between two address rows that matched the same words, the shorter name is
 /// the more specific match: "Білоцерківська вулиця 1" beats the "1-А" two
 /// doors away, which the query's number also prefixes. Chosen, not derived.
 const W_ADDRESS_LENGTH: f32 = 0.01;
+/// A query with a number means a house, before a residential complex that is
+/// named after the same street and number.
+const W_NUMBER_ASKS_FOR_HOUSE: f32 = 0.25;
 
-/// Ranked places considered for collapsing same-name neighbours.
-const COLLAPSE_POOL: usize = 50;
+/// Ranked places first considered for collapsing. A long street is a hundred
+/// ways of one name, so the pool grows by [COLLAPSE_POOL_GROWTH] until it fills
+/// the result or the matches run out.
+const COLLAPSE_POOL: usize = 200;
+const COLLAPSE_POOL_GROWTH: usize = 8;
 /// Same name and kind closer than this is shown once. Chosen, not derived: an
 /// area's node and its boundary centroid can sit kilometres apart.
 const COLLAPSE_RADIUS_M: f64 = 100.0;
 const AREA_COLLAPSE_RADIUS_M: f64 = 5_000.0;
+/// A line that crosses into the next town is still one line at the crossing.
+const LINE_COLLAPSE_RADIUS_M: f64 = 500.0;
 const EARTH_RADIUS_M: f64 = 6_371_000.0;
 const METRES_PER_KM: f64 = 1000.0;
 
@@ -259,11 +271,11 @@ fn matching_terms(
     Ok(out)
 }
 
-/// Resolves one word and its synonym expansions; [CoreError::Cancelled] when a
-/// newer keystroke superseded it.
+/// Resolves one word and the categories it stands for; [CoreError::Cancelled]
+/// when a newer keystroke superseded it.
 ///
-/// A synonym is the same query word said another way, so every expansion's
-/// matches fold into one [WordMatches]. Adding the expansion as its own word
+/// A category is the same query word said another way, so its places fold into
+/// one [WordMatches]. Adding the expansion as its own word
 /// instead would divide the score by a longer word count and demand that a
 /// pharmacy named "Пульс" match "аптека" too.
 fn resolve(
@@ -273,13 +285,159 @@ fn resolve(
     cancel: &Cancel,
 ) -> Result<WordMatches, CoreError> {
     let mut matches = resolve_term(index, typos, word, cancel)?;
-    for expansion in synonym::kind_expansions(word) {
-        if expansion == word {
-            continue;
+    if fold::is_number_word(word) {
+        // Sections built before the numero sign folded to a space hold "№35" as
+        // one term.
+        let numbered = term_places(index, &format!("no{word}"), cancel)?;
+        matches.merge(WordMatches {
+            places: numbered
+                .into_iter()
+                .map(|(place, field)| (place, EXACT_TERM - field_penalty(field)))
+                .collect(),
+            entities: FastMap::default(),
+        });
+    }
+    let chars: Vec<char> = word.chars().collect();
+    let mut categories: Vec<(&str, f32)> = Vec::new();
+    for (term, category) in synonym::kind_expansions(word) {
+        let quality = term_quality(&chars, term) - KIND_WORD_PENALTY;
+        match categories.iter_mut().find(|(known, _)| *known == category) {
+            Some((_, best)) => *best = best.max(quality),
+            None => categories.push((category, quality)),
         }
-        matches.merge(resolve_term(index, typos, expansion, cancel)?);
+    }
+    for (category, quality) in categories {
+        let places = category_places(index, &[category], cancel)?;
+        matches.merge(WordMatches {
+            places: places.into_iter().map(|place| (place, quality)).collect(),
+            entities: FastMap::default(),
+        });
     }
     Ok(matches)
+}
+
+/// Every place whose kind is one of `categories`, each an OSM value
+/// ("pharmacy") or a whole `key=value` tag ("railway=station").
+///
+/// The builder indexes the words of the kind string, so one word of the value
+/// finds the places and the kind table decides which of them really are one:
+/// "station" alone also names a charging station.
+fn category_places(
+    index: &Index,
+    categories: &[&str],
+    cancel: &Cancel,
+) -> Result<Vec<u32>, CoreError> {
+    let mut out = Vec::new();
+    for category in categories {
+        let value = tag_value(category);
+        let words = fold::words(value);
+        let Some(word) = words.iter().max_by_key(|word| word.len()) else {
+            continue;
+        };
+        let mut wanted = Vec::with_capacity(index.kind_count() as usize);
+        for kind in 0..index.kind_count() {
+            let name = index.kind_name(kind as u16)?;
+            wanted.push(name == *category || tag_value(name) == *category);
+        }
+        for (place, _) in term_places(index, word, cancel)? {
+            if wanted.get(index.place(place)?.kind as usize) == Some(&true) {
+                out.push(place);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Every place that carries exactly `term`, with the field it carries it in.
+fn term_places(index: &Index, term: &str, cancel: &Cancel) -> Result<Vec<(u32, Field)>, CoreError> {
+    let Some(offset) = index.search().get(term) else {
+        return Ok(Vec::new());
+    };
+    let bytes = index.postings();
+    let mut pos = offset as usize;
+    for _ in 0..format::get_varint(bytes, &mut pos)? {
+        format::get_varint(bytes, &mut pos)?;
+    }
+    let mut out = Vec::new();
+    let mut code = 0u32;
+    for walked in 0..format::get_varint(bytes, &mut pos)? as usize {
+        if walked % CANCEL_CHECK_EVERY == 0 && cancel.is_cancelled() {
+            return Err(CoreError::Cancelled);
+        }
+        code = code.saturating_add(format::get_varint(bytes, &mut pos)? as u32);
+        out.push((
+            code >> format::FIELD_BITS,
+            Field::from_bits(code & format::FIELD_MASK),
+        ));
+    }
+    Ok(out)
+}
+
+/// The value of a `key=value` tag, or the text itself when it has no key.
+fn tag_value(tag: &str) -> &str {
+    tag.split_once('=').map_or(tag, |(_, value)| value)
+}
+
+/// What two rows of one name are when they are one thing to a reader.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Likeness {
+    /// A street, a square, a river or a railway, which OSM cuts into ways.
+    Line,
+    /// A stop, which OSM maps as a platform and a position on the road.
+    Stop,
+    /// Anything else, alike only within its own kind.
+    Kind(u16),
+}
+
+/// What a kind means to the ranking, read once per section.
+#[derive(Clone, Copy, Debug)]
+struct KindTraits {
+    /// Added to the score: how likely a reader means this kind by its name
+    /// alone. Picked by hand, not calibrated.
+    prominence: f32,
+    likeness: Likeness,
+}
+
+impl KindTraits {
+    fn of(id: u16, kind: &str) -> Self {
+        let (key, value) = kind.split_once('=').unwrap_or((kind, ""));
+        let prominence = match (key, value) {
+            ("place", "city") => 0.25,
+            ("place", "town") => 0.22,
+            ("place", "borough" | "suburb" | "village") => 0.2,
+            ("place", "square") => 0.15,
+            ("place", "hamlet") | ("boundary", _) => 0.12,
+            ("place", "neighbourhood" | "quarter") => 0.1,
+            ("place", _) => 0.04,
+            // A stop is named after the place beside it, and the place is what a
+            // reader means: "Стрийський парк" is the park.
+            ("highway", "bus_stop")
+            | ("railway", "tram_stop")
+            | ("public_transport", "platform" | "stop_position") => -0.08,
+            ("highway", _) => 0.15,
+            ("natural", "peak")
+            | ("railway", "station")
+            | ("amenity", "bus_station")
+            | ("aeroway", "aerodrome") => 0.15,
+            ("historic", "castle") | ("tourism", "attraction" | "museum") | ("amenity", "theatre") => 0.1,
+            _ => 0.0,
+        };
+        let likeness = match (key, value) {
+            ("highway", "bus_stop") | ("railway", "tram_stop") | ("public_transport", _) => Likeness::Stop,
+            ("highway" | "waterway", _) | ("place", "square") | ("railway", "rail") => Likeness::Line,
+            _ => Likeness::Kind(id),
+        };
+        KindTraits {
+            prominence,
+            likeness,
+        }
+    }
+
+    fn read_all(index: &Index) -> Result<Vec<KindTraits>, CoreError> {
+        (0..index.kind_count() as u16)
+            .map(|id| Ok(KindTraits::of(id, index.kind_name(id)?)))
+            .collect()
+    }
 }
 
 fn resolve_term(
@@ -387,22 +545,26 @@ fn lat_lon(record: &PlaceRecord) -> (f64, f64) {
     )
 }
 
-/// The linear score of one candidate against every query word.
+/// The linear score of one candidate against every query word. A place that is
+/// `in_category` is all the query asked for, whatever its name says.
 fn score_place(
     index: &Index,
     place: u32,
     record: &PlaceRecord,
     words: &[Arc<WordMatches>],
+    in_category: bool,
+    prominence: f32,
     origin: Option<(f64, f64)>,
 ) -> Result<f32, CoreError> {
     let mut sum = 0.0;
     let mut used = 0;
     let mut exact_name_words = 0;
+    let words = if in_category { &[] } else { words };
     for word in words {
         let named = word.places.get(&place).copied();
         let in_context = || {
             index
-                .context_entities(&record)
+                .context_entities(record)
                 .ok()
                 .into_iter()
                 .flatten()
@@ -419,23 +581,30 @@ fn score_place(
                 usize::from(named.is_some_and(|s| s >= EXACT_TERM - OTHER_NAME_PENALTY));
         }
     }
-    let mut score =
-        W_WORDS * sum / words.len() as f32 + W_EXACT_NAME_WORD * exact_name_words as f32;
+    let mut score = if in_category {
+        W_WORDS + W_EXACT_NAME_WORD + W_CATEGORY
+    } else {
+        W_WORDS * sum / words.len() as f32 + W_EXACT_NAME_WORD * exact_name_words as f32
+    };
     if used == words.len() {
         score += W_ALL_WORDS;
     }
-    if record.flags & format::FLAG_AREA != 0 {
-        score += W_AREA;
-    } else if record.flags & format::FLAG_STREET != 0 {
-        score += W_STREET;
+    // Within a category every place is of the kind that was asked for.
+    if !in_category {
+        score += prominence;
     }
     if record.flags & format::FLAG_ADDRESS != 0 {
-        score -= W_ADDRESS_LENGTH * index.place_name(&record)?.chars().count() as f32;
+        score -= W_ADDRESS_LENGTH * index.place_name(record)?.chars().count() as f32;
+    } else if in_category {
+        score += W_NAME_COVERAGE;
+    } else {
+        let name_words = index.place_name(record)?.split_whitespace().count().max(1);
+        score += W_NAME_COVERAGE * (used as f32 / name_words as f32).min(1.0);
     }
     score += W_IMPORTANCE * f32::from(record.importance) / f32::from(u8::MAX);
     if let Some(origin) = origin {
         score -= W_LOG_DISTANCE
-            * (1.0 + distance_m(origin, lat_lon(&record)) / METRES_PER_KM).ln() as f32;
+            * (1.0 + distance_m(origin, lat_lon(record)) / METRES_PER_KM).ln() as f32;
     }
     Ok(score)
 }
@@ -490,28 +659,65 @@ pub fn hit(index: &Index, place: u32, score: f32) -> Result<Hit, CoreError> {
     })
 }
 
-/// Keeps the best of same-name, same-kind places closer than the collapse radius.
-fn collapse_neighbours(hits: Vec<Hit>, limit: usize) -> Vec<Hit> {
-    let mut kept: Vec<Hit> = Vec::new();
-    for hit in hits {
-        let duplicate = kept.iter().any(|k| {
-            let radius = if hit.is_area {
-                AREA_COLLAPSE_RADIUS_M
-            } else {
-                COLLAPSE_RADIUS_M
-            };
-            k.name == hit.name
-                && k.kind == hit.kind
-                && distance_m((k.lat, k.lon), (hit.lat, hit.lon)) < radius
-        });
-        if !duplicate {
-            kept.push(hit);
-        }
-        if kept.len() == limit {
-            break;
-        }
+/// Whether two rows would read as the same place listed twice.
+fn is_same_place(
+    index: &Index,
+    traits: &[KindTraits],
+    a: &PlaceRecord,
+    b: &PlaceRecord,
+) -> Result<bool, CoreError> {
+    let likeness = |record: &PlaceRecord| traits.get(record.kind as usize).map(|kind| kind.likeness);
+    if likeness(a) != likeness(b) || index.place_name(a)? != index.place_name(b)? {
+        return Ok(false);
     }
-    kept
+    let apart = distance_m(lat_lon(a), lat_lon(b));
+    if likeness(a) == Some(Likeness::Line) {
+        return Ok(apart < LINE_COLLAPSE_RADIUS_M
+            || index.context_entities(a)? == index.context_entities(b)?);
+    }
+    let radius = if index.is_area(a) {
+        AREA_COLLAPSE_RADIUS_M
+    } else {
+        COLLAPSE_RADIUS_M
+    };
+    Ok(apart < radius)
+}
+
+/// The best `limit` places, each listed once.
+fn best_places(
+    index: &Index,
+    traits: &[KindTraits],
+    scored: &mut [(f32, u32)],
+    limit: usize,
+) -> Result<Vec<(f32, u32)>, CoreError> {
+    let by_rank = |a: &(f32, u32), b: &(f32, u32)| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1));
+    let mut kept: Vec<(f32, u32, PlaceRecord)> = Vec::new();
+    let mut start = 0;
+    let mut pool = COLLAPSE_POOL.max(limit);
+    while start < scored.len() && kept.len() < limit {
+        let rest = &mut scored[start..];
+        let taken = pool.min(rest.len());
+        if taken < rest.len() {
+            rest.select_nth_unstable_by(taken, by_rank);
+        }
+        rest[..taken].sort_unstable_by(by_rank);
+        for &(score, place) in &rest[..taken] {
+            let record = index.place(place)?;
+            let mut duplicate = false;
+            for (_, _, other) in &kept {
+                duplicate = duplicate || is_same_place(index, traits, other, &record)?;
+            }
+            if !duplicate {
+                kept.push((score, place, record));
+                if kept.len() == limit {
+                    break;
+                }
+            }
+        }
+        start += taken;
+        pool *= COLLAPSE_POOL_GROWTH;
+    }
+    Ok(kept.into_iter().map(|(score, place, _)| (score, place)).collect())
 }
 
 /// One search box: keeps the previous keystroke's resolved words for reuse.
@@ -522,6 +728,7 @@ pub struct Session {
     pub viewport: Option<Viewport>,
     pub reuse_words: bool,
     previous: FastMap<String, Arc<WordMatches>>,
+    kinds: Vec<KindTraits>,
 }
 
 /// The visible map area a query is restricted to, in degrees (T-0206).
@@ -555,6 +762,7 @@ impl Session {
             viewport: None,
             reuse_words: true,
             previous: FastMap::default(),
+            kinds: Vec::new(),
         }
     }
 
@@ -579,6 +787,7 @@ impl Session {
     ) -> Result<Vec<Hit>, CoreError> {
         let expanded = synonym::expand_abbreviations(text);
         let mut words = fold::canonical_words(&expanded);
+        let categories = synonym::categories(&words);
         // A house-number query names a street type every address on that kind
         // of street shares; the type word adds no discrimination and, as the
         // Lviv run measured, saturates the postings budget. Drop it only when
@@ -613,9 +822,15 @@ impl Session {
             resolved.push(matches);
         }
         self.previous = current;
+        if self.kinds.is_empty() {
+            self.kinds = KindTraits::read_all(&self.index)?;
+        }
+        let mut in_category = category_places(&self.index, &categories, cancel)?;
+        in_category.sort_unstable();
         let mut candidates: Vec<u32> = resolved
             .iter()
             .flat_map(|w| w.places.keys().copied())
+            .chain(in_category.iter().copied())
             .collect();
         candidates.sort_unstable();
         candidates.dedup();
@@ -634,25 +849,27 @@ impl Session {
                     continue;
                 }
             }
-            scored.push((
-                score_place(&self.index, place, &record, &resolved, self.origin)?,
+            let mut score = score_place(
+                &self.index,
                 place,
-            ));
+                &record,
+                &resolved,
+                in_category.binary_search(&place).is_ok(),
+                self.kinds.get(record.kind as usize).map_or(0.0, |kind| kind.prominence),
+                self.origin,
+            )?;
+            if has_number && record.flags & format::FLAG_ADDRESS != 0 {
+                score += W_NUMBER_ASKS_FOR_HOUSE;
+            }
+            scored.push((score, place));
         }
         if cancel.is_cancelled() {
             return Err(CoreError::Cancelled);
         }
-        let pool = COLLAPSE_POOL.min(scored.len());
-        if pool < scored.len() {
-            scored.select_nth_unstable_by(pool, |a, b| b.0.total_cmp(&a.0));
-            scored.truncate(pool);
-        }
-        scored.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-        let hits = scored
+        best_places(&self.index, &self.kinds, &mut scored, limit)?
             .into_iter()
-            .map(|(s, p)| hit(&self.index, p, s))
-            .collect::<Result<Vec<_>, CoreError>>()?;
-        Ok(collapse_neighbours(hits, limit))
+            .map(|(score, place)| hit(&self.index, place, score))
+            .collect()
     }
 }
 
@@ -678,6 +895,18 @@ mod tests {
         let prefix = term_quality(&word, "славського");
         let typo = term_quality(&word, "славсъко");
         assert!(exact > prefix && prefix > typo, "{exact} {prefix} {typo}");
+    }
+
+    #[test]
+    fn a_settlement_outranks_a_field_name_and_a_bus_stop_is_not_a_street() {
+        let traits = |kind| KindTraits::of(0, kind);
+        assert!(traits("place=town").prominence > traits("place=neighbourhood").prominence);
+        assert!(traits("place=neighbourhood").prominence > traits("place=locality").prominence);
+        assert!(traits("highway=residential").prominence > traits("highway=bus_stop").prominence);
+        assert!(traits("leisure=park").prominence > traits("public_transport=platform").prominence);
+        assert!(traits("public_transport=station").prominence > traits("railway=tram_stop").prominence);
+        assert_eq!(traits("highway=bus_stop").likeness, traits("public_transport=platform").likeness);
+        assert_eq!(traits("highway=pedestrian").likeness, traits("place=square").likeness);
     }
 
     #[test]

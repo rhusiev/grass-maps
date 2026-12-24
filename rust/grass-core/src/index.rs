@@ -153,6 +153,10 @@ impl Index {
         format::get_string(&self.strings, record.name_offset)
     }
 
+    pub fn kind_count(&self) -> u32 {
+        self.kind_count
+    }
+
     pub fn kind_name(&self, kind: u16) -> Result<&str, CoreError> {
         if u32::from(kind) >= self.kind_count {
             return Err(CoreError::CorruptData);

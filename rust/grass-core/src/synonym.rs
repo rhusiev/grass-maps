@@ -79,11 +79,6 @@ impl Table {
             if language.is_empty() || term.is_empty() || expansion.is_empty() {
                 return Err(CoreError::InvalidInput);
             }
-            // A row that expands to itself ("pharmacy" -> the kind word
-            // "pharmacy") is true but adds nothing; drop it rather than fail.
-            if term == expansion {
-                continue;
-            }
             let entry = Entry {
                 language: language.to_owned(),
                 term,
@@ -159,13 +154,22 @@ impl Table {
         None
     }
 
-    fn kind_expansions(&self, word: &str) -> Vec<&str> {
+    fn kind_expansions(&self, word: &str) -> Vec<(&str, &str)> {
         if word.chars().count() < MIN_KIND_PREFIX_CHARS {
             return Vec::new();
         }
+        self.kinds
+            .iter()
+            .filter(|entry| entry.term.starts_with(word))
+            .map(|entry| (entry.term.as_str(), entry.expansion.as_str()))
+            .collect()
+    }
+
+    fn categories(&self, words: &[String]) -> Vec<&str> {
+        let phrase = words.join(" ");
         let mut out: Vec<&str> = Vec::new();
         for entry in &self.kinds {
-            if entry.term.starts_with(word) && !out.contains(&entry.expansion.as_str()) {
+            if entry.term == phrase && !out.contains(&entry.expansion.as_str()) {
                 out.push(entry.expansion.as_str());
             }
         }
@@ -181,11 +185,17 @@ fn table() -> &'static Table {
     TABLE.get_or_init(|| Table::parse(TABLE_TEXT).unwrap_or_else(|_| Table::empty()))
 }
 
-/// The category value words `word` stands for, e.g. "pharmacy" for "аптека".
+/// Each term `word` starts, with the category it stands for, e.g. "pharmacy" for "аптека".
 /// An empty list when `word` is shorter than [`MIN_KIND_PREFIX_CHARS`] or
 /// matches no row.
-pub fn kind_expansions(word: &str) -> Vec<&'static str> {
+pub fn kind_expansions(word: &str) -> Vec<(&'static str, &'static str)> {
     table().kind_expansions(word)
+}
+
+/// The categories the whole query names, e.g. "питна вода" for drinking water.
+/// Empty when the query says anything more than a category.
+pub fn categories(words: &[String]) -> Vec<&'static str> {
+    table().categories(words)
 }
 
 /// `text` with every street abbreviation replaced by its full word. The query
@@ -223,15 +233,19 @@ mod tests {
     }
 
     #[test]
-    fn a_row_that_expands_to_itself_is_dropped() {
-        let table = Table::parse("kind\ten\tpharmacy\tpharmacy\n").expect("parse");
-        assert!(table.kinds.is_empty());
+    fn a_category_is_the_whole_query() {
+        let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
+        assert_eq!(categories(&words("питна вода")), vec!["drinking_water"]);
+        assert_eq!(categories(&words("pharmacy")), vec!["pharmacy"]);
+        assert!(categories(&words("аптека городоцька")).is_empty());
+        assert!(categories(&words("апте")).is_empty());
     }
 
     #[test]
     fn kinds_expand_by_full_word_and_prefix() {
-        assert_eq!(kind_expansions("аптека"), vec!["pharmacy"]);
-        assert_eq!(kind_expansions("апте"), vec!["pharmacy"]);
+        assert_eq!(kind_expansions("аптека"), vec![("аптека", "pharmacy")]);
+        assert!(kind_expansions("апте").contains(&("аптека", "pharmacy")));
+        assert_eq!(kind_expansions("питна"), vec![("питна вода", "drinking_water")]);
         assert!(kind_expansions("ап").is_empty());
         assert!(kind_expansions("вигадане").is_empty());
     }

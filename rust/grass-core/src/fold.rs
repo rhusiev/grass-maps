@@ -40,7 +40,8 @@ pub fn is_street_type_word(word: &str) -> bool {
     STREET_TYPE_WORDS.contains(&word)
 }
 
-/// Folds case and accents so that й, ї, ё compare as и, і, е and Ł as l.
+/// Folds case and accents so that й, ї, ё compare as и, і, е and Ł as l. A
+/// numero sign becomes a space.
 pub fn normalise(text: &str) -> String {
     let lowered: String = text
         .chars()
@@ -48,6 +49,9 @@ pub fn normalise(text: &str) -> String {
         .flat_map(|c| match c {
             'ß' => "ss".chars().collect::<Vec<_>>(),
             'ς' => vec!['σ'],
+            // NFKD spells the sign out as "No", which would glue it to the
+            // number: "Ліцей №21" has to be found by "ліцей 21".
+            '№' => vec![' '],
             _ => vec![c],
         })
         .collect();
@@ -161,6 +165,12 @@ pub fn canonical_words(text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_numero_sign_does_not_join_the_number() {
+        assert_eq!(canonical_words("Ліцей №21"), vec!["ліцеи", "21"]);
+        assert_eq!(canonical_words("Аптека № 3"), vec!["аптека", "3"]);
+    }
 
     #[test]
     fn the_shared_normalisation_vectors_hold() {

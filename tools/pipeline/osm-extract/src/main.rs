@@ -23,7 +23,7 @@ use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use osmpbf::{Element, ElementReader};
+use osmpbf::{Element, ElementReader, RelMemberType, Relation};
 
 /// Keys that make a named element a searchable place, strongest first. This is
 /// the osm-mapidx set and order, rewritten here.
@@ -51,6 +51,72 @@ const POI_KEYS: [&str; 22] = [
     "waterway",
     "building",
 ];
+
+/// Categories worth finding without a name: a person looks for the nearest one,
+/// not for a particular one. Everything else needs a name to be a place.
+const UNNAMED_KINDS: [&str; 41] = [
+    "amenity=atm",
+    "amenity=bank",
+    "amenity=bar",
+    "amenity=bicycle_parking",
+    "amenity=bicycle_rental",
+    "amenity=bicycle_repair_station",
+    "amenity=cafe",
+    "amenity=charging_station",
+    "amenity=dentist",
+    "amenity=doctors",
+    "amenity=drinking_water",
+    "amenity=fast_food",
+    "amenity=fuel",
+    "amenity=marketplace",
+    "amenity=parcel_locker",
+    "amenity=parking",
+    "amenity=pharmacy",
+    "amenity=place_of_worship",
+    "amenity=police",
+    "amenity=post_office",
+    "amenity=pub",
+    "amenity=restaurant",
+    "amenity=shelter",
+    "amenity=toilets",
+    "shop=bakery",
+    "shop=bicycle",
+    "shop=convenience",
+    "shop=supermarket",
+    "tourism=camp_site",
+    "tourism=information",
+    "tourism=picnic_site",
+    "tourism=viewpoint",
+    "leisure=park",
+    "leisure=picnic_table",
+    "leisure=playground",
+    "man_made=water_tap",
+    "man_made=water_well",
+    "natural=beach",
+    "natural=cave_entrance",
+    "natural=spring",
+    "highway=bus_stop",
+];
+
+/// Categories a person knows by the operator when nothing else is mapped.
+const OPERATOR_NAMED_KINDS: [&str; 2] = ["amenity=atm", "amenity=parcel_locker"];
+
+/// `access` values under which a stranger cannot use an unnamed place.
+const CLOSED_ACCESS: [&str; 3] = ["private", "no", "customers"];
+
+/// Other names a place is known by, beside its `name:<language>` tags. A town
+/// renamed last year is still typed under its old name.
+const OTHER_NAME_KEYS: [&str; 6] = [
+    "alt_name",
+    "old_name",
+    "short_name",
+    "official_name",
+    "loc_name",
+    "int_name",
+];
+
+/// Relation types that are one mapped area rather than a set of features.
+const AREA_RELATION_TYPES: [&str; 2] = ["multipolygon", "boundary"];
 
 /// Named roads a person looks a street up by. Paths, tracks and service roads
 /// seldom carry a name worth finding, so they stay out, as in osm-mapidx.
@@ -235,6 +301,12 @@ fn is_brand_key(key: &str) -> bool {
     BRAND_KEYS.contains(&key)
 }
 
+/// `name:en`, `old_name`, `alt_name:uk`: a tag that holds another name.
+fn is_other_name_key(key: &str) -> bool {
+    key.starts_with(NAME_LANGUAGE_PREFIX)
+        || OTHER_NAME_KEYS.contains(&key.split(':').next().unwrap_or(key))
+}
+
 /// A locality an address or place inherits: a named settlement node. A real
 /// settlement outranks a subdivision at the same distance, because a house is
 /// in Львів before it is in Знесіння.
@@ -254,6 +326,15 @@ struct WayCandidate {
     street: Option<String>,
     number: Option<String>,
     feature_tags: Vec<(String, String)>,
+}
+
+/// A place mapped as an area relation. Its point is the middle of its outline.
+struct RelationCandidate {
+    osm_id: i64,
+    outer_ways: Vec<i64>,
+    name: String,
+    kind: String,
+    tags: Vec<(String, String)>,
 }
 
 /// A settlement mapped as a way, whose coordinate is known only after the
@@ -303,7 +384,8 @@ struct Stats {
     addresses_deduped: u64,
     settlements: u64,
     settlement_ways: u64,
-    relations_skipped: u64,
+    relations: u64,
+    relation_places: u64,
     relations_with_address: u64,
     relations_with_place: u64,
     ways_without_coordinates: u64,
@@ -487,15 +569,17 @@ fn main() -> ExitCode {
             eprintln!(
                 "osm-extract: {} places, {} addresses ({} duplicates), \
                  {} locality nodes and {} locality ways, \
-                 {} of {} relations carry addr ({} carry place) and are not indexed, \
+                 {} of {} relations are places, {} carry addr and are not indexed \
+                 ({} carry place), \
                  {} ways without coordinates",
                 stats.places,
                 stats.addresses,
                 stats.addresses_deduped,
                 stats.settlements,
                 stats.settlement_ways,
+                stats.relation_places,
+                stats.relations,
                 stats.relations_with_address,
-                stats.relations_skipped,
                 stats.relations_with_place,
                 stats.ways_without_coordinates,
             );
@@ -598,6 +682,22 @@ fn run(options: &Options) -> Result<Stats, String> {
     let mut ways: Vec<WayCandidate> = Vec::new();
     let mut needed: HashSet<i64> = HashSet::new();
 
+    // Relations come last in the file, and the ways of their outlines have to
+    // be known before the way pass.
+    let mut relations: Vec<RelationCandidate> = Vec::new();
+    if options.places {
+        read_elements(&options.pbf, |element| {
+            if let Element::Relation(relation) = element {
+                relations.extend(make_relation(&relation));
+            }
+        })?;
+    }
+    let outline_ways: HashSet<i64> = relations
+        .iter()
+        .flat_map(|relation| relation.outer_ways.iter().copied())
+        .collect();
+    let mut outlines: HashMap<i64, Vec<i64>> = HashMap::with_capacity(outline_ways.len());
+
     read_elements(&options.pbf, |element| match element {
         Element::Node(node) => {
             let tags = collect_tags(node.tags());
@@ -610,6 +710,10 @@ fn run(options: &Options) -> Result<Stats, String> {
         Element::Way(way) => {
             let tags = collect_tags(way.tags());
             let refs: Vec<i64> = way.refs().collect();
+            if outline_ways.contains(&way.id()) {
+                needed.extend(refs.iter().copied());
+                outlines.insert(way.id(), refs.clone());
+            }
             if let Some((name, tier)) = settlement_tags(&tags) {
                 for reference in &refs {
                     needed.insert(*reference);
@@ -629,7 +733,7 @@ fn run(options: &Options) -> Result<Stats, String> {
         }
         Element::Relation(relation) => {
             let tags = collect_tags(relation.tags());
-            stats.relations_skipped += 1;
+            stats.relations += 1;
             if tag(&tags, "addr:housenumber").is_some()
                 || tag(&tags, "addr:street").is_some()
                 || tag(&tags, "addr:place").is_some()
@@ -751,6 +855,36 @@ fn run(options: &Options) -> Result<Stats, String> {
                 .map_err(|error| error.to_string())?;
             }
         }
+    }
+    relations.sort_unstable_by_key(|relation| relation.osm_id);
+    for relation in &relations {
+        let corners = relation
+            .outer_ways
+            .iter()
+            .filter_map(|way| outlines.get(way))
+            .flatten()
+            .filter_map(|node| coordinates.get(node).copied());
+        let Some((lon, lat)) = middle(corners) else {
+            stats.ways_without_coordinates += 1;
+            continue;
+        };
+        if !contains(&options.bbox, lon, lat) {
+            continue;
+        }
+        write_place(
+            &mut writer,
+            "relation",
+            relation.osm_id,
+            lon,
+            lat,
+            &relation.name,
+            &relation.kind,
+            &relation.tags,
+            &grid,
+            &mut stats,
+        )
+        .map_err(|error| error.to_string())?;
+        stats.relation_places += 1;
     }
     writer
         .flush()
@@ -959,7 +1093,7 @@ fn run_route_relations(options: &Options) -> Result<RouteRelationStats, String> 
         }
         let mut members: Vec<RouteMember> = Vec::new();
         for member in relation.members() {
-            if member.member_type != osmpbf::RelMemberType::Way {
+            if member.member_type != RelMemberType::Way {
                 continue;
             }
             members.push(RouteMember {
@@ -1523,11 +1657,11 @@ fn make_way(osm_id: i64, tags: &[(String, String)], refs: Vec<i64>) -> Option<Wa
         feature_tags.push(("addr:housenumber".to_owned(), number.clone()));
         feature_tags.push(("addr:street".to_owned(), street.clone()));
     }
-    if let Some(name) = &name {
+    if let Some(name) = name.as_ref().filter(|name| !name.is_empty()) {
         feature_tags.push(("name".to_owned(), name.clone()));
     }
     for (key, value) in tags {
-        if is_brand_key(key) {
+        if is_brand_key(key) || is_other_name_key(key) {
             feature_tags.push((key.clone(), clean(value)));
         }
     }
@@ -1542,17 +1676,63 @@ fn make_way(osm_id: i64, tags: &[(String, String)], refs: Vec<i64>) -> Option<Wa
     })
 }
 
+/// A place mapped as an area relation, or None for any other relation. Only the
+/// outer ring places it, so a lake in a park does not pull the park's point.
+fn make_relation(relation: &Relation<'_>) -> Option<RelationCandidate> {
+    let tags = collect_tags(relation.tags());
+    if !AREA_RELATION_TYPES.contains(&tag(&tags, "type")?) {
+        return None;
+    }
+    let (name, kind) = poi_name_and_kind(&tags)?;
+    let outer_ways: Vec<i64> = relation
+        .members()
+        .filter(|member| member.member_type == RelMemberType::Way)
+        .filter(|member| matches!(member.role(), Ok("outer" | "")))
+        .map(|member| member.member_id)
+        .collect();
+    (!outer_ways.is_empty()).then_some(RelationCandidate {
+        osm_id: relation.id(),
+        outer_ways,
+        name,
+        kind,
+        tags,
+    })
+}
+
+/// The middle of the box around `points`. A mean would lean towards the side
+/// that is drawn with more corners.
+fn middle(points: impl Iterator<Item = (f64, f64)>) -> Option<(f64, f64)> {
+    points
+        .map(|(lon, lat)| (lon, lat, lon, lat))
+        .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))
+        .map(|(west, south, east, north)| ((west + east) / 2.0, (south + north) / 2.0))
+}
+
 fn poi_name_and_kind(tags: &[(String, String)]) -> Option<(String, String)> {
-    let name = tag(tags, "name").filter(|name| !name.trim().is_empty())?;
+    let name = tag(tags, "name").map(str::trim).unwrap_or_default();
     let kind = POI_KEYS
         .iter()
         .find_map(|key| tag(tags, key).map(|value| format!("{key}={value}")))
         .or_else(|| {
             let road = tag(tags, "highway")?;
-            STREET_KINDS
-                .contains(&road)
+            (road == "bus_stop" || STREET_KINDS.contains(&road))
                 .then(|| format!("highway={road}"))
         })?;
+    if name.is_empty() {
+        // A shop that says only its chain, or a cash machine that says only its
+        // bank, is known by that.
+        let known_by = BRAND_TAG_KEYS
+            .iter()
+            .chain(OPERATOR_TAG_KEYS.iter().filter(|_| OPERATOR_NAMED_KINDS.contains(&kind.as_str())))
+            .find_map(|key| tag(tags, key))
+            .map(clean)
+            .filter(|brand| !brand.is_empty());
+        if let Some(brand) = known_by {
+            return Some((brand, kind));
+        }
+        let open = tag(tags, "access").is_none_or(|access| !CLOSED_ACCESS.contains(&access));
+        return (open && UNNAMED_KINDS.contains(&kind.as_str())).then(|| (String::new(), kind));
+    }
     if is_number_name(name) && kind.starts_with("building=") {
         return None;
     }
@@ -1697,13 +1877,13 @@ fn write_place(
 ) -> std::io::Result<()> {
     let name = clean(name);
     let kind = clean(kind);
-    if name.is_empty() || kind.is_empty() {
+    if kind.is_empty() {
         return Ok(());
     }
     let context = grid.nearest(lon, lat).map(clean).unwrap_or_default();
     let feature_tags = tags
         .iter()
-        .filter(|(key, _)| key == "name" || key.starts_with("addr:") || is_brand_key(key))
+        .filter(|(key, value)| !value.trim().is_empty() && (key == "name" || key.starts_with("addr:") || is_brand_key(key)))
         .map(|(key, value)| format!("{key}={}", clean(value)))
         .collect::<Vec<_>>()
         .join("|");
@@ -1729,8 +1909,15 @@ fn write_place(
 /// through these; "Złoczów" is the `name:pl` of Золочів, not a transliteration
 /// a table could produce.
 fn place_aliases(tags: &[(String, String)], name: &str) -> Vec<String> {
+    if name.is_empty() {
+        // Whoever runs a bicycle rack is not what a person looks for.
+        return Vec::new();
+    }
     let mut aliases = brand_values(tags, name);
-    for value in name_language_values(tags, name) {
+    for value in name_language_values(tags, name)
+        .into_iter()
+        .chain(other_name_values(tags, name))
+    {
         if !aliases
             .iter()
             .any(|existing| existing.eq_ignore_ascii_case(&value))
@@ -1739,6 +1926,27 @@ fn place_aliases(tags: &[(String, String)], name: &str) -> Vec<String> {
         }
     }
     aliases
+}
+
+/// The names in [OTHER_NAME_KEYS] and their per-language forms. One tag can
+/// hold several names, separated by a semicolon.
+fn other_name_values(tags: &[(String, String)], name: &str) -> Vec<String> {
+    let mut values: Vec<String> = Vec::new();
+    for (key, raw) in tags {
+        if key.starts_with(NAME_LANGUAGE_PREFIX) || !is_other_name_key(key) {
+            continue;
+        }
+        for value in raw.split(';').map(clean) {
+            if !value.is_empty()
+                && !value.eq_ignore_ascii_case(name)
+                && is_latin_or_cyrillic(&value)
+                && !values.contains(&value)
+            {
+                values.push(value);
+            }
+        }
+    }
+    values
 }
 
 /// The values of `name:<language>` tags whose name is not the row's own.
@@ -2035,6 +2243,55 @@ mod tests {
         assert_eq!(house_number_key("15а"), "15a");
         assert_eq!(house_number_key("15A"), "15a");
         assert_eq!(house_number_key("12/2б"), "122б");
+    }
+
+    #[test]
+    fn a_useful_place_without_a_name_is_kept_and_a_closed_one_is_not() {
+        let kind = |pairs: &[(&str, &str)]| poi_name_and_kind(&tags(pairs));
+        assert_eq!(
+            kind(&[("amenity", "drinking_water")]),
+            Some((String::new(), "amenity=drinking_water".to_owned())),
+        );
+        assert_eq!(
+            kind(&[("highway", "bus_stop")]),
+            Some((String::new(), "highway=bus_stop".to_owned())),
+        );
+        assert_eq!(kind(&[("amenity", "parking"), ("access", "private")]), None);
+        assert_eq!(kind(&[("amenity", "bench")]), None);
+        assert_eq!(
+            kind(&[("amenity", "atm"), ("operator", "ПриватБанк")]),
+            Some(("ПриватБанк".to_owned(), "amenity=atm".to_owned())),
+        );
+        assert_eq!(
+            kind(&[("shop", "supermarket"), ("brand", "АТБ"), ("operator", "ТОВ АТБ")]),
+            Some(("АТБ".to_owned(), "shop=supermarket".to_owned())),
+        );
+        let rack = tags(&[("amenity", "bicycle_parking"), ("operator", "Оперний театр")]);
+        assert_eq!(poi_name_and_kind(&rack).map(|(name, _)| name), Some(String::new()));
+        assert!(place_aliases(&rack, "").is_empty());
+        assert_eq!(kind(&[("highway", "residential")]), None);
+    }
+
+    #[test]
+    fn a_renamed_town_keeps_its_old_name_and_every_alternative() {
+        let town = tags(&[
+            ("name", "Славсько"),
+            ("name:en", "Slavsko"),
+            ("old_name", "Славське"),
+            ("alt_name:uk", "Славське;Славсько;Славсько-місто"),
+        ]);
+        assert_eq!(
+            place_aliases(&town, "Славсько"),
+            vec!["Slavsko", "Славське", "Славсько-місто"],
+        );
+    }
+
+    #[test]
+    fn an_outline_is_placed_at_the_middle_of_its_box() {
+        let corners = [(24.0, 49.0), (24.2, 49.0), (24.19, 49.4), (24.2, 49.4)];
+        let (lon, lat) = middle(corners.into_iter()).expect("four corners");
+        assert!((lon - 24.1).abs() < 1e-9 && (lat - 49.2).abs() < 1e-9);
+        assert_eq!(middle(std::iter::empty()), None);
     }
 
     #[test]

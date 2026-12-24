@@ -6,13 +6,13 @@
 #
 # `section` is `kind` or `abbreviation`.
 #
-# A `kind` row maps a word a person types to an OpenStreetMap category value.
-# The query resolves `term` and `expansion` as the same query word, so
-# "аптека" reaches every `amenity=pharmacy` and `healthcare=pharmacy` row even
-# when the row is named "Подорожник" or "Пульс". The expansion must be a word
-# the builder indexes from the kind string: kinds are indexed as their
-# `key=value` words, so the value word ("pharmacy") is what to use. A `kind`
-# row costs nothing in the index: it is read on the query side only.
+# A `kind` row maps what a person types to an OpenStreetMap category: a value
+# ("pharmacy" reaches `amenity=pharmacy` and `healthcare=pharmacy`) or a whole
+# `key=value` tag, where the value alone is ambiguous. A `term` may be several
+# words. A query that is exactly a `term` lists the places of that category,
+# nearest first, whatever their names say. A longer query uses each word as one
+# more spelling of the category next to its other words. A `kind` row costs
+# nothing in the index: it is read on the query side only.
 #
 # An `abbreviation` row maps a short street word to its full word. It is read
 # on both sides: the builder rewrites an occurrence in a place's own name
@@ -23,48 +23,415 @@
 #
 # Columns are folded before use: lower case, accents and apostrophes dropped
 # (`fold::normalise`). Write an entry the way a reader types it; the fold is
-# applied on load. `term` and `expansion` must differ, or the row is dropped.
+# applied on load.
 #
 # To add an entry, add one line and run `cargo test --locked` in
 # `rust/grass-core`; `synonym::tests` checks the shipped table parses and that
-# no expansion is empty. Keep a `kind` expansion to the OSM value word: the
-# section must not need a rebuild for a new synonym, and a value word is
-# already indexed by `builder::add_term`.
+# no expansion is empty. The section must not need a rebuild for a new synonym.
 #
 kind	uk	аптека	pharmacy
 kind	uk	аптеки	pharmacy
-kind	uk	аптеці	pharmacy
 kind	uk	аптеку	pharmacy
 kind	uk	аптекою	pharmacy
-kind	uk	аптекарня	pharmacy
+kind	uk	аптек	pharmacy
 kind	ru	аптеке	pharmacy
-kind	ru	аптек	pharmacy
 kind	en	pharmacy	pharmacy
 kind	en	pharmacies	pharmacy
+kind	en	chemist	pharmacy
+kind	en	drugstore	pharmacy
 kind	uk	кафе	cafe
 kind	uk	кавярня	cafe
+kind	uk	кавярні	cafe
+kind	uk	кавярню	cafe
+kind	uk	кава	cafe
+kind	uk	каву	cafe
 kind	uk	кофейня	cafe
+kind	ru	кофе	cafe
 kind	ru	кофейня	cafe
 kind	en	cafe	cafe
+kind	en	cafes	cafe
 kind	en	coffee	cafe
+kind	en	coffee shop	cafe
+kind	uk	ресторан	restaurant
+kind	uk	ресторани	restaurant
+kind	uk	їжа	restaurant
+kind	uk	поїсти	restaurant
+kind	en	restaurant	restaurant
+kind	en	restaurants	restaurant
+kind	en	food	restaurant
+kind	uk	фастфуд	fast_food
+kind	uk	їжа	fast_food
+kind	uk	швидка їжа	fast_food
+kind	uk	шаурма	fast_food
+kind	en	fast food	fast_food
+kind	en	food	fast_food
+kind	uk	бар	bar
+kind	uk	бари	bar
+kind	en	bar	bar
+kind	en	bars	bar
+kind	uk	паб	pub
+kind	uk	паби	pub
+kind	uk	пивна	pub
+kind	en	pub	pub
+kind	en	pubs	pub
 kind	uk	банкомат	atm
 kind	uk	банкомати	atm
-kind	ru	банкомат	atm
 kind	en	atm	atm
+kind	en	atms	atm
+kind	en	cash machine	atm
+kind	uk	банк	bank
+kind	uk	банки	bank
+kind	en	bank	bank
+kind	en	banks	bank
+kind	uk	обмін валют	bureau_de_change
+kind	uk	обмінка	bureau_de_change
+kind	uk	обмінник	bureau_de_change
+kind	ru	обмен валют	bureau_de_change
+kind	en	currency exchange	bureau_de_change
+kind	en	exchange	bureau_de_change
 kind	uk	заправка	fuel
 kind	uk	заправки	fuel
 kind	uk	азс	fuel
+kind	uk	пальне	fuel
 kind	en	fuel	fuel
+kind	en	gas station	fuel
+kind	en	petrol station	fuel
+kind	en	petrol	fuel
+kind	uk	зарядка	charging_station
+kind	uk	зарядна станція	charging_station
+kind	uk	електрозарядка	charging_station
+kind	en	charging station	charging_station
+kind	en	ev charging	charging_station
+kind	uk	парковка	parking
+kind	uk	парковки	parking
+kind	uk	стоянка	parking
+kind	uk	паркінг	parking
+kind	en	parking	parking
+kind	en	car park	parking
+kind	uk	велопарковка	bicycle_parking
+kind	uk	велопаркінг	bicycle_parking
+kind	en	bicycle parking	bicycle_parking
+kind	en	bike parking	bicycle_parking
+kind	en	bike rack	bicycle_parking
+kind	uk	велопрокат	bicycle_rental
+kind	uk	прокат велосипедів	bicycle_rental
+kind	en	bicycle rental	bicycle_rental
+kind	en	bike rental	bicycle_rental
+kind	en	bike rent	bicycle_rental
+kind	uk	ремонт велосипедів	bicycle_repair_station
+kind	en	bicycle repair	bicycle_repair_station
+kind	en	bike repair	bicycle_repair_station
+kind	uk	веломагазин	shop=bicycle
+kind	uk	ремонт велосипедів	shop=bicycle
+kind	uk	велосипеди	shop=bicycle
+kind	en	bicycle shop	shop=bicycle
+kind	en	bike shop	shop=bicycle
+kind	en	bike repair	shop=bicycle
 kind	uk	готель	hotel
 kind	uk	готелі	hotel
 kind	ru	отель	hotel
+kind	ru	гостиница	hotel
 kind	en	hotel	hotel
+kind	en	hotels	hotel
+kind	uk	хостел	hostel
+kind	uk	хостели	hostel
+kind	en	hostel	hostel
+kind	en	hostels	hostel
+kind	uk	гостьовий будинок	guest_house
+kind	uk	садиба	guest_house
+kind	en	guest house	guest_house
+kind	en	guesthouse	guest_house
+kind	uk	кемпінг	camp_site
+kind	uk	кемпінги	camp_site
+kind	uk	намет	camp_site
+kind	en	campsite	camp_site
+kind	en	camping	camp_site
+kind	en	camp site	camp_site
+kind	en	campground	camp_site
 kind	uk	школа	school
 kind	uk	школи	school
 kind	en	school	school
+kind	en	schools	school
+kind	uk	дитячий садок	kindergarten
+kind	uk	дитсадок	kindergarten
+kind	uk	садок	kindergarten
+kind	en	kindergarten	kindergarten
+kind	en	nursery	kindergarten
+kind	uk	університет	university
+kind	uk	університети	university
+kind	uk	виш	university
+kind	en	university	university
+kind	en	universities	university
+kind	uk	бібліотека	library
+kind	uk	бібліотеки	library
+kind	en	library	library
+kind	en	libraries	library
 kind	uk	супермаркет	supermarket
 kind	uk	супермаркети	supermarket
+kind	uk	продукти	supermarket
+kind	uk	магазин	supermarket
 kind	en	supermarket	supermarket
+kind	en	supermarkets	supermarket
+kind	en	groceries	supermarket
+kind	en	grocery	supermarket
+kind	uk	продукти	convenience
+kind	uk	магазин	convenience
+kind	uk	продуктовий магазин	convenience
+kind	en	convenience store	convenience
+kind	en	groceries	convenience
+kind	en	grocery	convenience
+kind	en	shop	convenience
+kind	uk	пекарня	bakery
+kind	uk	пекарні	bakery
+kind	uk	хліб	bakery
+kind	en	bakery	bakery
+kind	en	bakeries	bakery
+kind	en	bread	bakery
+kind	uk	торговий центр	mall
+kind	uk	трц	mall
+kind	uk	тц	mall
+kind	en	mall	mall
+kind	en	shopping mall	mall
+kind	en	shopping center	mall
+kind	en	shopping centre	mall
+kind	uk	базар	marketplace
+kind	uk	ринки	marketplace
+kind	en	market	marketplace
+kind	en	marketplace	marketplace
+kind	en	markets	marketplace
+kind	uk	перукарня	hairdresser
+kind	uk	перукарні	hairdresser
+kind	uk	барбершоп	hairdresser
+kind	en	hairdresser	hairdresser
+kind	en	barber	hairdresser
+kind	en	barbershop	hairdresser
+kind	uk	пральня	laundry
+kind	uk	пральні	laundry
+kind	en	laundry	laundry
+kind	en	laundromat	laundry
+kind	uk	лікарня	hospital
+kind	uk	лікарні	hospital
+kind	ru	больница	hospital
+kind	en	hospital	hospital
+kind	en	hospitals	hospital
+kind	uk	поліклініка	clinic
+kind	uk	клініка	clinic
+kind	uk	амбулаторія	clinic
+kind	en	clinic	clinic
+kind	en	clinics	clinic
+kind	uk	лікар	doctors
+kind	uk	лікарі	doctors
+kind	en	doctor	doctors
+kind	en	doctors	doctors
+kind	uk	стоматолог	dentist
+kind	uk	стоматологія	dentist
+kind	uk	дантист	dentist
+kind	en	dentist	dentist
+kind	en	dentists	dentist
+kind	uk	ветеринар	veterinary
+kind	uk	ветклініка	veterinary
+kind	uk	ветеринарна клініка	veterinary
+kind	en	vet	veterinary
+kind	en	veterinary	veterinary
+kind	uk	поліція	police
+kind	uk	відділок поліції	police
+kind	en	police	police
+kind	en	police station	police
+kind	uk	пожежна частина	fire_station
+kind	uk	пожежна	fire_station
+kind	en	fire station	fire_station
+kind	uk	пошта	post_office
+kind	uk	відділення пошти	post_office
+kind	uk	поштове відділення	post_office
+kind	uk	укрпошта	post_office
+kind	en	post office	post_office
+kind	en	post	post_office
+kind	uk	поштомат	parcel_locker
+kind	uk	поштомати	parcel_locker
+kind	en	parcel locker	parcel_locker
+kind	uk	питна вода	drinking_water
+kind	uk	вода	drinking_water
+kind	uk	бювет	drinking_water
+kind	uk	питний фонтанчик	drinking_water
+kind	ru	питьевая вода	drinking_water
+kind	en	drinking water	drinking_water
+kind	en	water	drinking_water
+kind	en	water point	drinking_water
+kind	uk	джерело	spring
+kind	uk	джерела	spring
+kind	uk	вода	spring
+kind	ru	родник	spring
+kind	en	spring	spring
+kind	en	springs	spring
+kind	en	water	spring
+kind	uk	туалет	toilets
+kind	uk	туалети	toilets
+kind	uk	вбиральня	toilets
+kind	uk	вбиральні	toilets
+kind	uk	wc	toilets
+kind	ru	туалеты	toilets
+kind	en	toilet	toilets
+kind	en	toilets	toilets
+kind	en	restroom	toilets
+kind	en	bathroom	toilets
+kind	en	wc	toilets
+kind	uk	укриття	shelter
+kind	uk	накриття	shelter
+kind	uk	альтанка	shelter
+kind	uk	притулок	shelter
+kind	en	shelter	shelter
+kind	en	shelters	shelter
+kind	uk	місце для пікніка	picnic_site
+kind	uk	пікнік	picnic_site
+kind	en	picnic site	picnic_site
+kind	en	picnic	picnic_site
+kind	uk	парк	park
+kind	uk	парки	park
+kind	en	park	park
+kind	en	parks	park
+kind	uk	сквер	garden
+kind	en	garden	garden
+kind	en	gardens	garden
+kind	uk	дитячий майданчик	playground
+kind	en	playground	playground
+kind	en	playgrounds	playground
+kind	uk	оглядовий майданчик	viewpoint
+kind	uk	краєвид	viewpoint
+kind	uk	панорама	viewpoint
+kind	ru	смотровая площадка	viewpoint
+kind	en	viewpoint	viewpoint
+kind	en	viewpoints	viewpoint
+kind	en	view	viewpoint
+kind	en	lookout	viewpoint
+kind	uk	вершина	peak
+kind	uk	вершини	peak
+kind	uk	гора	peak
+kind	en	peak	peak
+kind	en	peaks	peak
+kind	en	summit	peak
+kind	en	mountain	peak
+kind	uk	водоспад	waterfall
+kind	uk	водоспади	waterfall
+kind	ru	водопад	waterfall
+kind	en	waterfall	waterfall
+kind	en	waterfalls	waterfall
+kind	uk	печера	cave_entrance
+kind	uk	печери	cave_entrance
+kind	ru	пещера	cave_entrance
+kind	en	cave	cave_entrance
+kind	en	caves	cave_entrance
+kind	uk	пляж	beach
+kind	uk	пляжі	beach
+kind	en	beach	beach
+kind	en	beaches	beach
+kind	uk	музей	museum
+kind	uk	музеї	museum
+kind	ru	музеи	museum
+kind	en	museum	museum
+kind	en	museums	museum
+kind	uk	театр	theatre
+kind	uk	театри	theatre
+kind	en	theatre	theatre
+kind	en	theater	theatre
+kind	en	theaters	theatre
+kind	en	theatres	theatre
+kind	uk	кінотеатр	cinema
+kind	uk	кіно	cinema
+kind	ru	кинотеатр	cinema
+kind	en	cinema	cinema
+kind	en	movie theater	cinema
+kind	en	movies	cinema
+kind	uk	памятка	attraction
+kind	uk	цікаві місця	attraction
+kind	uk	визначні місця	attraction
+kind	ru	достопримечательности	attraction
+kind	en	attraction	attraction
+kind	en	attractions	attraction
+kind	en	sights	attraction
+kind	en	sightseeing	attraction
+kind	uk	замок	castle
+kind	uk	замки	castle
+kind	en	castle	castle
+kind	en	castles	castle
+kind	uk	памятник	monument
+kind	uk	памятники	monument
+kind	en	monument	monument
+kind	en	monuments	monument
+kind	uk	памятник	memorial
+kind	uk	меморіал	memorial
+kind	en	memorial	memorial
+kind	en	memorials	memorial
+kind	uk	туристична інформація	information
+kind	uk	інфоцентр	information
+kind	en	tourist information	information
+kind	en	information	information
+kind	uk	церква	place_of_worship
+kind	uk	церкви	place_of_worship
+kind	uk	храм	place_of_worship
+kind	uk	собор	place_of_worship
+kind	uk	костел	place_of_worship
+kind	ru	церковь	place_of_worship
+kind	en	church	place_of_worship
+kind	en	churches	place_of_worship
+kind	en	place of worship	place_of_worship
+kind	en	temple	place_of_worship
+kind	uk	кладовище	cemetery
+kind	uk	цвинтар	cemetery
+kind	ru	кладбище	cemetery
+kind	en	cemetery	cemetery
+kind	en	cemeteries	cemetery
+kind	uk	спортзал	fitness_centre
+kind	uk	тренажерний зал	fitness_centre
+kind	uk	фітнес	fitness_centre
+kind	en	gym	fitness_centre
+kind	en	fitness	fitness_centre
+kind	uk	басейн	swimming_pool
+kind	uk	басейни	swimming_pool
+kind	ru	бассейн	swimming_pool
+kind	en	swimming pool	swimming_pool
+kind	en	pool	swimming_pool
+kind	uk	зупинка	platform
+kind	uk	зупинки	platform
+kind	ru	остановка	platform
+kind	en	stop	platform
+kind	en	bus stop	platform
+kind	en	stops	platform
+kind	en	tram stop	platform
+kind	uk	зупинка	bus_stop
+kind	uk	зупинки	bus_stop
+kind	uk	автобусна зупинка	bus_stop
+kind	ru	остановка	bus_stop
+kind	en	stop	bus_stop
+kind	en	bus stop	bus_stop
+kind	en	stops	bus_stop
+kind	uk	зупинка	tram_stop
+kind	uk	зупинки	tram_stop
+kind	uk	трамвайна зупинка	tram_stop
+kind	ru	остановка	tram_stop
+kind	en	stop	tram_stop
+kind	en	tram stop	tram_stop
+kind	en	stops	tram_stop
+kind	uk	вокзал	railway=station
+kind	uk	залізничний вокзал	railway=station
+kind	uk	станція	railway=station
+kind	uk	залізнична станція	railway=station
+kind	en	train station	railway=station
+kind	en	railway station	railway=station
+kind	en	station	railway=station
+kind	uk	вокзал	public_transport=station
+kind	uk	залізничний вокзал	public_transport=station
+kind	uk	станція	public_transport=station
+kind	uk	залізнична станція	public_transport=station
+kind	en	train station	public_transport=station
+kind	en	railway station	public_transport=station
+kind	en	station	public_transport=station
+kind	uk	аеропорт	aerodrome
+kind	uk	летовище	aerodrome
+kind	en	airport	aerodrome
+kind	uk	автовокзал	bus_station
+kind	uk	автостанція	bus_station
+kind	en	bus station	bus_station
+kind	en	coach station	bus_station
 abbreviation	uk	вул	вулиця
 abbreviation	uk	пр-т	проспект
 abbreviation	uk	просп	проспект

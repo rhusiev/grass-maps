@@ -811,15 +811,15 @@ tab-separated columns, no header row:
 |---|---|
 | `section` | `kind` or `abbreviation` |
 | `language` | `uk`, `ru` or `en`; provenance, since every row is active for every query |
-| `term` | the word a person types, folded on load (lower case, accents and apostrophes dropped) |
-| `expansion` | for `kind`, the OSM category value word; for `abbreviation`, the full word |
+| `term` | the word or phrase a person types, folded on load (lower case, accents and apostrophes dropped) |
+| `expansion` | for `kind`, the OSM category value (`pharmacy`) or a whole `key=value` tag where the value alone is ambiguous (`railway=station`); for `abbreviation`, the full word |
 
-A `kind` row is read on the query side only. "аптека" resolves the kind word
-"pharmacy" as the same query word, so every `amenity=pharmacy` and
-`healthcare=pharmacy` row matches even when its name is "Подорожник". The value
-word is already indexed from the kind string, so a new kind synonym costs no
-index bytes and needs no rebuild. The expansion must be the value word, not the
-whole `key=value` string.
+A `kind` row is read on the query side only. A query that is exactly a `term`
+("аптека", "питна вода") lists the places of that category, nearest first,
+whatever their names say. In a longer query each word also matches the places of
+its category, so "аптека" next to a street name still reaches a pharmacy called
+"Подорожник". The words of the kind string are already indexed, so a new kind
+synonym costs no index bytes and needs no rebuild.
 
 An `abbreviation` row is read on both sides. The builder rewrites an occurrence
 in a place's own name, so a row spelled "пр-т Червоної Калини" indexes like
@@ -868,7 +868,8 @@ The extractor now carries `brand`, `brand:uk`, `brand:en`, `operator`,
 the operator when there is no brand) into the row's alias column when the name
 does not already contain it. A branch named "Відділення поштового зв’язку №35"
 with `brand=Укрпошта` is found by "укрпошта", and its search hit carries the
-brand for the result row. The hit's `kind` stays the exact OSM category, which
+brand for the result row. A place without a name takes its brand as its name; a
+cash machine or a parcel locker takes its operator. The hit's `kind` stays the exact OSM category, which
 the `pois` filter and the committed probes match on.
 
 ### Search in other scripts (T-0205)
@@ -1072,6 +1073,12 @@ Selection rules, rewritten from osm-mapidx:
 - a named element with one of the 22 POI keys, or a named road in `trunk` to
   `pedestrian`, becomes a place; a building whose name is only a house number is
   dropped because its address row says it better
+- an element without a name becomes a place only in the categories a person looks
+  for by kind (`UNNAMED_KINDS`: drinking water, toilets, cash machines, bus stops
+  and so on), and not when its `access` is `private`, `no` or `customers`; its row
+  has an empty name, and the app shows its category instead
+- the aliases hold `alt_name`, `old_name`, `short_name`, `official_name`,
+  `loc_name` and `int_name` beside `name:<language>`, for nodes, ways and relations
 - an element with `addr:housenumber` and `addr:street` (or `addr:place`) becomes
   a house; rows are deduplicated by the street's words (independent of the type
   word and of word order), the number identity (a hyphen before a letter is
@@ -1083,10 +1090,11 @@ Selection rules, rewritten from osm-mapidx:
   locality ways
 - ways use the mean of their node coordinates for a place; a house way uses its
   first node, as osm-mapidx does
-- relations are not indexed, and the run counts the ones that matter: 5,941 of
-  347,618 relations carry `addr:housenumber`, `addr:street` or `addr:place`, and
-  14,511 carry `place`. Multipolygon buildings and `type=associatedStreet`
-  relations are therefore not sources of houses or street names
+- a `multipolygon` or `boundary` relation with a place's tags becomes a place at
+  the middle of its outline's box. The Lviv oblast extract of 2026-12 has 2,149 of
+  them, Стрийський парк among them
+- relations are not sources of houses or street names: 5,941 of 347,618 relations
+  in the whole country carry `addr:housenumber`, `addr:street` or `addr:place`
 
 Measured on 2026-11-09/10, `--release`, one thread, files in page cache, Intel
 i5-9300H, 31 GB RAM, Rust 1.93.1:

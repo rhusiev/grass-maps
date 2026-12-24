@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
 private const val DEFAULT_UPDATE_INTERVAL_MILLIS: Long = 1_000L
 private const val DEFAULT_UPDATE_DISTANCE_METERS: Float = 0f
 private const val FALLBACK_ACCURACY_METERS: Double = 50.0
+private const val NANOS_PER_MILLI: Long = 1_000_000L
 private val PROVIDERS: List<String> =
     listOf(
         LocationManager.GPS_PROVIDER,
@@ -38,7 +39,8 @@ private val PROVIDERS: List<String> =
  * background permission. The flow is cold: providers are registered while it
  * has a collector and removed when the collector goes away. A disabled
  * provider is dropped and retried when the system reports it enabled again;
- * the last fix stays visible, and the map marks it stale by its age.
+ * the last fix stays visible, and the map marks it stale by its age. A network
+ * fix is dropped while satellite fixes arrive ([SatellitePreference]).
  *
  * The first value is the most recent last-known fix, or null when the platform
  * has none. No coordinate ever reaches a log.
@@ -100,8 +102,13 @@ class AndroidLocationSource(
         // (start/stop), so the set is concurrent rather than a plain LinkedHashSet.
         private val registered: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+        private val preference = SatellitePreference()
+
         override fun onLocationChanged(location: Location) {
-            onFix(location.toFix())
+            val satellite = location.provider == LocationManager.GPS_PROVIDER
+            if (preference.accepts(satellite, location.elapsedRealtimeNanos / NANOS_PER_MILLI)) {
+                onFix(location.toFix())
+            }
         }
 
         override fun onProviderEnabled(provider: String) {

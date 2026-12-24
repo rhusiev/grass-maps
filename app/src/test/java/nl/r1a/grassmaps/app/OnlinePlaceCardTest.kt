@@ -24,7 +24,7 @@ class OnlinePlaceCardTest {
         val card = onlinePlaceCard(hit(address = ADDRESS))
 
         assertEquals("Кав'ярня Левада", card.name)
-        assertEquals("cafe", card.kind)
+        assertEquals("amenity=cafe", card.kind)
         assertEquals(ADDRESS, card.address)
         assertTrue(card.online)
         assertEquals(

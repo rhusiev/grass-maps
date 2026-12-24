@@ -62,7 +62,7 @@ class PlaceCardAccessTest {
 
             assertEquals(listOf(INDEX to PLACE_ID), seen)
             assertEquals("Кав'ярня Левада", card.name)
-            assertEquals("cafe", card.kind)
+            assertEquals("amenity=cafe", card.kind)
             assertEquals(
                 listOf("+380322970545"),
                 card.contacts.map { (it.value as PlaceCardValue.Text).text },

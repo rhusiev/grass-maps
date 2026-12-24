@@ -7,6 +7,8 @@ package nl.r1a.grassmaps.plugin.api.model
  * Every field is optional and every list is empty when the source carries
  * nothing for it, so the shell omits an absent field instead of drawing an
  * empty row. [name], [kind] and [address] are data, not authored English.
+ * [kind] is the OSM tag, such as "amenity=cafe"; on a [saved] card it is the
+ * user's own group.
  */
 data class PlaceCard(
     val name: String? = null,

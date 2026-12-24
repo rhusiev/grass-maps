@@ -370,7 +370,7 @@ class AlertSettingsStore(
                 (text?.let(Json::parseToJsonElement) as? JsonArray)
                     ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { primitive -> primitive.isString }?.content }
                     .orEmpty()
-                    .toSet()
+                    .mapTo(mutableSetOf(), ::currentKind)
             } catch (exception: SerializationException) {
                 emptySet()
             }
@@ -402,6 +402,9 @@ class AlertSettingsStore(
         }
     }
 }
+
+/** Alphas up to 5 offered campsites under a tag OSM does not use, so the choice never matched a place. */
+private fun currentKind(kind: String): String = if (kind == "tourism=campsite") "tourism=camp_site" else kind
 
 @Serializable
 private data class StoredFile(
@@ -441,6 +444,6 @@ private data class StoredProfile(
                     poi = poi,
                 ),
             channels = AlertChannels(banner = banner, sound = sound, vibration = vibration),
-            poiKinds = poiKinds.toSet(),
+            poiKinds = poiKinds.mapTo(mutableSetOf(), ::currentKind),
         )
 }

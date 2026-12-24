@@ -155,7 +155,7 @@ private val SEARCH_KIND_COUNT_KEYS =
         "amenity=toilets" to "search_count_toilets",
         "amenity=shelter" to "search_count_shelter",
         "tourism=viewpoint" to "search_count_viewpoint",
-        "tourism=campsite" to "search_count_campsite",
+        "tourism=camp_site" to "search_count_campsite",
         "tourism=picnic_site" to "search_count_picnic_site",
     )
 

@@ -49,7 +49,7 @@ class OsmPlaceCard(
                 }
 
                 PlaceCardField.Kind -> {
-                    if (kind == null) kind = value
+                    if (kind == null) kind = "${mapping.key}=$value"
                 }
 
                 PlaceCardField.OpeningHours -> {
@@ -99,7 +99,6 @@ class OsmPlaceCard(
                         .takeIf { it.isNotEmpty() },
                 kind =
                     kind ?: details.place.kind
-                        .substringAfterLast('=')
                         .trim()
                         .takeIf { it.isNotEmpty() },
                 address =

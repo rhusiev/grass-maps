@@ -153,7 +153,7 @@ class OsmPlaceCardRobustnessTest {
         val shown = cardOf(details(tags = emptyMap(), name = "  ", kind = "amenity=cafe"))
 
         assertNull(shown.name)
-        assertEquals("cafe", shown.kind)
+        assertEquals("amenity=cafe", shown.kind)
         assertNull(shown.address)
         assertNull(shown.openingHours)
         assertTrue(shown.contacts.isEmpty())
@@ -165,7 +165,7 @@ class OsmPlaceCardRobustnessTest {
     fun thePlaceKindFallsBackToTheIndexKind() {
         val shown = cardOf(details(tags = emptyMap(), kind = "shop=supermarket"))
 
-        assertEquals("supermarket", shown.kind)
+        assertEquals("shop=supermarket", shown.kind)
     }
 
     private fun cardOf(details: PlaceDetails): PlaceCard =

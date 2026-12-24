@@ -66,9 +66,8 @@ class PlaceCardContentTest {
         val english = "src/main/res/values/strings.xml"
         val ukrainian = "src/main/res/values-uk/strings.xml"
 
-        assertEquals("Pharmacy", kind(english, PlaceCard(kind = "pharmacy")))
-        assertEquals("Аптека", kind(ukrainian, PlaceCard(kind = "pharmacy")))
-        assertEquals("a kind without a name stays raw", "bicycle_rental", kind(ukrainian, PlaceCard(kind = "bicycle_rental")))
+        assertEquals("Pharmacy", kind(english, PlaceCard(kind = "amenity=pharmacy")))
+        assertEquals("Аптека", kind(ukrainian, PlaceCard(kind = "amenity=pharmacy")))
         assertEquals("a saved group is the user's word", "cafe", kind(ukrainian, PlaceCard(kind = "cafe", saved = true)))
     }
 

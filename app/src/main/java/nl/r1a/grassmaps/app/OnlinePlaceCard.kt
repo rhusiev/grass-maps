@@ -21,7 +21,6 @@ internal fun onlinePlaceCard(hit: PlaceHit): PlaceCard =
                 name = hit.name.trim().takeIf { it.isNotEmpty() },
                 kind =
                     hit.kind
-                        .substringAfterLast('=')
                         .trim()
                         .takeIf { it.isNotEmpty() },
                 address = hit.address?.trim()?.takeIf { it.isNotEmpty() },

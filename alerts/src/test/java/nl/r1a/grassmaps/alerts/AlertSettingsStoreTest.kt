@@ -109,6 +109,19 @@ class AlertSettingsStoreTest {
     }
 
     @Test
+    fun aStoredCampsiteChoiceMovesToTheTagTheIndexCarries() {
+        val backing = MemoryStore()
+        AlertSettingsStore(backing).also { it.load() }.set(
+            RouteProfile.Hike,
+            ProfileAlertSettings(poiKinds = setOf("tourism=campsite", "natural=spring")),
+        )
+
+        val reloaded = AlertSettingsStore(backing).also { it.load() }
+
+        assertEquals(setOf("tourism=camp_site", "natural=spring"), reloaded.forProfile(RouteProfile.Hike).poiKinds)
+    }
+
+    @Test
     fun theActiveProfileReadsThatProfilesValues() {
         val store = AlertSettingsStore().also { it.load() }
         store.set(RouteProfile.Bike, ProfileAlertSettings(settings = AlertSettings(arrival = true)))

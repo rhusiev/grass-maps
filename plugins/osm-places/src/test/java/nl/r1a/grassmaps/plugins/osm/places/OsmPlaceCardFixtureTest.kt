@@ -29,7 +29,7 @@ class OsmPlaceCardFixtureTest {
             assertShown(shown, key, value)
         }
         assertEquals("Кав'ярня Левада", shown.name)
-        assertEquals("cafe", shown.kind)
+        assertEquals("amenity=cafe", shown.kind)
         assertEquals("смт Івано-Франкове, вул. Стрийська 45", shown.address)
         assertEquals("Mo-Su 08:00-22:00", shown.openingHours)
     }
@@ -71,7 +71,7 @@ class OsmPlaceCardFixtureTest {
         val shop = cardOf(FixturePlaces.byName(SHOP).details())
 
         assertEquals("АТБ", shop.name)
-        assertEquals("supermarket", shop.kind)
+        assertEquals("shop=supermarket", shop.kind)
         assertEquals(
             listOf(PlaceCardEntry(OsmPlaceLabels.ATTRIBUTE_BRAND, PlaceCardValue.Text("АТБ"))),
             shop.attributes,
@@ -86,7 +86,7 @@ class OsmPlaceCardFixtureTest {
         val bench = cardOf(FixturePlaces.byName(BENCH).details())
 
         assertEquals("Лавочка", bench.name)
-        assertEquals("bench", bench.kind)
+        assertEquals("amenity=bench", bench.kind)
         assertTrue(bench.contacts.isEmpty())
         assertTrue(bench.accessibility.isEmpty())
         assertTrue(bench.attributes.isEmpty())

@@ -3,4 +3,24 @@
     <string name="track_card_colour">Colour</string>
     <string name="track_card_colour_choice">Colour %1$s</string>
     <string name="saved_screen_recolour">Colour for %1$s</string>
+    <string name="place_kind_neighbourhood">Neighbourhood</string>
+    <string name="place_kind_alcohol">Off-licence</string>
+    <string name="place_kind_chemist">Chemist</string>
+    <string name="place_kind_jewelry">Jeweller</string>
+    <string name="place_kind_pawnbroker">Pawnbroker</string>
+    <string name="place_kind_garden_centre">Garden centre</string>
+    <string name="place_kind_tyres">Tyre shop</string>
+    <string name="place_kind_funeral_directors">Funeral director</string>
+    <string name="place_kind_community_centre">Community centre</string>
+    <string name="place_kind_theatre">Theatre</string>
+    <string name="place_kind_cinema">Cinema</string>
+    <string name="place_kind_arts_centre">Arts centre</string>
+    <string name="place_kind_sports_centre">Sports centre</string>
+    <string name="place_kind_parking">Car park</string>
+    <string name="place_kind_chalet">Holiday cottage</string>
+    <string name="place_kind_apartment">Holiday apartment</string>
+    <string name="place_kind_tourism_apartments">Holiday apartment</string>
+    <string name="place_kind_apartments">Block of flats</string>
+    <string name="place_kind_mobile_phone">Mobile phone shop</string>
+    <string name="place_kind_doctors">Doctor\'s surgery</string>
 </resources>

@@ -104,7 +104,7 @@ internal class MapHostState(
     /** Incremented on every engine style load, so the puck is re-created above the style. */
     val styleGeneration = mutableStateOf(0)
 
-    /** Diagnostics for the debug harness: accepted puck writes since start. */
+    /** Diagnostics for the debug harness: puck moves since start. */
     var puckWriteCount: Long = 0
         private set
     val route = mutableStateOf<Route?>(null)
@@ -239,10 +239,10 @@ internal class MapHostState(
 
     fun updateLocation(fix: LocationFix?) {
         val display = motion.onFix(fix, elapsedMillis(), System.currentTimeMillis())
-        puck.value = display
-        if (display != null) {
+        if (display != null && display.fix.position != puck.value?.fix?.position) {
             puckWriteCount += 1
         }
+        puck.value = display
         puckAnimating.value = motion.isAnimating
     }
 
@@ -438,6 +438,9 @@ fun MapSurfaceView(
         )
     }
 }
+
+/** Half of the 48 dp tap target, around the finger. */
+private val PLACE_TAP_REACH = 24.dp
 
 /** Projects screen points to map points through the attached engine. */
 internal fun MapSurface.screenProjector(): MapScreenProjector =
@@ -640,6 +643,12 @@ class MaplibreComposeMapHost internal constructor(
             RenderedLabels(state).query(session.layers.value.map { it.spec }, session.labels.value, nameEn)
         }
 
+    /** The place icons drawn under a tap at [point], nearest first. */
+    suspend fun placesAt(point: GeoPoint): List<RenderedPlace> =
+        withContext(Dispatchers.Main.immediate) {
+            state.renderedPlaces(session.layers.value.map { it.spec }, point, PLACE_TAP_REACH)
+        }
+
     /**
      * The number of points in the route the route layer draws, or null when no
      * route is set. The debug device check reads it to show the layer is not empty.
@@ -663,11 +672,12 @@ class MaplibreComposeMapHost internal constructor(
             Outcome.Success(Unit)
         }
 
-    override suspend fun fitBounds(bounds: BoundingBox): Outcome<Unit> = fitBounds(bounds, bottomInsetDp = 0f)
+    override suspend fun fitBounds(bounds: BoundingBox): Outcome<Unit> = fitBounds(bounds, bottomInsetDp = 0f, topInsetDp = 0f)
 
     override suspend fun fitBounds(
         bounds: BoundingBox,
         bottomInsetDp: Float,
+        topInsetDp: Float,
     ): Outcome<Unit> =
         withContext(Dispatchers.Main.immediate) {
             state.animateCameraToBounds(
@@ -677,7 +687,16 @@ class MaplibreComposeMapHost internal constructor(
                     east = bounds.northEast.longitude,
                     north = bounds.northEast.latitude,
                 ),
-                fit = CameraFit(fitPadding = DpPadding(0.dp, 0.dp, 0.dp, bottomInsetDp.coerceAtLeast(0f).dp)),
+                fit =
+                    CameraFit(
+                        fitPadding =
+                            DpPadding(
+                                FIT_MARGIN_DP.dp,
+                                topInsetDp.coerceAtLeast(0f).dp + FIT_MARGIN_DP.dp,
+                                FIT_MARGIN_DP.dp,
+                                bottomInsetDp.coerceAtLeast(0f).dp + FIT_MARGIN_DP.dp,
+                            ),
+                    ),
             )
             Outcome.Success(Unit)
         }
@@ -829,6 +848,9 @@ private fun elapsedMillis(): Long = System.nanoTime() / NANOS_PER_MILLI
 
 private const val NANOS_PER_MILLI = 1_000_000L
 private const val PUCK_AGE_TICK_MILLIS = 1_000L
+
+/** The room around fitted bounds, so a route end is not cut by a card or the screen edge. */
+private const val FIT_MARGIN_DP = 24
 
 private fun MapSource.toJson(uri: String): JsonObject =
     buildJsonObject {

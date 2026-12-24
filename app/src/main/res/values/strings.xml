@@ -116,7 +116,8 @@
     <string name="route_planner_missing_part_routing">Routing</string>
     <string name="route_planner_missing_part_contours">Contours</string>
     <string name="route_planner_no_alternatives">No alternative routes for this map data</string>
-    <string name="route_alternative_selected">Selected</string>
+    <string name="route_alternative_suggested">Suggested</string>
+    <string name="route_alternative_other">Another route</string>
     <string name="route_alternative_faster">%1$s min faster</string>
     <string name="route_alternative_less_climb">%1$s m less climb</string>
     <string name="route_alternative_ascent">\u2191%1$s</string>
@@ -184,6 +185,7 @@
     <string name="route_preferences_profile_bike">bike</string>
     <string name="route_preferences_profile_hike">hike</string>
     <string name="route_preferences_profile_car">car</string>
+    <string name="route_preview_arrival">Arrive %1$s</string>
     <string name="route_preview_start">Start</string>
     <string name="route_preview_save">Save</string>
     <string name="route_summary_my_position">My position</string>

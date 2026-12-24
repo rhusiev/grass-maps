@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -84,7 +85,14 @@ internal fun SettingsIndexHost(
     var query by remember { mutableStateOf("") }
     val visible = content.filtered(query)
     Box(modifier = modifier.fillMaxSize().background(colors.surface)) {
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding(),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = HORIZONTAL_DP.dp),
                 verticalAlignment = Alignment.CenterVertically,

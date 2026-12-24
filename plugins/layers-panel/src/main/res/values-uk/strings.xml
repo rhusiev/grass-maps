@@ -8,5 +8,6 @@
     <string name="layers_panel_style_meadow_hint">Щодня й у місті</string>
     <string name="layers_panel_style_trail">Стежка</string>
     <string name="layers_panel_style_trail_hint">Велосипед і походи</string>
+    <string name="layers_panel_overlays">Накладки</string>
     <string name="layers_panel_more">Більше…</string>
 </resources>

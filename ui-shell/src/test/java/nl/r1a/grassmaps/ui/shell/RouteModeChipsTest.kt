@@ -17,64 +17,49 @@ import java.util.Locale
  * The mode chips and alternative cards of the planner panel (T-0612). A private
  * Composable cannot be rendered in this JVM module, so these tests pin the
  * derivation the panel draws: which modes have a computed time, the benefit a
- * card names beside the selected route, and the one time source both the chip
+ * card names beside the suggested route, and the one time source both the chip
  * and the summary read. A rendered assertion would be stronger.
  */
 class RouteModeChipsTest {
     @Test
-    fun onlyTheProfileTheEngineComputedGetsAModeChip() {
-        val state = READY.copy(profile = RouteProfile.Bike)
+    fun everyModeCanBeChosenAndOnlyTheRoutedOneHasATime() {
+        val chips = routeModeChips(READY.copy(profile = RouteProfile.Bike), strings())
 
-        val chips = routeModeChips(state, strings())
-
-        assertEquals(listOf(RouteProfile.Bike), chips.map { it.profile })
-        assertEquals(listOf("bike · 25 min"), chips.map { it.text })
-        assertEquals("25 min", chips.single().time)
-        assertEquals(routePlanAlternativeText(DURATION_SECONDS, strings()), chips.single().time)
-        assertTrue("no time is invented for walk, hike or car", chips.none { it.profile != RouteProfile.Bike })
+        assertEquals(listOf(RouteProfile.Walk, RouteProfile.Bike, RouteProfile.Hike), chips.map { it.profile })
+        assertEquals("no time is invented for walk or hike", listOf(null, "25 min", null), chips.map { it.time })
+        assertEquals(listOf(false, true, false), chips.map { it.selected })
+        assertEquals(listOf("Walk", "Bike · 25 min", "Hike"), chips.map { it.description })
     }
 
     @Test
-    fun aPlanWithNoReturnedRouteHasNoModeChips() {
-        val state = READY.copy(options = emptyList())
+    fun aPlanWithNoReturnedRouteStillOffersTheModesWithoutATime() {
+        val chips = routeModeChips(READY.copy(options = emptyList()), strings())
 
-        assertTrue(routeModeChips(state, strings()).isEmpty())
+        assertEquals(3, chips.size)
+        assertTrue(chips.all { it.time == null })
     }
 
     @Test
-    fun theChipUsesTheSameCanonicalTimeAsTheSummary() {
-        val time = RoutePreviewTime(seconds = 1_200.0, model = "Tobler walk")
-        val preview = routePlanPreview(READY, strings(), Locale.US, ZoneId.of("UTC"), time)
-
-        val chips = routeModeChips(READY, strings(), time)
-
-        assertEquals("20 min", chips.single().time)
-        assertTrue("chip time is the preview time", preview!!.time.startsWith(chips.single().time))
-        assertEquals("20 min · Tobler walk", preview.time)
-    }
-
-    @Test
-    fun theSelectedAlternativeCardUsesTheCanonicalTimeToo() {
+    fun theChipAndTheSelectedCardUseTheSameTimeAsTheSummary() {
         val time = RoutePreviewTime(seconds = 1_200.0, model = "Tobler walk")
 
-        val cards = routeAlternativeCards(READY, strings(), time = time)
-
-        assertEquals("20 min", cards.single().time)
-        assertEquals("20 min", routePlanPreview(READY, strings(), time = time)?.time?.substringBefore(MODE_SEPARATOR))
+        assertEquals("20 min", routePlanPreview(READY, strings(), Locale.US, ZoneId.of("UTC"), time)?.time)
+        assertEquals("20 min", routeModeChips(READY, strings(), time).single { it.selected }.time)
+        assertEquals("20 min", routeAlternativeCards(READY, strings(), time = time).single().time)
     }
 
     @Test
-    fun everyReturnedOptionBecomesACardAndOnlyTheSelectedIsLabelledSelected() {
-        val slower = option(DURATION_SECONDS + 120.0)
-        val state = READY.copy(options = listOf(READY.options.first(), slower), selectedIndex = 1)
+    fun aSelectionMovesTheMarkAndKeepsEveryLabel() {
+        val state = READY.copy(options = listOf(READY.options.first(), option(DURATION_SECONDS - 120.0)))
 
-        val cards = routeAlternativeCards(state, strings())
+        val first = routeAlternativeCards(state, strings())
+        val second = routeAlternativeCards(state.copy(selectedIndex = 1), strings())
 
-        assertEquals(listOf(0, 1), cards.map { it.index })
-        assertEquals(listOf(false, true), cards.map { it.selected })
-        assertEquals(listOf("2 min faster", "Selected"), cards.map { it.label })
-        assertEquals(listOf("25 min", "27 min"), cards.map { it.time })
-        assertEquals(state.options[state.selectedIndex].durationSeconds, slower.durationSeconds, 0.0)
+        assertEquals(listOf(true, false), first.map { it.selected })
+        assertEquals(listOf(false, true), second.map { it.selected })
+        assertEquals(listOf("Suggested", "2 min faster"), first.map { it.label })
+        assertEquals(first.map { it.label }, second.map { it.label })
+        assertEquals(listOf("25 min", "23 min"), second.map { it.time })
     }
 
     @Test
@@ -84,7 +69,7 @@ class RouteModeChipsTest {
 
         val cards = routeAlternativeCards(state, strings())
 
-        assertEquals("Selected", cards[0].label)
+        assertEquals("Suggested", cards[0].label)
         assertEquals("1 min faster", cards[1].label)
         assertEquals("24 min", cards[1].time)
     }
@@ -98,8 +83,8 @@ class RouteModeChipsTest {
         val cards = routeAlternativeCards(state, strings(), ascentMeters = ascent)
 
         assertEquals("14 m less climb", cards[1].label)
-        assertEquals("26 min · ↑48 m", cards[1].description)
-        assertEquals("↑48 m", cards[1].ascent)
+        assertEquals("26 min", cards[1].time)
+        assertEquals("↑48 m", cards[1].detail)
     }
 
     @Test
@@ -112,7 +97,6 @@ class RouteModeChipsTest {
         assertEquals("1 min faster", cards[1].label)
         assertEquals("↑62 m", cards[0].ascent)
         assertEquals("↑66 m", cards[1].ascent)
-        assertEquals("25 min · ↑62 m", cards[0].description)
     }
 
     @Test
@@ -122,9 +106,9 @@ class RouteModeChipsTest {
 
         val cards = routeAlternativeCards(state, strings())
 
-        assertEquals("", cards[1].label)
+        assertEquals("Another route", cards[1].label)
         assertNull(cards[1].ascent)
-        assertEquals("26 min", cards[1].description)
+        assertEquals("the length stands in for the missing climb", cards[1].distance, cards[1].detail)
     }
 
     @Test
@@ -134,7 +118,7 @@ class RouteModeChipsTest {
 
         val cards = routeAlternativeCards(state, strings())
 
-        assertEquals("", cards[1].label)
+        assertEquals("Another route", cards[1].label)
     }
 
     @Test
@@ -156,8 +140,8 @@ class RouteModeChipsTest {
         assertEquals("14 m less climb", englishCards[1].label)
         assertEquals("↑48\u00A0м", ukrainianCards[1].ascent)
         assertEquals("14 м менше підйому", ukrainianCards[1].label)
-        assertEquals("26 min · ↑48\u00A0m", englishCards[1].description)
-        assertEquals("26 хв · ↑48\u00A0м", ukrainianCards[1].description)
+        assertEquals("Suggested", englishCards[0].label)
+        assertEquals("Рекомендований", ukrainianCards[0].label)
     }
 
     private fun strings(): Strings =
@@ -173,7 +157,8 @@ class RouteModeChipsTest {
                     "route_preferences_profile_bike" to "bike",
                     "route_preferences_profile_hike" to "hike",
                     "route_preferences_profile_car" to "car",
-                    "route_alternative_selected" to "Selected",
+                    "route_alternative_suggested" to "Suggested",
+                    "route_alternative_other" to "Another route",
                     "route_alternative_faster" to "%1\$s min faster",
                     "route_alternative_less_climb" to "%1\$s m less climb",
                     "route_alternative_ascent" to "↑%1\$s",
@@ -192,7 +177,6 @@ class RouteModeChipsTest {
         }
 
     private companion object {
-        const val MODE_SEPARATOR = " · "
         const val NOW_MILLIS = 1_700_000_000_000L
         const val DISTANCE_METERS = 7_052.0
         const val DURATION_SECONDS = 1_482.0

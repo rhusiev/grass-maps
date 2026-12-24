@@ -90,7 +90,8 @@ class RoutePlanPreviewTest {
                 time = RoutePreviewTime(seconds = 1_200.0, model = "Tobler walk"),
             ) ?: error("no preview")
 
-        assertEquals("20 min · Tobler walk", preview.time)
+        assertEquals("20 min", preview.time)
+        assertEquals("Tobler walk", preview.timeModel)
         assertEquals("22:33", preview.arrival)
         assertEquals(4, preview.entries.size)
     }
@@ -106,7 +107,7 @@ class RoutePlanPreviewTest {
                 time = RoutePreviewTime(seconds = DURATION_SECONDS, model = "Flat speed"),
             ) ?: error("no preview")
 
-        assertEquals("25 min · Flat speed", preview.time)
+        assertEquals("25 min", preview.time)
         assertEquals("22:38", preview.arrival)
     }
 

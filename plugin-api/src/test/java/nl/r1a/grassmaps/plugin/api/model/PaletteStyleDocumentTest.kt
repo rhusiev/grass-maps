@@ -49,6 +49,34 @@ class PaletteStyleDocumentTest {
     }
 
     @Test
+    fun theWorldsSeaStaysUnderTheRegionPastTheSeam() {
+        val coast =
+            PaletteStyleDocument.parse(
+                """
+                {
+                  "version": 8,
+                  "styles": {"a": "p1"},
+                  "palettes": {"p1": {}},
+                  "layers": [
+                    {"id": "background", "type": "background"},
+                    {"id": "earth", "type": "fill", "source-layer": "earth"},
+                    {"id": "water", "type": "fill", "source-layer": "water"}
+                  ]
+                }
+                """.trimIndent(),
+            )
+
+        val layers = coast.layersFor(StyleId("a")).map { it.spec }
+
+        assertEquals(
+            listOf("background", "water__underlay", "earth__world", "earth__region", "water__world", "water__region"),
+            layers.map { it.id.value },
+        )
+        assertEquals(MapSourceIds.WORLD, layers[1].source)
+        assertEquals(8f to 24f, layers[1].minZoom to layers[1].maxZoom)
+    }
+
+    @Test
     fun anUnknownStyleHasNoLayers() {
         assertTrue(document.layersFor(StyleId("nope")).isEmpty())
     }

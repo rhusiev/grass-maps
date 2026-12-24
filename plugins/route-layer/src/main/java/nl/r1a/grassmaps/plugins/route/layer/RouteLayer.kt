@@ -4,6 +4,7 @@ import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.error.onFailure
 import nl.r1a.grassmaps.plugin.api.host.MapHost
+import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.RouteLineStyle
 import nl.r1a.grassmaps.plugin.api.provider.Route
 
@@ -36,17 +37,24 @@ class RouteLayer(
     var acceptedDrawCount: Int = 0
         private set
 
-    /** Draws [route] as [drawing] asks, or clears the route when it is null. */
+    /**
+     * Draws [route] as [drawing] asks, or clears the route when it is null.
+     * [colour] is the route's own colour as `#RRGGBB`; [alternatives] are the
+     * other routes of the plan.
+     */
     suspend fun draw(
         route: Route?,
         drawing: RouteLineDrawing,
+        colour: String = RouteRound10Palette.UNCLASSIFIED,
+        alternatives: List<List<GeoPoint>> = emptyList(),
     ): Outcome<Unit> {
         val map = host() ?: return Outcome.Failure(AppError.NotReady)
-        val style =
+        val line =
             when (drawing) {
-                RouteLineDrawing.Plain -> RouteLineStyle()
-                is RouteLineDrawing.Coloured -> RouteColouring.style(route, drawing.mode, drawing.dark)
+                RouteLineDrawing.Plain -> RouteLineStyle(colour = colour)
+                is RouteLineDrawing.Coloured -> RouteColouring.style(route, drawing.mode, drawing.dark, colour)
             }
+        val style = line.copy(alternatives = alternatives)
         val outcome = map.setRoute(route, style)
         if (outcome is Outcome.Success) {
             drawnPointCount = route?.geometry?.size ?: 0

@@ -45,11 +45,27 @@ class PaletteStyleDocument private constructor(
     fun layersFor(styleId: StyleId): List<SlottedLayer> {
         val palette = variantPalettes[styleId] ?: return emptyList()
         val offset = variantZoomOffsets[styleId] ?: 0f
-        val result = mutableListOf<SlottedLayer>()
-        for (layer in layers) {
-            result += splitBySource(resolve(layer, palette) as? JsonObject ?: continue, offset)
-        }
-        return result
+        val resolved = layers.mapNotNull { resolve(it, palette) as? JsonObject }
+        val drawn = resolved.flatMap { splitBySource(it, offset) }
+        val backgrounds = drawn.count { it.spec.type == LayerType.Background }
+        // Below every region layer: the region's own land then hides the coarse shore.
+        return drawn.take(backgrounds) + resolved.mapNotNull(::worldWaterUnderlay) + drawn.drop(backgrounds)
+    }
+
+    /**
+     * The world overview's water past the zoom where the region source takes
+     * over. Without it the sea outside the installed regions shows the land
+     * background, cut off along the last region tile.
+     */
+    private fun worldWaterUnderlay(layer: JsonObject): SlottedLayer? {
+        val type = layerType(layer)
+        if (type != LayerType.Fill || layer.string("source-layer") != WATER_SOURCE_LAYER) return null
+        if ((layer.number("minzoom") ?: 0f) > 0f) return null
+        val id = layer.string("id") ?: return null
+        return SlottedLayer(
+            LayerSlot.Base,
+            layer.toSpec(type, "${id}__underlay", MapSourceIds.WORLD, REGION_START_ZOOM, MAX_ZOOM),
+        )
     }
 
     private fun splitBySource(
@@ -130,6 +146,7 @@ class PaletteStyleDocument private constructor(
     companion object {
         private const val REGION_START_ZOOM = 8f
         private const val MAX_ZOOM = 24f
+        private const val WATER_SOURCE_LAYER = "water"
         private const val TOKEN_PREFIX = "@"
 
         /** Parses an authored style document. */

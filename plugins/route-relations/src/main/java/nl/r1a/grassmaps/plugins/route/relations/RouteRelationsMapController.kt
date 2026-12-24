@@ -5,6 +5,7 @@ import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.host.MapHost
 import nl.r1a.grassmaps.plugin.api.model.LayerSlot
+import nl.r1a.grassmaps.plugin.api.model.Route
 import nl.r1a.grassmaps.plugin.api.model.RouteRelations
 
 /**
@@ -16,12 +17,15 @@ import nl.r1a.grassmaps.plugin.api.model.RouteRelations
  * `queryRenderedFeatures`: the member ways are read from the region component
  * and assembled here.
  *
+ * [visible] names the route kinds the user wants to see, read on each refresh.
+ *
  * [refresh] is idempotent: it replaces every layer this owner added, so a
  * camera move or a second bind does not stack duplicates.
  */
 class RouteRelationsMapController(
     private val mapHost: MapHost,
     private val load: suspend () -> Outcome<RouteRelations> = { Outcome.Failure(AppError.InvalidInput) },
+    private val visible: () -> Set<Route> = { Route.entries.toSet() },
     private val onLog: (String) -> Unit = {},
     private val owner: PluginId = OWNER,
 ) {
@@ -35,7 +39,7 @@ class RouteRelationsMapController(
             }
 
             is Outcome.Success -> {
-                show(outcome.value)
+                show(outcome.value.only(visible()))
             }
         }
     }
@@ -72,3 +76,15 @@ class RouteRelationsMapController(
         val DEBUG_OWNER: PluginId = PluginId("route.relations.debug")
     }
 }
+
+/**
+ * The component with only the route kinds in [visible]. A hidden route also
+ * gives up its lane, and node numbers belong to the cycling network. The map
+ * and the tap test read the same filtered component, so a hidden route can
+ * never answer a tap.
+ */
+fun RouteRelations.only(visible: Set<Route>): RouteRelations =
+    copy(
+        relations = relations.filter { it.route in visible },
+        nodes = if (Route.Cycling in visible) nodes else emptyList(),
+    )

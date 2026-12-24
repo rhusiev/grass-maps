@@ -58,7 +58,6 @@ private const val PLACE_CAMPSITE_KEY = "alerts_place_campsite"
 private const val PLACE_CAFE_KEY = "alerts_place_cafe"
 private const val PLACE_PHARMACY_KEY = "alerts_place_pharmacy"
 
-
 /**
  * One place kind the picker offers. [indexKind] is the exact category string
  * the search index stores ("amenity=drinking_water"); it is what the proximity

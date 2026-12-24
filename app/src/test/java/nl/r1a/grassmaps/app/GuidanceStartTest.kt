@@ -67,7 +67,7 @@ class GuidanceStartTest {
         )
         assertTrue(
             "the followed track keeps its own reroute choice",
-            "container.guidance.start(route, RouteProfile.Walk, reroute = false)" in mapScreen,
+            "container.guidance.start(route, activeProfile.routeProfile, reroute = false)" in mapScreen,
         )
         assertFalse(
             "no UI path starts the controller on its own",

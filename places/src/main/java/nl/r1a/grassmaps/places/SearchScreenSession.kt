@@ -268,7 +268,7 @@ class SearchScreenSession(
         }
 
     companion object {
-        /** Enough rows for the sheet and the markers the map draws. */
-        const val DEFAULT_LIMIT: Int = 5
+        /** A few screens of rows: a common word such as "coffee" has more near matches than one screen shows. */
+        const val DEFAULT_LIMIT: Int = 20
     }
 }

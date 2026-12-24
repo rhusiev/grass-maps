@@ -8,6 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -72,6 +73,7 @@ import org.maplibre.compose.layers.RasterLayer
 import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.sources.CustomVectorTileSourceOptions
 import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.sources.TileCoordinate
 import org.maplibre.compose.sources.VectorSource
 import org.maplibre.compose.sources.getBaseSource
@@ -248,8 +250,9 @@ private fun MarkerLayerSlot(
 }
 
 /**
- * The planned route as one GeoJSON line in the routes slot, with one point at
- * each end. The source is re-keyed when the route changes, matching the puck's
+ * The planned route as one GeoJSON line in the routes slot, over a darker edge
+ * of its own colour and over the plan's other routes in grey, with a ring at its
+ * start and a filled point at its end. The source is re-keyed when the route changes, matching the puck's
  * update pattern. This composable reads only [Route] and [RouteLineStyle],
  * never the camera, so a pan or a zoom does not re-run it.
  *
@@ -265,21 +268,45 @@ private fun RouteLine(
     style: RouteLineStyle,
 ) {
     if (route == null || route.geometry.size < MIN_ROUTE_POINTS) return
+    val colour = RouteColourLines.routeColour(style.colour, ROUTE_COLOR)
+    val edge = lerp(colour, Color.Black, ROUTE_EDGE_SHADE)
+    val alternatives = style.alternatives.filter { it.size >= MIN_ROUTE_POINTS }
+    if (alternatives.isNotEmpty()) {
+        val data = remember(alternatives) { alternatives.toLineFeatureCollection() }
+        val source = rememberGeoJsonSource(GeoJsonData.JsonString(data))
+        SolidRouteLine(ROUTE_ALTERNATIVES_EDGE_LAYER_ID, source, ALTERNATIVE_EDGE_COLOR, ROUTE_EDGE_WIDTH_DP)
+        SolidRouteLine(ROUTE_ALTERNATIVES_LAYER_ID, source, ALTERNATIVE_COLOR, ROUTE_WIDTH_DP)
+    }
+    val source = rememberGeoJsonSource(GeoJsonData.JsonString(remember(route) { route.toFeatureCollection() }))
+    SolidRouteLine(ROUTE_EDGE_LAYER_ID, source, edge, ROUTE_EDGE_WIDTH_DP)
     if (style.isColoured) {
         ColouredRouteLine(route, style)
     } else {
-        val source = rememberGeoJsonSource(GeoJsonData.JsonString(route.toFeatureCollection()))
-        LineLayer(
-            id = ROUTE_LAYER_ID,
-            source = source,
-            color = const(ROUTE_COLOR),
-            opacity = const(1f),
-            width = const(ROUTE_WIDTH_DP.dp),
-        )
+        SolidRouteLine(ROUTE_LAYER_ID, source, colour, ROUTE_WIDTH_DP)
     }
-    RouteArrows(route)
-    RouteEnd(route.geometry.first(), ROUTE_START_LAYER_ID)
-    RouteEnd(route.geometry.last(), ROUTE_END_LAYER_ID)
+    RouteArrows(route, edge)
+    RouteEnd(route.geometry.first(), ROUTE_START_LAYER_ID, fill = Color.White, stroke = colour)
+    RouteEnd(route.geometry.last(), ROUTE_END_LAYER_ID, fill = colour, stroke = Color.White)
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+@MaplibreComposable
+private fun SolidRouteLine(
+    id: String,
+    source: GeoJsonSource,
+    colour: Color,
+    widthDp: Int,
+) {
+    LineLayer(
+        id = id,
+        source = source,
+        color = const(colour),
+        opacity = const(1f),
+        width = const(widthDp.dp),
+        cap = const(LineCap.Round),
+        join = const(LineJoin.Round),
+    )
 }
 
 /**
@@ -342,7 +369,10 @@ private fun ColouredRouteLine(
 @Suppress("ktlint:standard:function-naming")
 @Composable
 @MaplibreComposable
-private fun RouteArrows(route: Route) {
+private fun RouteArrows(
+    route: Route,
+    halo: Color,
+) {
     val arrows = remember(route) { route.turnArrows() }
     if (arrows.isEmpty()) return
     val source = rememberGeoJsonSource(GeoJsonData.JsonString(arrows.toArrowFeatureCollection()))
@@ -353,7 +383,7 @@ private fun RouteArrows(route: Route) {
         iconImage = const(ROUTE_ARROW_ICON).cast(),
         iconSize = const(ROUTE_ARROW_SIZE),
         iconColor = const(ROUTE_ARROW_COLOR),
-        iconHaloColor = const(ROUTE_COLOR),
+        iconHaloColor = const(halo),
         iconHaloWidth = const(ROUTE_ARROW_HALO_DP.dp),
         iconRotate =
             StyleExpression
@@ -379,14 +409,16 @@ private fun RouteArrows(route: Route) {
 private fun RouteEnd(
     point: GeoPoint,
     layerId: String,
+    fill: Color,
+    stroke: Color,
 ) {
     val source = rememberGeoJsonSource(GeoJsonData.JsonString(point.toPointFeatureCollection()))
     CircleLayer(
         id = layerId,
         source = source,
         radius = const(ROUTE_END_RADIUS_DP.dp),
-        color = const(ROUTE_COLOR),
-        strokeColor = const(Color.White),
+        color = const(fill),
+        strokeColor = const(stroke),
         strokeWidth = const(ROUTE_END_STROKE_DP.dp),
     )
 }
@@ -480,6 +512,9 @@ private val PUCK_AGE_HALO_COLOR = Color.White
 private val ACCURACY_COLOR = Color(0x221E88E5)
 private val ACCURACY_STROKE_COLOR = Color(0x551E88E5)
 
+private const val ROUTE_ALTERNATIVES_EDGE_LAYER_ID = "core.route.alternatives.edge"
+private const val ROUTE_ALTERNATIVES_LAYER_ID = "core.route.alternatives"
+private const val ROUTE_EDGE_LAYER_ID = "core.route.edge"
 private const val ROUTE_LAYER_ID = "core.route.line"
 private const val ROUTE_DASHED_LAYER_ID = "core.route.line.dashed"
 private const val ROUTE_STRIPED_LAYER_ID = "core.route.line.striped"
@@ -487,6 +522,8 @@ private const val ROUTE_ARROW_LAYER_ID = "core.route.arrows"
 private const val ROUTE_START_LAYER_ID = "core.route.start"
 private const val ROUTE_END_LAYER_ID = "core.route.end"
 private const val ROUTE_WIDTH_DP = 5
+private const val ROUTE_EDGE_WIDTH_DP = 8
+private const val ROUTE_EDGE_SHADE = 0.35f
 private const val ROUTE_END_RADIUS_DP = 6
 private const val ROUTE_END_STROKE_DP = 2
 private const val MIN_ROUTE_POINTS = 2
@@ -495,6 +532,8 @@ private const val ROUTE_ARROW_SIZE = 0.4f
 private const val ROUTE_ARROW_HALO_DP = 1.5
 private const val ROUTE_ARROW_PADDING_DP = 4
 private val ROUTE_COLOR = Color(0xFF2E7D32)
+private val ALTERNATIVE_COLOR = Color(0xFF9AA0AC)
+private val ALTERNATIVE_EDGE_COLOR = Color(0xFF5F6672)
 private val ROUTE_ARROW_COLOR = Color.White
 
 /**

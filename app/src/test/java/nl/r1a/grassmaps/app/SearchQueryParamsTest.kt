@@ -8,7 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The screen sends the map position only when the separate allowance is on. */
+/** The screen always gives the local search command the map position it ranks by. */
 class SearchQueryParamsTest {
     private val point = GeoPoint(49.8419, 24.0316)
 
@@ -21,14 +21,13 @@ class SearchQueryParamsTest {
                 index = null,
                 limit = 5,
                 position = point,
-                positionAllowed = true,
             )
 
         assertFalse("the command must choose the index, not the screen", params.containsKey("index"))
     }
 
     @Test
-    fun withTheAllowanceOffTheRequestHasNoPosition() {
+    fun theRequestCarriesTheMapPositionForOfflineRanking() {
         val params =
             searchKeystrokeParams(
                 query = "Львів",
@@ -36,22 +35,6 @@ class SearchQueryParamsTest {
                 index = "lviv",
                 limit = 5,
                 position = point,
-                positionAllowed = false,
-            )
-
-        assertFalse(params.containsKey("position"))
-    }
-
-    @Test
-    fun withTheAllowanceOnTheRequestCarriesTheMapPosition() {
-        val params =
-            searchKeystrokeParams(
-                query = "Львів",
-                sequence = 3,
-                index = "lviv",
-                limit = 5,
-                position = point,
-                positionAllowed = true,
             )
 
         val position = params.getValue("position").jsonObject
@@ -74,7 +57,7 @@ class SearchQueryParamsTest {
     }
 
     @Test
-    fun aMissingFixLeavesThePositionOutEvenWhenAllowed() {
+    fun aMissingPositionIsLeftOut() {
         val params =
             searchKeystrokeParams(
                 query = "Львів",
@@ -82,7 +65,6 @@ class SearchQueryParamsTest {
                 index = "lviv",
                 limit = 5,
                 position = null,
-                positionAllowed = true,
             )
 
         assertNull(params["position"])
@@ -97,7 +79,6 @@ class SearchQueryParamsTest {
                 index = "lviv",
                 limit = 5,
                 position = point,
-                positionAllowed = true,
             )
         val submit =
             searchSubmitParams(
@@ -106,7 +87,6 @@ class SearchQueryParamsTest {
                 index = "lviv",
                 limit = 5,
                 position = point,
-                positionAllowed = true,
             )
 
         assertEquals(keystroke.getValue("query"), submit.getValue("query"))
@@ -124,7 +104,6 @@ class SearchQueryParamsTest {
                 index = "lviv",
                 limit = 5,
                 position = point,
-                positionAllowed = true,
             )
 
         assertEquals("Кава на площі Ринок", params.getValue("query").jsonPrimitive.content)

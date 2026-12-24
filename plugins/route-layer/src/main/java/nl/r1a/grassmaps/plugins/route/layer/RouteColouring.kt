@@ -35,12 +35,13 @@ object RouteColouring {
         route: Route?,
         mode: RouteColourMode,
         dark: Boolean,
+        base: String = RouteRound10Palette.UNCLASSIFIED,
     ): RouteLineStyle {
         if (route == null || route.geometry.size < MINIMUM_GEOMETRY_POINTS || route.runs.isEmpty()) {
-            return RouteLineStyle()
+            return RouteLineStyle(colour = base)
         }
         if (route.runs.none(::carriesClass)) {
-            return RouteLineStyle()
+            return RouteLineStyle(colour = base)
         }
         val last = route.geometry.lastIndex
         val runs = mutableListOf<RouteLineRun>()
@@ -52,15 +53,15 @@ object RouteColouring {
                 continue
             }
             if (start > covered + 1) {
-                runs += run(covered.coerceAtLeast(0), start, null, mode, dark)
+                runs += run(covered.coerceAtLeast(0), start, null, mode, dark, base)
             }
-            runs += run(start, end, segment, mode, dark)
+            runs += run(start, end, segment, mode, dark, base)
             covered = maxOf(covered, end)
         }
         if (covered < last) {
-            runs += run(covered.coerceAtLeast(0), last, null, mode, dark)
+            runs += run(covered.coerceAtLeast(0), last, null, mode, dark, base)
         }
-        return RouteLineStyle(runs = runs, stripeColour = RouteRound10Palette.stripeColour(dark))
+        return RouteLineStyle(runs = runs, stripeColour = RouteRound10Palette.stripeColour(dark), colour = base)
     }
 
     /**
@@ -79,20 +80,25 @@ object RouteColouring {
         return if (surface != null && !surface.isPaved) RouteLinePattern.Dashed else RouteLinePattern.Solid
     }
 
-    /** The run's colour for [mode], or the unclassified line colour. */
+    /** The run's colour for [mode], or [base] for a run the mode cannot classify. */
     fun colour(
         segment: RouteSegment?,
         mode: RouteColourMode,
         dark: Boolean,
+        base: String = RouteRound10Palette.UNCLASSIFIED,
     ): String {
         if (segment == null) {
-            return RouteRound10Palette.UNCLASSIFIED
+            return base
         }
         return when (mode) {
+            RouteColourMode.Route -> {
+                base
+            }
+
             RouteColourMode.Slope -> {
                 val grade = (segment.attributes[RouteAttributes.GRADE] as? AttributeValue.NumberValue)?.value
                 if (grade == null) {
-                    RouteRound10Palette.UNCLASSIFIED
+                    base
                 } else {
                     RouteRound10Palette.slopeColours(dark)[RouteRound10Palette.slopeBin(grade)]
                 }
@@ -101,7 +107,7 @@ object RouteColouring {
             RouteColourMode.Surface -> {
                 val surface = RouteRound10Palette.surfaceClass(text(segment, RouteAttributes.SURFACE))
                 if (surface == null) {
-                    RouteRound10Palette.UNCLASSIFIED
+                    base
                 } else {
                     RouteRound10Palette.surfaceColours(dark).getValue(surface)
                 }
@@ -115,11 +121,12 @@ object RouteColouring {
         segment: RouteSegment?,
         mode: RouteColourMode,
         dark: Boolean,
+        base: String,
     ): RouteLineRun =
         RouteLineRun(
             startIndex = start,
             endIndex = end,
-            colour = colour(segment, mode, dark),
+            colour = colour(segment, mode, dark, base),
             pattern = pattern(segment),
         )
 

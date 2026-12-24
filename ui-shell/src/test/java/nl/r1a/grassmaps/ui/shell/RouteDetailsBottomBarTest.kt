@@ -47,7 +47,7 @@ class RouteDetailsBottomBarTest {
 
         assertTrue("the bottom bar lost its 48 dp minimum", ".heightIn(min = BAR_BUTTON_HEIGHT_DP.dp)" in bar)
         assertTrue("a bar button lost its command", "role = Role.Button, onClick = { onAction(action) }" in bar)
-        assertTrue("Start lost its primary colour", "if (action.primary) ROUTE_ACTION_COLOR else ROUTE_CHIP_COLOR" in bar)
+        assertTrue("Start lost the route's colour", "RoutePlanBarAction.Start -> routeProfileColor(profile)" in bar)
         assertTrue("a bar button lost its spoken label", "contentDescription = description" in bar)
         assertTrue("Done lost its own description", "routePlanBarDescription(action, strings, label)" in panel())
     }
@@ -58,7 +58,7 @@ class RouteDetailsBottomBarTest {
 
         assertTrue(
             "Hide details still takes a fixed share of the bar",
-            bar.contains("Modifier.widthIn(min = MapControlMetrics.TAP_TARGET_DP.dp)"),
+            bar.contains("Modifier.widthIn(min = BAR_BUTTON_HEIGHT_DP.dp)"),
         )
         assertTrue("the primary no longer fills the remaining width", bar.contains("Modifier.weight(1f)"))
         assertTrue("the bar lost its 48 dp minimum", ".heightIn(min = BAR_BUTTON_HEIGHT_DP.dp)" in bar)

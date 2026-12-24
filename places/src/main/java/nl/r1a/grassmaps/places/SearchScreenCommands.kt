@@ -131,10 +131,13 @@ class SearchScreenCommand(
     /**
      * Adds a submitted or picked search to the history. A failure to remember is
      * logged and never fails the search: the result the user asked for stands.
+     *
+     * The position is left out. A request carries it so the offline ranking can
+     * prefer near places; keeping it would turn the history into a location log.
      */
     private suspend fun record(request: Request) {
         val store = history ?: return
-        when (val recorded = store.remember(request.query, request.index, request.limit, request.context)) {
+        when (val recorded = store.remember(request.query, request.index, request.limit, request.context.copy(position = null))) {
             is Outcome.Failure -> log("search history not recorded: ${recorded.error}")
             is Outcome.Success -> Unit
         }

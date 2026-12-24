@@ -119,6 +119,12 @@ internal object RouteColourLines {
     /** The stripe ink as a Compose colour, or null when the style has none. */
     fun stripeColour(value: String?): Color? = value?.let(::parseColour)
 
+    /** The route's own colour, or [default] when the style names none. */
+    fun routeColour(
+        value: String?,
+        default: Color,
+    ): Color = value?.let(::parseColour) ?: default
+
     private fun patternName(pattern: RouteLinePattern): String =
         when (pattern) {
             RouteLinePattern.Solid -> SOLID_PATTERN

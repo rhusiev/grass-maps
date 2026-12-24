@@ -14,10 +14,16 @@ package nl.r1a.grassmaps.plugin.api.model
  * points, so consecutive runs share one point and the line has no gap. An empty
  * list means the route carries no attribute this model can read, and the host
  * keeps its own single-colour line.
+ *
+ * [colour] is the route's own colour as `#RRGGBB`, for its edge, its ends and a
+ * line without runs; null leaves the host's default. [alternatives] are the
+ * routes the user did not pick, drawn quietly under the route.
  */
 data class RouteLineStyle(
     val runs: List<RouteLineRun> = emptyList(),
     val stripeColour: String? = null,
+    val colour: String? = null,
+    val alternatives: List<List<GeoPoint>> = emptyList(),
 ) {
     /** True when the host has a coloured line to draw instead of its plain one. */
     val isColoured: Boolean get() = runs.isNotEmpty()

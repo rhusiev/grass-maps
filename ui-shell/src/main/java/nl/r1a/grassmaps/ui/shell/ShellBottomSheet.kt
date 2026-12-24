@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -260,7 +261,9 @@ fun ShellBottomSheet(
                         // button.
                         Modifier.pointerInput(Unit) { detectTapGestures { onDismiss() } }
                     },
-                ),
+                )
+                // A field in the sheet moves up with it instead of staying under the keyboard.
+                .imePadding(),
     ) {
         BoxWithConstraints(
             modifier =

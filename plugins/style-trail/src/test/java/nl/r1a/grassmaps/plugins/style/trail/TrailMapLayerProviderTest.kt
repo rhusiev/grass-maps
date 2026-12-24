@@ -71,7 +71,14 @@ class TrailMapLayerProviderTest {
 
         assertTrue(world.isNotEmpty())
         assertTrue(region.isNotEmpty())
-        assertTrue(world.all { it.spec.minZoom < 8f && it.spec.maxZoom <= 8f })
+        val (underlay, overview) =
+            world.partition {
+                it.spec.id.value
+                    .endsWith(UNDERLAY_SUFFIX)
+            }
+        assertTrue(overview.all { it.spec.minZoom < 8f && it.spec.maxZoom <= 8f })
+        assertEquals("only the world's water goes on under the region", listOf("water$UNDERLAY_SUFFIX"), underlay.map { it.spec.id.value })
+        assertTrue(underlay.all { it.spec.minZoom == 8f })
         assertTrue(region.all { it.spec.minZoom >= 8f })
     }
 
@@ -89,7 +96,10 @@ class TrailMapLayerProviderTest {
         val meadowRanges = rangesById(meadow.layersFor(StyleId("meadow")))
         val trailRanges = rangesById(provider.layers(light))
         // The dash ladder redraws the path layers with its own ranges.
-        val shared = meadowRanges.keys.intersect(trailRanges.keys) - PATH_LADDER.toSet()
+        // The world's water starts where the region source does, in both styles.
+        val shared =
+            (meadowRanges.keys.intersect(trailRanges.keys) - PATH_LADDER.toSet())
+                .filterNot { it.endsWith(UNDERLAY_SUFFIX) }
 
         assertTrue(shared.size > MIN_SHARED_LAYERS)
         assertTrue(shared.any { meadowRanges.getValue(it).second < MAX_AUTHORED_ZOOM })
@@ -160,6 +170,7 @@ class TrailMapLayerProviderTest {
     private companion object {
         const val MAX_AUTHORED_ZOOM = 24f
         const val MIN_SHARED_LAYERS = 50
+        const val UNDERLAY_SUFFIX = "__underlay"
         val PATH_LADDER = listOf("roads_footway", "roads_path", "roads_steps", "roads_track", "roads_cycleway")
     }
 }

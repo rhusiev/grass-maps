@@ -153,8 +153,10 @@ internal class PuckMotion(
         get() = animating
 
     /**
-     * Accepts a fix. The first one is shown at once and null clears the puck;
-     * a later fix only starts an animation, and [frame] carries it.
+     * Accepts a fix and returns what the puck shows now. Null clears the puck
+     * and the first fix is shown at once. A later fix keeps the shown position,
+     * from which [frame] animates, and brings its own age and accuracy: while
+     * the user stands still no frame does.
      */
     fun onFix(
         fix: LocationFix?,
@@ -184,12 +186,12 @@ internal class PuckMotion(
         animationStartMillis = nowElapsedMillis
         animationEndMillis = nowElapsedMillis + duration
         animating = duration > 0L
-        if (displayed == null) {
-            displayed = fix.position
-            animating = false
-            return puckDisplay(fix, nowWallMillis)
-        }
-        return null
+        val shown =
+            displayed ?: fix.position.also {
+                displayed = it
+                animating = false
+            }
+        return puckDisplay(fix, nowWallMillis, shown)
     }
 
     /**

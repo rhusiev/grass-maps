@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.ui.shell
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,7 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -34,9 +38,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,6 +58,7 @@ import nl.r1a.grassmaps.plugin.api.model.UnitSystem
 import nl.r1a.grassmaps.plugin.api.model.routePointEntry
 import nl.r1a.grassmaps.plugin.api.provider.CoordinateParser
 import nl.r1a.grassmaps.plugin.api.provider.RouteOptions
+import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.unit.UnitText
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartAxis
@@ -61,6 +69,7 @@ import nl.r1a.grassmaps.plugin.ui.api.RouteTurnStep
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
+import nl.r1a.grassmaps.plugin.ui.api.inkOn
 import java.util.Locale
 
 private const val PANEL_ROW_GAP_DP = 8
@@ -79,6 +88,8 @@ private const val RECENT_LIMIT = 5
 private const val BAR_BUTTON_HEIGHT_DP = 50
 private const val BAR_BUTTON_CORNER_DP = BAR_BUTTON_HEIGHT_DP / 2
 private const val SUMMARY_TIME_FONT_SP = 22
+private const val SUMMARY_ICON_DP = 26
+private const val BAR_ICON_DP = 24
 
 /**
  * The planning sheet (T-0302, stops T-0303, controls and history T-0304): the
@@ -94,9 +105,9 @@ private const val SUMMARY_TIME_FONT_SP = 22
  * font scale. A bar press runs its command and then moves the sheet to the
  * action's next view through [onViewChange].
  *
- * The engine publishes one profile and supplies no ascent, so the sheet draws
- * one mode chip and leaves the ascent field out instead of inventing a mode or
- * a climb figure; that stays a known limitation of the current engine.
+ * The header holds the travel modes; [onSelectMode] plans the same stops another
+ * way. The engine routes one mode at a time and supplies no ascent, so only the
+ * chosen mode has a time and the ascent field is left out instead of invented.
  *
  * The elevation chart (T-0404) is the Details view. It plots the analysis
  * engine's profile of the selected route and never samples the terrain again.
@@ -136,6 +147,8 @@ fun RoutePlanPanel(
     onClose: () -> Unit,
     onApplyPreferences: (RouteOptions) -> Unit,
     onResetPreferences: () -> Unit,
+    modeIcon: @Composable (RouteProfile) -> Painter,
+    onSelectMode: (RouteProfile) -> Unit,
     onDownloadMissing: () -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     preferUkrainian: Boolean = false,
@@ -183,21 +196,24 @@ fun RoutePlanPanel(
                 footer = if (layout.bar.isEmpty()) 0.dp else BAR_BUTTON_HEIGHT_DP.dp,
             ),
         header = {
-            PanelControls(
+            PanelHeader(
                 state = state,
                 strings = strings,
                 editable = RoutePlanSection.EditableHeader in layout.sections,
+                modes = routeModeChips(state, strings, time),
+                modeIcon = modeIcon,
+                onSelectMode = onSelectMode,
                 onUndo = onUndo,
                 onRedo = onRedo,
                 onSwap = onSwap,
                 onClose = onClose,
-                modifier = Modifier.align(Alignment.End),
             )
         },
         footer = {
             RoutePlanBottomBar(
                 actions = layout.bar,
                 strings = strings,
+                profile = state.profile,
                 onAction = onBarAction,
             )
         },
@@ -229,17 +245,23 @@ fun RoutePlanPanel(
                     )
                 }
 
-                RoutePlanSection.ModeChips -> {
-                    RouteModeChipsRow(chips = routeModeChips(state, strings, time))
-                }
-
                 RoutePlanSection.Summary -> {
-                    preview?.let { RouteSummarySection(preview = it, onSave = onSave) }
+                    preview?.let {
+                        RouteSummarySection(
+                            preview = it,
+                            profile = state.profile,
+                            icon = modeIcon(state.profile),
+                            strings = strings,
+                            detailed = view == RoutePlanSheetView.Details,
+                            onSave = onSave,
+                        )
+                    }
                 }
 
                 RoutePlanSection.Alternatives -> {
                     RouteAlternativesSection(
                         cards = routeAlternativeCards(state, strings, time, alternativeAscentMeters, units),
+                        profile = state.profile,
                         strings = strings,
                         onSelectAlternative = onSelectAlternative,
                     )
@@ -350,18 +372,18 @@ private fun PlanStatus(
     }
 }
 
-/** The returned routes as cards, or the honest line when there are none. */
+/** The returned routes as cards. One route offers no choice, so it gets no card. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun RouteAlternativesSection(
     cards: List<RouteAlternativeCard>,
+    profile: RouteProfile,
     strings: Strings,
     onSelectAlternative: (Int) -> Unit,
 ) {
-    if (cards.isNotEmpty()) {
-        RouteAlternativeCards(cards = cards, onSelectAlternative = onSelectAlternative)
-    } else {
-        StatusLine(strings.resolve(NO_ALTERNATIVES_KEY), live = true)
+    when {
+        cards.size > 1 -> RouteAlternativeCards(cards = cards, profile = profile, onSelectAlternative = onSelectAlternative)
+        cards.isEmpty() -> StatusLine(strings.resolve(NO_ALTERNATIVES_KEY), live = true)
     }
 }
 
@@ -437,22 +459,25 @@ private fun RouteWarningsSection(
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun PanelControls(
+private fun PanelHeader(
     state: RoutePlanState,
     strings: Strings,
     editable: Boolean,
+    modes: List<RouteModeChip>,
+    modeIcon: @Composable (RouteProfile) -> Painter,
+    onSelectMode: (RouteProfile) -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onSwap: () -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier,
 ) {
     Row(
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (editable) {
+            Spacer(Modifier.weight(1f))
             ControlGlyph(
                 glyph = UNDO_GLYPH,
                 description = strings.resolve(UNDO_DESCRIPTION_KEY),
@@ -471,6 +496,8 @@ private fun PanelControls(
                 enabled = true,
                 onClick = onSwap,
             )
+        } else {
+            RouteModeChipsRow(chips = modes, icon = modeIcon, onSelect = onSelectMode, modifier = Modifier.weight(1f))
         }
         ControlGlyph(
             glyph = CLOSE_GLYPH,
@@ -779,12 +806,17 @@ internal fun stopText(stop: RoutePlanPoint): String =
 /**
  * The route's values beside its Save action (round 8 `x-route-preview`): the
  * time leads, the distance and the arrival follow. Save sits on the summary it
- * saves instead of alone on its own row.
+ * saves instead of alone on its own row. A [detailed] summary also names the
+ * model that produced the time.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun RouteSummarySection(
     preview: RoutePreview,
+    profile: RouteProfile,
+    icon: Painter,
+    strings: Strings,
+    detailed: Boolean,
     onSave: () -> Unit,
 ) {
     Row(
@@ -792,13 +824,30 @@ private fun RouteSummarySection(
         horizontalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Image(
+            painter = icon,
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(routeProfileColor(profile)),
+            modifier = Modifier.size(SUMMARY_ICON_DP.dp),
+        )
         Column(modifier = Modifier.weight(1f)) {
+            val ink = ROUTE_VALUE_COLOR
+            val quiet = ROUTE_STATUS_COLOR
             BasicText(
-                text = preview.time,
-                style = TextStyle(color = ROUTE_VALUE_COLOR, fontSize = SUMMARY_TIME_FONT_SP.sp, fontWeight = FontWeight.Bold),
+                text =
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = ink, fontSize = SUMMARY_TIME_FONT_SP.sp, fontWeight = FontWeight.Bold)) {
+                            append(preview.time)
+                        }
+                        withStyle(SpanStyle(color = quiet, fontSize = VALUE_FONT_SP.sp)) { append(" (${preview.distance})") }
+                    },
             )
             BasicText(
-                text = preview.distance + VALUE_SEPARATOR + preview.arrival,
+                text =
+                    listOfNotNull(
+                        strings.resolve(ARRIVAL_KEY, listOf(preview.arrival)),
+                        preview.timeModel.takeIf { detailed },
+                    ).joinToString(VALUE_SEPARATOR),
                 style = TextStyle(color = ROUTE_STATUS_COLOR, fontSize = VALUE_FONT_SP.sp),
             )
         }
@@ -818,6 +867,7 @@ private fun RouteSummarySection(
 internal fun RoutePlanBottomBar(
     actions: List<RoutePlanBarAction>,
     strings: Strings,
+    profile: RouteProfile,
     onAction: (RoutePlanBarAction) -> Unit,
 ) {
     if (actions.isEmpty()) return
@@ -830,6 +880,13 @@ internal fun RoutePlanBottomBar(
             val label = routePlanBarLabel(action, strings)
             val description = routePlanBarDescription(action, strings, label)
             val shape = RoundedCornerShape(BAR_BUTTON_CORNER_DP.dp)
+            // Start begins a trip in this mode, so it takes the route's colour.
+            val fill =
+                when {
+                    action == RoutePlanBarAction.Start -> routeProfileColor(profile)
+                    action.primary -> ROUTE_ACTION_COLOR
+                    else -> ROUTE_CHIP_COLOR
+                }
             Box(
                 modifier =
                     Modifier
@@ -840,26 +897,30 @@ internal fun RoutePlanBottomBar(
                             if (action.primary) {
                                 Modifier.weight(1f)
                             } else {
-                                Modifier.widthIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
+                                Modifier.widthIn(min = BAR_BUTTON_HEIGHT_DP.dp)
                             },
                         ).heightIn(min = BAR_BUTTON_HEIGHT_DP.dp)
-                        .background(if (action.primary) ROUTE_ACTION_COLOR else ROUTE_CHIP_COLOR, shape)
+                        .background(fill, shape)
                         .semantics { contentDescription = description }
                         .clickable(role = Role.Button, onClick = { onAction(action) })
                         .padding(horizontal = CHIP_PADDING_HORIZONTAL_DP.dp, vertical = CHIP_PADDING_VERTICAL_DP.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(
-                    text = label,
-                    style =
-                        TextStyle(
-                            color = if (action.primary) ROUTE_ACTION_INK else ROUTE_VALUE_COLOR,
-                            fontSize = ACTION_FONT_SP.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                        ),
-                    modifier = Modifier.clearAndSetSemantics {},
-                )
+                if (action == RoutePlanBarAction.Stops) {
+                    ShellIcon(ShellIcons.Route, ROUTE_VALUE_COLOR, Modifier.size(BAR_ICON_DP.dp))
+                } else {
+                    BasicText(
+                        text = label,
+                        style =
+                            TextStyle(
+                                color = if (action.primary) inkOn(fill, LocalShellColors.current) else ROUTE_VALUE_COLOR,
+                                fontSize = ACTION_FONT_SP.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                            ),
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
             }
         }
     }
@@ -987,6 +1048,7 @@ private const val DOWNLOAD_GUIDANCE_KEY = "route_planner_open_downloads"
 private const val NO_ALTERNATIVES_KEY = "route_planner_no_alternatives"
 private const val SWAP_KEY = "route_planner_swap"
 private const val PANEL_CLOSE_KEY = "route_planner_close"
+private const val ARRIVAL_KEY = "route_preview_arrival"
 private const val DONE_KEY = "route_planner_done"
 private const val DONE_DESCRIPTION_KEY = "route_planner_done_description"
 private const val DETAILS_KEY = "route_summary_details"

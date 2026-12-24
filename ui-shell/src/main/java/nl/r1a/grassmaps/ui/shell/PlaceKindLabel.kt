@@ -40,3 +40,15 @@ internal fun placeKindLabel(
         ?.let { strings.resolve(it) }
         ?: value.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
+
+/**
+ * What to call a place. Most taps and toilets have no name in OpenStreetMap, so
+ * the category stands in for it; null only when the place has neither.
+ */
+fun placeTitle(
+    name: String?,
+    kind: String?,
+    strings: Strings,
+): String? =
+    name?.trim()?.takeIf { it.isNotEmpty() }
+        ?: kind?.trim()?.takeIf { it.isNotEmpty() }?.let { placeKindLabel(it, strings) }

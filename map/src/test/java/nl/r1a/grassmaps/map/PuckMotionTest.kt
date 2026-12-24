@@ -16,7 +16,8 @@ class PuckMotionTest {
         val end = fix(latitude = LATITUDE + 1.4 / METRES_PER_DEGREE_LATITUDE, timeMillis = 1_000L)
         motion.onFix(start, nowElapsedMillis = 0L, nowWallMillis = 0L)
 
-        assertNull(motion.onFix(end, nowElapsedMillis = 0L, nowWallMillis = 1_000L))
+        val held = motion.onFix(end, nowElapsedMillis = 0L, nowWallMillis = 1_000L)
+        assertEquals("the animation has not begun", start.position, requireNotNull(held).fix.position)
 
         val atStart = motion.frame(nowElapsedMillis = 0L, nowWallMillis = 1_000L, zoom = ZOOM)
         val atMiddle = motion.frame(nowElapsedMillis = 500L, nowWallMillis = 1_500L, zoom = ZOOM)
@@ -99,6 +100,19 @@ class PuckMotionTest {
         val updates = (0..60).count { step -> motion.frame(frameMillis(step), 1_000L + frameMillis(step), ZOOM) != null }
 
         assertEquals(0, updates)
+    }
+
+    @Test
+    fun aFixAtTheSamePlaceKeepsThePuckAndMakesItFreshAgain() {
+        val motion = PuckMotion()
+        motion.onFix(fix(latitude = LATITUDE, timeMillis = 0L, speed = 0.0), nowElapsedMillis = 0L, nowWallMillis = 0L)
+
+        val display =
+            motion.onFix(fix(latitude = LATITUDE, timeMillis = 60_000L, speed = 0.0), nowElapsedMillis = 60_000L, nowWallMillis = 60_500L)
+
+        assertEquals(LATITUDE, requireNotNull(display).fix.position.latitude, EPSILON)
+        assertEquals(500L, display.ageMillis)
+        assertFalse(display.isStale)
     }
 
     @Test

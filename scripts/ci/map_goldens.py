@@ -148,7 +148,7 @@ STYLE_IDS = {
     "trail-light": "trail",
     "trail-dark": "trail-dark",
 }
-# The launch extra the app reads for the golden capture (ContoursSettings).
+# The launch extra the app reads for the golden capture (LayerSwitch).
 CONTOURS_EXTRA = "map.contours.enabled"
 
 # Ten fixture places at three zooms. The fixture is the CI map (T-0015), so the

@@ -121,7 +121,8 @@
     <string name="route_planner_missing_part_routing">Маршрутизація</string>
     <string name="route_planner_missing_part_contours">Ізолінії</string>
     <string name="route_planner_no_alternatives">Для цих картографічних даних немає альтернативних маршрутів</string>
-    <string name="route_alternative_selected">Вибрано</string>
+    <string name="route_alternative_suggested">Рекомендований</string>
+    <string name="route_alternative_other">Інший маршрут</string>
     <string name="route_alternative_faster">%1$s хв швидше</string>
     <string name="route_alternative_less_climb">%1$s м менше підйому</string>
     <string name="route_alternative_ascent">\u2191%1$s</string>
@@ -191,6 +192,7 @@
     <string name="route_preferences_profile_bike">велосипед</string>
     <string name="route_preferences_profile_hike">похід</string>
     <string name="route_preferences_profile_car">авто</string>
+    <string name="route_preview_arrival">Прибуття о %1$s</string>
     <string name="route_preview_start">Старт</string>
     <string name="route_preview_save">Зберегти</string>
     <string name="route_summary_my_position">Моя позиція</string>

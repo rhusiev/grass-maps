@@ -25,7 +25,6 @@ enum class RoutePlanSection {
     EditableHeader,
     StopList,
     Status,
-    ModeChips,
     Summary,
     Alternatives,
     Chart,
@@ -101,7 +100,6 @@ fun routePlanSheetLayout(
         else -> {
             RoutePlanSheetLayout(
                 listOf(
-                    RoutePlanSection.ModeChips,
                     RoutePlanSection.Summary,
                     RoutePlanSection.Alternatives,
                     RoutePlanSection.Warnings,

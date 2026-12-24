@@ -15,7 +15,6 @@ import nl.r1a.grassmaps.ui.shell.RoutePlanBarAction.Reset
 import nl.r1a.grassmaps.ui.shell.RoutePlanSection.Alternatives
 import nl.r1a.grassmaps.ui.shell.RoutePlanSection.Chart
 import nl.r1a.grassmaps.ui.shell.RoutePlanSection.EditableHeader
-import nl.r1a.grassmaps.ui.shell.RoutePlanSection.ModeChips
 import nl.r1a.grassmaps.ui.shell.RoutePlanSection.Preferences
 import nl.r1a.grassmaps.ui.shell.RoutePlanSection.PreferencesEntry
 import nl.r1a.grassmaps.ui.shell.RoutePlanSection.RecentRoutes
@@ -35,7 +34,7 @@ import nl.r1a.grassmaps.ui.shell.RoutePlanSection.Summary as SummarySection
 
 /**
  * Round 9 reviews (T-0612): the ready route preview is the round 8
- * `x-route-preview` sheet. The scrolling sheet holds the mode chips, the
+ * `x-route-preview` sheet. The scrolling sheet holds the
  * summary, the alternatives, the warnings row and the Route preferences row;
  * the pinned bar at the bottom holds Stops, Details and Start. The JVM suite
  * cannot render the sheet, so this pins the layout model the Composable
@@ -46,7 +45,7 @@ class RoutePlanSheetLayoutTest {
     fun theReadyPreviewShowsEveryPreviewSectionAndPinsStopsDetailsStart() {
         val layout = routePlanSheetLayout(RoutePlanSheetView.Summary, READY)
 
-        assertEquals(listOf(ModeChips, SummarySection, Alternatives, Warnings, PreferencesEntry), layout.sections)
+        assertEquals(listOf(SummarySection, Alternatives, Warnings, PreferencesEntry), layout.sections)
         assertEquals(listOf(StopsAction, DetailsAction, StartAction), layout.bar)
     }
 

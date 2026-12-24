@@ -1,9 +1,11 @@
 package nl.r1a.grassmaps.map.style
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 import nl.r1a.grassmaps.plugin.api.model.LayerSpec
 import nl.r1a.grassmaps.plugin.api.model.LayerType
 import nl.r1a.grassmaps.plugin.api.model.RasterSourceSpec
@@ -11,6 +13,7 @@ import nl.r1a.grassmaps.plugin.api.model.SlottedLayer
 import nl.r1a.grassmaps.plugin.api.model.SourceId
 import org.maplibre.compose.expressions.ast.Expression
 import org.maplibre.compose.expressions.value.BooleanValue
+import kotlin.math.hypot
 
 /**
  * Turns a style layer fragment into the expression AST this host installs.
@@ -67,13 +70,13 @@ internal object StyleLayerCompiler {
             "text-justify",
             "text-letter-spacing",
             "text-max-width",
-            "text-offset",
+            TEXT_OFFSET,
             "text-padding",
-            "text-radial-offset",
+            TEXT_RADIAL_OFFSET,
             "text-rotation-alignment",
             "text-size",
             "text-transform",
-            "text-variable-anchor",
+            TEXT_VARIABLE_ANCHOR,
             "text-color",
             "text-halo-color",
             "text-halo-width",
@@ -105,6 +108,7 @@ internal object StyleLayerCompiler {
                 properties[name] = StyleExpression.value(value)
             }
         }
+        radialOffset(spec)?.let { offset -> properties[TEXT_RADIAL_OFFSET] = StyleExpression.value(offset) }
         val filter = spec.filter?.let { StyleExpression.filter(it) }
         val data = spec.data
 
@@ -133,6 +137,23 @@ internal object StyleLayerCompiler {
             properties = properties,
         )
     }
+
+    /**
+     * The radial offset of a label that may flip sides, taken from its
+     * `text-offset`. The Compose layer always sends the engine a radial offset,
+     * zero when the style names none, and the engine then ignores `text-offset`:
+     * the label would lie on its own icon.
+     */
+    private fun radialOffset(spec: LayerSpec): JsonPrimitive? {
+        val layout = spec.layout
+        if (TEXT_VARIABLE_ANCHOR !in layout || TEXT_RADIAL_OFFSET in layout) return null
+        val offset = (layout[TEXT_OFFSET] as? JsonArray)?.map { (it as? JsonPrimitive)?.doubleOrNull ?: return null }
+        return offset?.takeIf { it.size == 2 }?.let { (x, y) -> JsonPrimitive(hypot(x, y)) }
+    }
+
+    private const val TEXT_OFFSET = "text-offset"
+    private const val TEXT_RADIAL_OFFSET = "text-radial-offset"
+    private const val TEXT_VARIABLE_ANCHOR = "text-variable-anchor"
 
     /**
      * A raster layer owns its source, so it names no `source`/`sourceLayer`

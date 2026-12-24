@@ -13,6 +13,7 @@ import nl.r1a.grassmaps.plugin.api.model.ProfileId
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
 import nl.r1a.grassmaps.plugin.api.provider.RouteOptions
 import nl.r1a.grassmaps.plugin.api.provider.RoutePreference
+import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.ProfileValueStore
 import nl.r1a.grassmaps.plugin.api.service.ProfileValues
 import nl.r1a.grassmaps.plugins.layers.panel.MapStyleChoice
@@ -95,6 +96,34 @@ class ActiveProfileControllerTest {
         assertEquals(AppThemeChoice.DARK, controller.active.value.screens.appTheme)
         controller.activate(walk)
         assertEquals(AppThemeChoice.SYSTEM, screens.active.value.appTheme)
+    }
+
+    @Test
+    fun aTripKeepsAUserProfileThatAlreadyRoutesThatWay() {
+        val gravel = ProfileId("gravel")
+        val controller =
+            ActiveProfileController(style, units, routing, alerts, widgets, routeProfileOf = { id ->
+                if (id == gravel) RouteProfile.Bike else BuiltInProfiles.routeProfileOf(id) ?: RouteProfile.Walk
+            })
+        controller.activate(gravel)
+
+        controller.activateFor(RouteProfile.Bike)
+        assertEquals(gravel, controller.activeProfileId())
+
+        controller.activateFor(RouteProfile.Hike)
+        assertEquals(BuiltInProfiles.HIKE, controller.activeProfileId())
+    }
+
+    @Test
+    fun theLastRunsProfileComesBackUnlessTheUserAlreadySwitched() {
+        val fresh = controller()
+        fresh.restore(bike)
+        assertEquals(bike, fresh.activeProfileId())
+
+        val switched = controller()
+        switched.activate(BuiltInProfiles.HIKE)
+        switched.restore(bike)
+        assertEquals(BuiltInProfiles.HIKE, switched.activeProfileId())
     }
 
     @Test

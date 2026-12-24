@@ -51,7 +51,7 @@ class ControlTargetMinimumTest {
 
         assertTrue("Start lost its primary face", RoutePlanBarAction.Start.primary)
         assertTrue("the bar has no 48 dp minimum", bar.contains(".heightIn(min = BAR_BUTTON_HEIGHT_DP.dp)"))
-        assertTrue("the primary face lost its colour", bar.contains("if (action.primary) ROUTE_ACTION_COLOR else ROUTE_CHIP_COLOR"))
+        assertTrue("the primary face lost its colour", bar.contains("action == RoutePlanBarAction.Start -> routeProfileColor(profile)"))
     }
 
     @Test

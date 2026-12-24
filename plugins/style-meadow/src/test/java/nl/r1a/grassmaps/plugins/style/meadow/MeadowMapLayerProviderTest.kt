@@ -53,7 +53,14 @@ class MeadowMapLayerProviderTest {
 
         assertTrue(world.isNotEmpty())
         assertTrue(region.isNotEmpty())
-        assertTrue(world.all { it.spec.minZoom < 8f && it.spec.maxZoom <= 8f })
+        val (underlay, overview) =
+            world.partition {
+                it.spec.id.value
+                    .endsWith("__underlay")
+            }
+        assertTrue(overview.all { it.spec.minZoom < 8f && it.spec.maxZoom <= 8f })
+        assertEquals("only the world's water goes on under the region", listOf("water__underlay"), underlay.map { it.spec.id.value })
+        assertTrue(underlay.all { it.spec.minZoom == 8f })
         assertTrue(region.all { it.spec.minZoom >= 8f })
     }
 

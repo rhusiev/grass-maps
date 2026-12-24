@@ -44,7 +44,7 @@ private const val PANEL_FONT_SP = 13
  *
  * The Layers button and the style switch live in `plugins/layers-panel`
  * (T-0109). This card is one layer row below them. It persists through the
- * host's `ContoursSettings`. The panel is chrome: the plugin supplies the row
+ * host's `LayerSwitch`. The panel is chrome: the plugin supplies the row
  * and the app supplies the state and the callback. A plugin the user turned off
  * in the Plugins screen has no row here: the switch would keep a setting no
  * layer reads, so the card is drawn only while [pluginEnabled] is true.

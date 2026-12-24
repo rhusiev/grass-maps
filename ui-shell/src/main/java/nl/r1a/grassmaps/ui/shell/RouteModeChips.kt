@@ -1,24 +1,36 @@
 package nl.r1a.grassmaps.ui.shell
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.RoutePlanState
@@ -31,45 +43,48 @@ import nl.r1a.grassmaps.plugin.ui.api.chipOutline
 import nl.r1a.grassmaps.plugin.ui.api.choiceOutline
 
 /**
- * One travel mode the engine actually computed, with that route's time. The
- * chip is informational: a mode appears only when [RoutePlanState] carries its
- * option, so no time is invented for a profile the engine did not route.
+ * One travel mode the sheet can switch to. [time] is null for a mode the engine
+ * has not routed: no time is invented for it, and its chip shows only the glyph.
  */
 data class RouteModeChip(
     val profile: RouteProfile,
     val label: String,
-    val time: String,
+    val time: String?,
+    val selected: Boolean,
 ) {
-    val text: String get() = label + MODE_SEPARATOR + time
+    /** What a screen reader says: the mode, and its time when there is one. */
+    val description: String get() = listOfNotNull(label, time).joinToString(VALUE_SEPARATOR)
 }
 
 /**
- * The modes with a computed option. The plan publishes one profile and the
- * engine's options for that profile, so exactly one mode has a time to show.
- * The chip reads [canonicalDurationSeconds], the same time the preview card
- * reads, so one route never shows two durations in the same view.
+ * The modes the planner routes, with the plan's own mode selected. Only that one
+ * has a time, read through [canonicalDurationSeconds] as the summary reads it,
+ * so one route never shows two durations in the same view.
  */
 fun routeModeChips(
     state: RoutePlanState,
     strings: Strings,
     time: RoutePreviewTime? = null,
-): List<RouteModeChip> {
-    val selected = state.selected ?: return emptyList()
-    val profile = state.profile
-    return listOf(
+): List<RouteModeChip> =
+    ROUTE_MODES.map { profile ->
+        val selected = profile == state.profile
         RouteModeChip(
             profile = profile,
-            label = profileLabel(profile, strings),
-            time = routePlanAlternativeText(canonicalDurationSeconds(selected, time), strings),
-        ),
-    )
-}
+            label = profileLabel(profile, strings).replaceFirstChar { it.titlecase() },
+            time =
+                state.selected?.takeIf { selected }?.let { option ->
+                    routePlanAlternativeText(canonicalDurationSeconds(option, time), strings)
+                },
+            selected = selected,
+        )
+    }
 
 /**
  * One returned route as a card, in the engine's own order. [label] is the bold
- * line: the selected route keeps its selected label, and another route names
- * the time or climb it saves over the selected one. [ascent] is null when the
- * engine supplied no ascent, so the field is left out rather than invented.
+ * line: the engine's first route is the suggested one, and another route names
+ * the time or climb it saves over it. A selection changes no label, so the cards
+ * stay recognizable. [ascent] is null when the engine supplied no ascent; the
+ * card then shows [distance] instead of an invented figure.
  * [index] is kept so a card reuses the planner's selection command.
  */
 data class RouteAlternativeCard(
@@ -77,19 +92,17 @@ data class RouteAlternativeCard(
     val selected: Boolean,
     val label: String,
     val time: String,
+    val distance: String,
     val ascent: String?,
 ) {
-    /** The value line: the duration, with ascent beside it only when measured. */
-    val description: String
-        get() = if (ascent.isNullOrEmpty()) time else time + VALUE_SEPARATOR + ascent
+    /** What stands beside the duration: the climb when it is known, else the length. */
+    val detail: String get() = ascent ?: distance
 }
 
 /**
- * The engine's options as benefit cards. The benefit is always relative to the
- * selected route: a faster alternative says how many minutes it saves, and a
- * slower alternative with less climb says how many metres of climb it saves.
- * An alternative that saves neither leaves the label empty, because a benefit
- * that is not in the data must not be shown.
+ * The engine's options as benefit cards. A benefit is relative to the suggested
+ * route and only named when the data shows it: whole minutes saved, else metres
+ * of climb saved. A route that saves neither is called another route.
  *
  * [ascentMeters] is keyed by option index. A missing index or a non-positive
  * value means the engine gave no ascent for that route; neither the ascent
@@ -102,46 +115,48 @@ fun routeAlternativeCards(
     ascentMeters: Map<Int, Double> = emptyMap(),
     units: UnitSystem = UnitSystem.Metric,
 ): List<RouteAlternativeCard> {
-    val selected = state.selected ?: return emptyList()
-    val selectedSeconds = canonicalDurationSeconds(selected, time)
-    val selectedAscent = ascentMeters[state.selectedIndex]
+    fun seconds(index: Int): Double =
+        state.options[index].let { option ->
+            if (index == state.selectedIndex) canonicalDurationSeconds(option, time) else option.durationSeconds
+        }
+
+    fun climb(index: Int): Double? = ascentMeters[index]?.takeIf { it.isFinite() && it > 0.0 }
     return state.options.mapIndexed { index, option ->
-        val seconds = if (index == state.selectedIndex) selectedSeconds else option.durationSeconds
-        val climb = ascentMeters[index]?.takeIf { it.isFinite() && it > 0.0 }
         RouteAlternativeCard(
             index = index,
             selected = index == state.selectedIndex,
             label =
-                if (index == state.selectedIndex) {
-                    strings.resolve(SELECTED_KEY)
+                if (index == 0) {
+                    strings.resolve(SUGGESTED_KEY)
                 } else {
-                    benefitLabel(selectedSeconds, selectedAscent, option.durationSeconds, climb, strings)
+                    benefitLabel(seconds(0), climb(0), seconds(index), climb(index), strings) ?: strings.resolve(OTHER_KEY)
                 },
-            time = routePlanAlternativeText(seconds, strings),
-            ascent = climb?.let { strings.resolve(ASCENT_KEY, listOf(UnitText.elevation(it, units, strings))) },
+            time = routePlanAlternativeText(seconds(index), strings),
+            distance = UnitText.distance(option.distanceMeters, units, strings),
+            ascent = climb(index)?.let { strings.resolve(ASCENT_KEY, listOf(UnitText.elevation(it, units, strings))) },
         )
     }
 }
 
 /**
- * The truthful saving one alternative has over the selected route. Whole
+ * The truthful saving one alternative has over the suggested route, or null. Whole
  * minutes are floored, so a 59-second saving never reads as "1 min faster".
  * Climb is only named when both routes have an engine-supplied ascent and the
  * alternative is at least one metre lower.
  */
 private fun benefitLabel(
-    selectedSeconds: Double,
-    selectedAscent: Double?,
+    suggestedSeconds: Double,
+    suggestedAscent: Double?,
     optionSeconds: Double,
     optionAscent: Double?,
     strings: Strings,
-): String {
-    val savedMinutes = Math.floor((selectedSeconds - optionSeconds) / SECONDS_PER_MINUTE).toLong()
+): String? {
+    val savedMinutes = Math.floor((suggestedSeconds - optionSeconds) / SECONDS_PER_MINUTE).toLong()
     if (savedMinutes >= 1L) {
         return strings.resolve(FASTER_KEY, listOf(savedMinutes.toString()))
     }
-    if (selectedAscent != null && optionAscent != null) {
-        val savedClimb = selectedAscent - optionAscent
+    if (suggestedAscent != null && optionAscent != null) {
+        val savedClimb = suggestedAscent - optionAscent
         if (savedClimb >= 1.0) {
             return strings.resolve(
                 LESS_CLIMB_KEY,
@@ -154,108 +169,138 @@ private fun benefitLabel(
             )
         }
     }
-    return ""
+    return null
 }
 
-/** The computed mode chips, from the same shell tokens as the planner sheet. */
+/**
+ * The travel modes at the top of the sheet. A tap on another mode plans the same
+ * stops that way; the chosen chip carries its route's time.
+ */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 internal fun RouteModeChipsRow(
     chips: List<RouteModeChip>,
+    icon: @Composable (RouteProfile) -> Painter,
+    onSelect: (RouteProfile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (chips.isEmpty()) return
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         chips.forEach { chip ->
-            val shape = RoundedCornerShape(CHIP_CORNER_DP.dp)
-            Box(
+            val shape = CircleShape
+            val color = routeProfileColor(chip.profile)
+            Row(
                 modifier =
                     Modifier
                         .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
-                        .background(ROUTE_CHIP_COLOR, shape)
-                        .chipOutline(LocalShellColors.current, shape)
+                        .widthIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
+                        .then(
+                            if (chip.selected) {
+                                Modifier
+                                    .background(routeProfileTint(chip.profile), shape)
+                                    .chipOutline(LocalShellColors.current, shape, selection = color)
+                            } else {
+                                Modifier
+                            },
+                        ).selectable(
+                            selected = chip.selected,
+                            role = Role.RadioButton,
+                            onClick = { if (!chip.selected) onSelect(chip.profile) },
+                        ).semantics { contentDescription = chip.description }
                         .padding(horizontal = CHIP_PADDING_HORIZONTAL_DP.dp),
-                contentAlignment = Alignment.Center,
+                horizontalArrangement = Arrangement.spacedBy(CHIP_ICON_GAP_DP.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText(
-                    text = chip.text,
-                    style =
-                        TextStyle(
-                            color = ROUTE_VALUE_COLOR,
-                            fontSize = STATUS_FONT_SP.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
+                Image(
+                    painter = icon(chip.profile),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(if (chip.selected) color else ROUTE_STATUS_COLOR),
+                    modifier = Modifier.size(CHIP_ICON_DP.dp),
                 )
+                if (chip.selected) {
+                    BasicText(
+                        text = chip.time ?: chip.label,
+                        style = TextStyle(color = ROUTE_VALUE_COLOR, fontSize = MODE_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
             }
         }
     }
 }
 
-/** The alternative cards. A tap selects through the planner's existing command. */
+/** The alternative cards side by side. A tap selects through the planner's existing command. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 internal fun RouteAlternativeCards(
     cards: List<RouteAlternativeCard>,
+    profile: RouteProfile,
     onSelectAlternative: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
+    val color = routeProfileColor(profile)
+    Row(
+        modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
     ) {
         cards.forEach { card ->
             val shape = RoundedCornerShape(CARD_CORNER_DP.dp)
-            val ink = if (card.selected) ROUTE_CHIP_SELECTED_INK else ROUTE_VALUE_COLOR
             Column(
                 modifier =
                     Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
+                        .fillMaxHeight()
                         .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
-                        .background(if (card.selected) ROUTE_CHIP_SELECTED_COLOR else ROUTE_CHIP_COLOR, shape)
-                        .choiceOutline(LocalShellColors.current, shape, selection = if (card.selected) ROUTE_CHIP_SELECTED_COLOR else null)
+                        .background(if (card.selected) routeProfileTint(profile) else ROUTE_PANEL_BACKGROUND, shape)
+                        .choiceOutline(LocalShellColors.current, shape, selection = color.takeIf { card.selected })
                         .selectable(
                             selected = card.selected,
                             role = Role.RadioButton,
                             onClick = { onSelectAlternative(card.index) },
-                        ).padding(horizontal = CHIP_PADDING_HORIZONTAL_DP.dp, vertical = CHIP_PADDING_VERTICAL_DP.dp),
+                        ).padding(horizontal = CARD_PADDING_DP.dp, vertical = CARD_PADDING_DP.dp),
                 verticalArrangement = Arrangement.spacedBy(CARD_LABEL_GAP_DP.dp),
             ) {
-                if (card.label.isNotEmpty()) {
-                    BasicText(
-                        text = card.label,
-                        style =
-                            TextStyle(
-                                color = ink,
-                                fontSize = STATUS_FONT_SP.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                    )
-                }
                 BasicText(
-                    text = card.description,
-                    style = TextStyle(color = ink, fontSize = STATUS_FONT_SP.sp),
-                    modifier = Modifier.semantics { contentDescription = card.description },
+                    text = card.label,
+                    style = TextStyle(color = ROUTE_STATUS_COLOR, fontSize = LABEL_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+                )
+                val value = ROUTE_VALUE_COLOR
+                val quiet = ROUTE_STATUS_COLOR
+                BasicText(
+                    text =
+                        buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(color = value, fontSize = MODE_FONT_SP.sp, fontWeight = FontWeight.Bold),
+                            ) { append(card.time) }
+                            withStyle(SpanStyle(color = quiet, fontSize = STATUS_FONT_SP.sp)) { append(VALUE_SEPARATOR + card.detail) }
+                        },
                 )
             }
         }
     }
 }
 
-private const val MODE_SEPARATOR = " · "
+/** The modes the planner offers, in the order of the map's profile bar. */
+private val ROUTE_MODES = listOf(RouteProfile.Walk, RouteProfile.Bike, RouteProfile.Hike)
+
 private const val VALUE_SEPARATOR = " · "
 private const val SECONDS_PER_MINUTE = 60.0
-private const val SELECTED_KEY = "route_alternative_selected"
+private const val SUGGESTED_KEY = "route_alternative_suggested"
+private const val OTHER_KEY = "route_alternative_other"
 private const val FASTER_KEY = "route_alternative_faster"
 private const val LESS_CLIMB_KEY = "route_alternative_less_climb"
 private const val ASCENT_KEY = "route_alternative_ascent"
-private const val CHIP_CORNER_DP = 8
-private const val CARD_CORNER_DP = 10
+private const val CHIP_ICON_DP = 22
+private const val CHIP_ICON_GAP_DP = 6
+private const val CARD_CORNER_DP = 12
+private const val CARD_PADDING_DP = 10
 private const val CHIP_GAP_DP = 8
 private const val CARD_LABEL_GAP_DP = 2
-private const val CHIP_PADDING_HORIZONTAL_DP = 10
-private const val CHIP_PADDING_VERTICAL_DP = 6
+private const val CHIP_PADDING_HORIZONTAL_DP = 12
+private const val MODE_FONT_SP = 15
+private const val LABEL_FONT_SP = 12
 private const val STATUS_FONT_SP = 13

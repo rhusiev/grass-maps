@@ -36,17 +36,18 @@ class SearchExpandedCardCompositionTest {
 
     @Test
     fun theExpandedCardIsOpaque() {
-        val expanded = source.substringAfter("LaunchedEffect(Unit) { focusRequester.requestFocus() }")
         assertTrue(
             "a translucent glass card lets the rail show through its text",
-            expanded.contains(".background(colors.surface, RoundedCornerShape(PANEL_CORNER_DP.dp))"),
+            source
+                .substringAfter("private fun SearchCard(")
+                .contains(".background(colors.surface, RoundedCornerShape(PANEL_CORNER_DP.dp))"),
         )
     }
 
     @Test
     fun resultsComeAboveTheChipsAndTheQueryComesLast() {
         val expanded = source.substringAfter("LaunchedEffect(Unit) { focusRequester.requestFocus() }")
-        val rows = expanded.indexOf("content.rows.forEach")
+        val rows = expanded.indexOf("SearchResults(")
         val chips = expanded.indexOf("stringResource(R.string.search_chip_show_on_map")
         val query = expanded.indexOf("BasicTextField(")
         assertTrue("the result list is missing", rows >= 0)
@@ -66,7 +67,14 @@ class SearchExpandedCardCompositionTest {
             "no Show-on-map chip",
             source.contains("stringResource(R.string.search_chip_show_on_map, content.count)"),
         )
-        assertTrue("no Open-now chip", source.contains("stringResource(R.string.search_chip_open_now)"))
+        assertTrue(
+            "Open now is offered for places whose hours are unknown",
+            source
+                .substringBefore(
+                    "stringResource(R.string.search_chip_open_now)",
+                ).trimEnd()
+                .contains("if (content.rows.any { it.openState != null })"),
+        )
     }
 
     @Test
@@ -93,7 +101,7 @@ class SearchExpandedCardCompositionTest {
     fun theRowAndTheMarkerDrawOneDerivedCategoryIcon() {
         assertTrue(
             "the row still hardcodes the pin",
-            source.contains("row.iconKey") && !source.contains("icon = ShellIcons.Pin"),
+            source.contains("CategoryBadge(row.iconKey.icon(), tint)"),
         )
         assertTrue(
             "the marker does not use the row's icon derivation",
@@ -136,7 +144,6 @@ class SearchExpandedCardCompositionTest {
         assertTrue("the row does not draw the metadata line", source.contains("searchResultMetadata(row)"))
         assertTrue("no separate distance field", source.contains("row.distanceMeters"))
         assertTrue("no separate open-state field", source.contains("row.openState"))
-        assertTrue("no category icon", source.contains("ShellIcons.Pin"))
         assertTrue("a raw OSM tag must not reach the metadata line", !content.contains("row.brand ?: row.kind"))
         assertTrue("no separate address field", content.contains("row.address"))
     }

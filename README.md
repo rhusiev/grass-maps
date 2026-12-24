@@ -1333,7 +1333,8 @@ The source is keyed on the displayed position. Between 1 Hz fixes the puck
 interpolates from the previous fix to the current one over the interval the fix
 timestamps declare, at display-frame rate. An update is suppressed when the fix
 reports under 0.5 m/s and the position moved under 1 screen pixel, which keeps
-MapLibre issue #4821 away from a stationary fix. Before the first live fix the
+MapLibre issue #4821 away from a stationary fix. Such a fix still renews the
+puck's age and accuracy, so a user who stands still keeps a live puck. Before the first live fix the
 puck is a grey ring at the last known place with its age, and a poor-accuracy
 fix adds an accuracy circle. A null fix removes the source and every layer.
 
@@ -1891,9 +1892,13 @@ takes at most half of the room it shares with the planner sheet or navigation
 the planner sheet yields to it, so the line that closes it stays in reach.
 The map controls hide while that card is open, and the widgets hide when it
 does not fit under them. The planner sheet at the bottom is the shared
-`ShellBottomSheet` without a scrim: it scrolls the mode chip, the time,
-distance and arrival with Save, the alternatives, the warnings row and the
-Route preferences row, and pins Stops, Details and Start in a bar at its foot.
+`ShellBottomSheet` without a scrim. Its header holds the travel modes and
+Close. It scrolls the time, distance and arrival with Save, the alternatives,
+the warnings row and the Route preferences row, and pins Stops, Details and
+Start in a bar at its foot. A mode is the active profile: the planner collects
+it through `RoutingOptionsAccess.activeProfile` and routes an open plan again on
+a switch, and Start navigates as the plan's mode. `ActiveProfileFile` keeps the
+active profile across app starts.
 `routePlanSheetLayout` is that decision for each view: Stops is the stop editor
 with Done, Details the chart and turns with Hide details and Start, and
 Preferences the one-route rows with Reset and Apply pinned, so they stay
@@ -2050,7 +2055,9 @@ not a refusal, and a refused notation changes nothing. The stop list rows move a
 via earlier or later and remove it; each is one edit. The turn stepper walks
 `RoutePlanOption.instructions` with their text, distance along the route and the
 geometry point to show; a route with no instructions - the direct engine's
-geodesic line - has exactly one step, arriving at the destination.
+geodesic line - has exactly one step, arriving at the destination. Valhalla
+writes the texts in the app's language of that moment, English or Ukrainian; a
+route planned before a language change keeps its texts.
 
 `RouteHistoryStore` in `routing` keeps the last 20 produced routes in
 `history/route-history.json`, newest first, keyed by the waypoint chain and not
@@ -2122,16 +2129,20 @@ converts `offRouteDelaySeconds` (20 s) with the profile's own gate speed, 1.1 m/
 walking and 2.8 m/s cycling, so the gate spends 22 m and 56 m. A fix spends the
 budget by moving, not by the clock: a stationary fix spends nothing, and one
 fix that jumps more than four gate speeds for its elapsed time is a new reading
-rather than travel. A confirmed off-route fix starts the request only when both
+rather than travel. A second fast step in a row does count, up to 40 m/s, so a
+user who rides on a walking route still gets a new one. A confirmed off-route fix starts the request only when both
 conditions agree. Returning to the line resets the budget, which is the cancel.
 
 The request is speculative: the engine computes while the current line is still
 published, and the replacement line is announced in the state only when it is
 ready. One request is in flight at a time and every attempt resets the budget,
 so a burst of off-route fixes cannot queue a storm. A fix worse than
-`minimumHorizontalAccuracyMeters` is dropped before the follower and the gate,
-so it neither starts nor cancels a reroute; the last good fix and its guidance
-stay on screen. A reroute continues the plan: the request carries the current
+`usableAccuracyMeters` (50 m) is dropped before the follower and the gate, so it
+neither starts nor cancels a reroute; the last usable fix and its guidance stay
+on screen. A fix between `minimumHorizontalAccuracyMeters` (15 m) and that limit
+is coarse: it moves the driver along the route, it is off route only beyond
+35 m plus its own accuracy, and one coarse fix near the line does not cancel a
+pending reroute, two in a row do. Both limits are chosen, not measured. A reroute continues the plan: the request carries the current
 position, one waypoint for each leg not yet passed, and the destination. Those
 waypoints come from `Route.segments`, so an annotated route with hundreds of
 edge runs still sends one break per leg. Arrival uses one number too: the core's
@@ -4234,8 +4245,8 @@ noise on a nearly flat route can add time. That is the profiler's no-smoothing
 policy, not a separate model choice.
 
 `app` maps the engine profile and the estimator's `TimeModelKind` to the
-preview's `RoutePreviewTime`, and `ui-shell` appends the model's name to the
-Time entry, for example `25 min · Tobler walk`. The arrival moves by the same
+preview's `RoutePreviewTime`, and `ui-shell` names the model in the Details
+view, for example `Arrive 14:24 · Tobler walk`. The arrival moves by the same
 duration, so the preview's time and arrival stay one answer. The names Tobler
 walk, Tobler hike, Bike power and Flat speed live in `app`'s strings in English
 and Ukrainian.

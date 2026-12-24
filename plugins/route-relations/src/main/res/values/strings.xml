@@ -2,4 +2,8 @@
 <resources>
     <string name="plugin.route_relations.name">Hiking and cycling routes</string>
     <string name="plugin.route_relations.description">Draws OSM hiking and cycling route relations with their waymark symbols and cycling node-network numbers, side by side where routes share a path.</string>
+    <string name="route_relations_hiking">Hiking routes</string>
+    <string name="route_relations_hiking_hint">Marked trails from OSM, tap one to select it</string>
+    <string name="route_relations_cycling">Cycling routes</string>
+    <string name="route_relations_cycling_hint">National and local cycle routes</string>
 </resources>

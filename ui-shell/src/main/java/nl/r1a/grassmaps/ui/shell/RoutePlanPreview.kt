@@ -47,6 +47,8 @@ data class RoutePreviewTime(
 /** The preview card. Construction fixes the list at its four entries. */
 data class RoutePreview(
     val entries: List<RoutePreviewEntry>,
+    /** Names what produced the time; the Details view shows it. */
+    val timeModel: String? = null,
 ) {
     init {
         require(entries.map { it.field } == FIELDS) { "the preview has exactly four fields" }
@@ -78,8 +80,7 @@ data class RoutePreview(
  *
  * [time] is the slope-aware estimate (T-0407). When present it replaces the
  * engine's duration in the Time entry and moves the arrival by the same amount,
- * so the two totals stay one answer. It also names the model beside the
- * duration.
+ * so the two totals stay one answer.
  */
 fun routePlanPreview(
     state: RoutePlanState,
@@ -94,7 +95,7 @@ fun routePlanPreview(
     return RoutePreview(
         entries =
             listOf(
-                RoutePreviewEntry(RoutePreviewField.Time, timeText(seconds, time?.model, strings)),
+                RoutePreviewEntry(RoutePreviewField.Time, durationText(seconds, strings)),
                 RoutePreviewEntry(
                     RoutePreviewField.Distance,
                     UnitText.distance(option.distanceMeters, units, strings, locale),
@@ -105,6 +106,7 @@ fun routePlanPreview(
                 ),
                 RoutePreviewEntry(RoutePreviewField.Save, strings.resolve(SAVE_KEY)),
             ),
+        timeModel = time?.model,
     )
 }
 
@@ -120,15 +122,6 @@ private fun arrivalMillis(
 ): Long {
     val departure = option.arrivalEpochMillis - (option.durationSeconds * MILLIS_PER_SECOND).roundToLong()
     return departure + (seconds * MILLIS_PER_SECOND).roundToLong()
-}
-
-private fun timeText(
-    seconds: Double,
-    model: String?,
-    strings: Strings,
-): String {
-    val duration = durationText(seconds, strings)
-    return if (model == null) duration else duration + MODEL_SEPARATOR + model
 }
 
 /**
@@ -174,7 +167,6 @@ private val ARRIVAL_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:
 private const val SECONDS_PER_MINUTE = 60.0
 private const val MINUTES_PER_HOUR = 60L
 private const val MILLIS_PER_SECOND = 1_000.0
-private const val MODEL_SEPARATOR = " · "
 internal const val START_KEY = "route_preview_start"
 private const val SAVE_KEY = "route_preview_save"
 private const val MINUTES_KEY = "route_preview_minutes"

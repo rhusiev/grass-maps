@@ -41,6 +41,11 @@ data class SearchResultRow(
 enum class SearchCategoryIconKey {
     Pin,
     Water,
+    Street,
+    Address,
+    Pharmacy,
+    Coffee,
+    Park,
 }
 
 /**
@@ -49,8 +54,29 @@ enum class SearchCategoryIconKey {
  */
 fun searchCategoryIconKey(kind: String?): SearchCategoryIconKey =
     when (kind) {
-        "amenity=drinking_water", "natural=spring" -> SearchCategoryIconKey.Water
-        else -> SearchCategoryIconKey.Pin
+        "amenity=drinking_water", "natural=spring", "man_made=water_well" -> {
+            SearchCategoryIconKey.Water
+        }
+
+        "amenity=pharmacy", "healthcare=pharmacy", "shop=pharmacy" -> {
+            SearchCategoryIconKey.Pharmacy
+        }
+
+        "amenity=cafe", "shop=cafe", "shop=coffee" -> {
+            SearchCategoryIconKey.Coffee
+        }
+
+        "leisure=park", "leisure=garden", "leisure=nature_reserve", "landuse=forest", "natural=wood" -> {
+            SearchCategoryIconKey.Park
+        }
+
+        else -> {
+            when (kind?.substringBefore('=')) {
+                "highway" -> SearchCategoryIconKey.Street
+                "addr", "building" -> SearchCategoryIconKey.Address
+                else -> SearchCategoryIconKey.Pin
+            }
+        }
     }
 
 /** The open state a hit carries, with the text already resolved for the locale. */
@@ -58,6 +84,20 @@ data class SearchOpenState(
     val label: String,
     val isOpen: Boolean,
 )
+
+/**
+ * The kinds an empty field offers as one-tap searches. The tap types the
+ * kind's own name, so the user sees which words find it.
+ */
+internal val SEARCH_QUICK_KINDS: List<String> =
+    listOf(
+        "amenity=pharmacy",
+        "amenity=cafe",
+        "amenity=drinking_water",
+        "amenity=toilets",
+        "shop=supermarket",
+        "leisure=park",
+    )
 
 /** One map marker: the same result row's place, at its position and glyph. */
 data class SearchMarker(
@@ -81,8 +121,8 @@ data class SearchResultView(
  *
  * Markers keep the provider order, so marker *n* belongs to row *n*. Styling
  * is a shell decision; nothing here reads a file or an index. [origin] is the
- * map centre, the only real point the shell can measure a row's distance from;
- * without it a row has no distance field rather than a guessed number.
+ * point a row's distance is measured from; without it a row has no distance
+ * field rather than a guessed number.
  */
 fun searchResultView(
     hits: List<PlaceHit>,
@@ -309,7 +349,10 @@ data class SearchScreenContent(
     val count: Int = rows.size,
     val online: SearchOnlineNotice? = null,
     val notReady: SearchNotReadyNotice? = null,
-)
+) {
+    /** Whether the results card has anything to show. */
+    val hasList: Boolean get() = rows.isNotEmpty() || loading || message != null || notReady != null
+}
 
 /**
  * Turns the newest result set and the session flags into what the screen draws.

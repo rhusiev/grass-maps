@@ -13,6 +13,7 @@ import nl.r1a.grassmaps.plugin.api.model.BuiltInProfiles
 import nl.r1a.grassmaps.plugin.api.model.ProfileId
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
 import nl.r1a.grassmaps.plugin.api.provider.RouteOptions
+import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugins.layers.panel.MapStyleChoice
 import nl.r1a.grassmaps.ui.shell.WidgetLayout
 import nl.r1a.grassmaps.ui.shell.WidgetLayoutStore
@@ -36,10 +37,13 @@ class ActiveProfileController(
     private val widgets: WidgetLayoutStore,
     private val screens: ScreenSettings = ScreenSettings(),
     initialProfile: ProfileId = BuiltInProfiles.WALK,
+    private val routeProfileOf: (ProfileId) -> RouteProfile = { BuiltInProfiles.routeProfileOf(it) ?: RouteProfile.Walk },
+    private val onSwitched: () -> Unit = {},
 ) {
     /** The five per-profile values of the active profile, published together. */
     data class ProfileState(
         val profileId: ProfileId,
+        val routeProfile: RouteProfile,
         val widgets: WidgetLayout,
         val style: MapStyleChoice,
         val units: UnitSystem,
@@ -49,6 +53,7 @@ class ActiveProfileController(
     )
 
     private val state = MutableStateFlow(snapshot(initialProfile))
+    private var chosen = false
 
     /** The active profile's five categories. */
     val active: StateFlow<ProfileState> = state.asStateFlow()
@@ -60,6 +65,30 @@ class ActiveProfileController(
     /** Switches every category to [profile] and publishes one new state. */
     @Synchronized
     fun activate(profile: ProfileId) {
+        chosen = true
+        publish(profile)
+        onSwitched()
+    }
+
+    /**
+     * Publishes every category once the stores have read their files, on
+     * [stored], the profile of the last run. A switch made before this call wins.
+     */
+    @Synchronized
+    fun restore(stored: ProfileId?) {
+        publish(stored.takeUnless { chosen } ?: activeProfileId())
+    }
+
+    /**
+     * Makes sure a trip as [profile] runs on an app profile that routes that way.
+     * The user's own profile stays when it already does.
+     */
+    @Synchronized
+    fun activateFor(profile: RouteProfile) {
+        if (state.value.routeProfile != profile) activate(BuiltInProfiles.idOf(profile))
+    }
+
+    private fun publish(profile: ProfileId) {
         style.activate(profile)
         units.activate(profile)
         alerts.activate(profile)
@@ -70,6 +99,7 @@ class ActiveProfileController(
     private fun snapshot(profile: ProfileId): ProfileState =
         ProfileState(
             profileId = profile,
+            routeProfile = routeProfileOf(profile),
             widgets = widgets.layoutOf(profile),
             style = style.forProfile(profile),
             units = units.forProfile(profile),

@@ -825,9 +825,8 @@ private fun ElevationChip(
 ) {
     val background = if (selected) palette.chipSelected else palette.chip
     val text = if (selected) palette.chipSelectedText else palette.chipText
-    BasicText(
-        text = label,
-        style = TextStyle(color = text, fontSize = CHIP_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+    Box(
+        contentAlignment = Alignment.Center,
         modifier =
             Modifier
                 .chipOutline(palette.tokens, CHIP_SHAPE, selection = if (selected) palette.chipSelected else null)
@@ -835,7 +834,12 @@ private fun ElevationChip(
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp, minHeight = MapControlMetrics.TAP_TARGET_DP.dp)
                 .padding(horizontal = CHIP_PADDING_HORIZONTAL_DP.dp, vertical = CHIP_PADDING_VERTICAL_DP.dp),
-    )
+    ) {
+        BasicText(
+            text = label,
+            style = TextStyle(color = text, fontSize = CHIP_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+        )
+    }
 }
 
 /**

@@ -17,6 +17,7 @@ import nl.r1a.grassmaps.plugin.api.model.LayerId
 import nl.r1a.grassmaps.plugin.api.model.LayerSlot
 import nl.r1a.grassmaps.plugin.api.model.LayerSpec
 import nl.r1a.grassmaps.plugin.api.model.LayerType
+import nl.r1a.grassmaps.plugin.api.model.LocationFix
 import nl.r1a.grassmaps.plugin.api.model.MapSource
 import nl.r1a.grassmaps.plugin.api.model.MapSourceIds
 import nl.r1a.grassmaps.plugin.api.model.MapTrack
@@ -230,6 +231,26 @@ class MapHostStateTest {
         assertEquals(Outcome.Failure(AppError.Unsupported), result)
         assertEquals(LOADED_STYLE, session.loadedStyleId)
         assertEquals(before, session.layers.value)
+    }
+
+    @Test
+    fun aUserWhoStandsStillKeepsTheirMarker() {
+        val session = session()
+        val fix = LocationFix(position = GeoPoint(49.842, 24.0316), accuracyMeters = 20.0, timeMillis = 1_000L)
+        session.updateLocation(fix)
+
+        session.updateLocation(fix.copy(timeMillis = 2_000L))
+        session.framePuck(zoom = 17.0)
+
+        assertEquals(
+            fix.position,
+            session.puck.value
+                ?.fix
+                ?.position,
+        )
+        assertEquals("the marker did not move", 1L, session.puckWriteCount)
+        session.updateLocation(null)
+        assertEquals(null, session.puck.value)
     }
 
     @Test

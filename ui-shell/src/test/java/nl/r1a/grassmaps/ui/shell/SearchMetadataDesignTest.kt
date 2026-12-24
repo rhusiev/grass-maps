@@ -69,9 +69,8 @@ class SearchMetadataDesignTest {
 
         assertEquals(SearchCategoryIconKey.Water, view.rows[0].iconKey)
         assertEquals(SearchCategoryIconKey.Water, view.markers[0].iconKey)
-        assertEquals(SearchCategoryIconKey.Pin, view.rows[1].iconKey)
-        assertEquals(SearchCategoryIconKey.Pin, view.markers[1].iconKey)
-        // The shell has no pharmacy glyph, so the existing pin is the honest fallback.
+        assertEquals(SearchCategoryIconKey.Pharmacy, view.rows[1].iconKey)
+        assertEquals(SearchCategoryIconKey.Pharmacy, view.markers[1].iconKey)
         assertEquals(view.rows.map { it.iconKey }, view.markers.map { it.iconKey })
         assertEquals(SearchCategoryIconKey.Pin, searchCategoryIconKey(null))
     }

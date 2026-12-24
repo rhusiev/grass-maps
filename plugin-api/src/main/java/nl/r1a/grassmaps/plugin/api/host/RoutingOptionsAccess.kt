@@ -1,5 +1,7 @@
 package nl.r1a.grassmaps.plugin.api.host
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import nl.r1a.grassmaps.plugin.api.provider.RouteOptions
 import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 
@@ -12,6 +14,13 @@ import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
  */
 fun interface RoutingOptionsAccess {
     fun forProfile(profile: RouteProfile): RouteOptions
+
+    /**
+     * The route profile of the active app profile: the current one on collection,
+     * then one value per switch. Two app profiles can share a route profile and
+     * hold different options, so a switch between them repeats the value.
+     */
+    val activeProfile: Flow<RouteProfile> get() = emptyFlow()
 }
 
 /** The source a host uses before the settings model is wired. */

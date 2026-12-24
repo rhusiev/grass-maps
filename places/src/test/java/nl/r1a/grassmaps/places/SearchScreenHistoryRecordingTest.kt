@@ -14,6 +14,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -82,7 +83,7 @@ class SearchScreenHistoryRecordingTest {
             assertEquals("Кава на площі Ринок", entry.query)
             assertEquals("lviv", entry.index)
             assertEquals(5, entry.limit)
-            assertEquals(GeoPoint(49.83, 24.03), entry.position)
+            assertNull("the history must not become a location log", entry.position)
         }
 
     @Test
@@ -147,7 +148,7 @@ class SearchScreenHistoryRecordingTest {
             assertEquals(5, entry.limit)
             assertEquals(1_000L, entry.atMillis)
             assertEquals(BoundingBox(GeoPoint(49.80, 24.00), GeoPoint(49.86, 24.07)), entry.viewport)
-            assertEquals(GeoPoint(49.83, 24.03), entry.position)
+            assertNull("the history must not become a location log", entry.position)
         }
 
     @Test

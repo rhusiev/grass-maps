@@ -5,6 +5,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import nl.r1a.grassmaps.plugin.api.contract.Plugin
 import nl.r1a.grassmaps.plugin.api.contract.PluginContext
@@ -52,6 +54,11 @@ class RoutePlannerPlugin(
                 log = { message -> context.services.logger.warn(LOG_TAG, message) },
             )
         session.loadHistory()
+        pluginScope.launch {
+            // A newer switch cancels the older profile's request.
+            context.services.routingOptions.activeProfile
+                .collectLatest { profile -> session.useProfile(profile) }
+        }
         context.addCommand(BeginRoutePlanCommand(session))
         context.addCommand(SetRoutePlanPointCommand(session))
         context.addCommand(AddRoutePlanViaCommand(session))

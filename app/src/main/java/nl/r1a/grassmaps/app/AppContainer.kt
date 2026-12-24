@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -91,6 +92,8 @@ import nl.r1a.grassmaps.plugin.api.model.ProfileId
 import nl.r1a.grassmaps.plugin.api.provider.CoordinateParser
 import nl.r1a.grassmaps.plugin.api.provider.PlaceProvider
 import nl.r1a.grassmaps.plugin.api.provider.PlaceProviderContract
+import nl.r1a.grassmaps.plugin.api.provider.RouteOptions
+import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.provider.RoutingEngine
 import nl.r1a.grassmaps.plugin.api.provider.RoutingEngineContract
 import nl.r1a.grassmaps.plugin.api.service.Clock
@@ -149,6 +152,7 @@ import nl.r1a.grassmaps.regions.SupersededVersions
 import nl.r1a.grassmaps.routing.RouteHistorySetting
 import nl.r1a.grassmaps.routing.RouteHistoryStore
 import nl.r1a.grassmaps.ui.shell.WidgetLayoutStore
+import nl.r1a.grassmaps.ui.shell.placeTitle
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
@@ -187,6 +191,8 @@ class AppContainer(
     private val searchHistorySettingsFileProvider: () -> File? = { null },
     private val onlineSearchSettingsFileProvider: () -> File? = { null },
     private val contoursSettingsFileProvider: () -> File? = { null },
+    private val hikingRoutesFileProvider: () -> File? = { null },
+    private val cyclingRoutesFileProvider: () -> File? = { null },
     private val favouritesLayerSettingsFileProvider: () -> File? = { null },
     private val pluginEnabledFileProvider: () -> File? = { null },
     private val rasterSettingsFileProvider: () -> File? = { null },
@@ -334,9 +340,15 @@ class AppContainer(
      * The contour layer switch (T-0417). Construction reads the settings file,
      * so the map bundle and the layers panel resolve it off Main.
      */
-    val contoursSettings: ContoursSettings by lazy {
-        ContoursSettings(contoursSettingsFileProvider(), override = { contoursOverride })
+    val contoursSettings: LayerSwitch by lazy {
+        LayerSwitch(contoursSettingsFileProvider(), override = { contoursOverride })
     }
+
+    /** The marked hiking trails of the region; read off Main like [contoursSettings]. */
+    val hikingRoutes: LayerSwitch by lazy { LayerSwitch(hikingRoutesFileProvider()) }
+
+    /** The marked cycle routes, off until the user asks for them. */
+    val cyclingRoutes: LayerSwitch by lazy { LayerSwitch(cyclingRoutesFileProvider(), defaultEnabled = false) }
 
     /**
      * The four saved-place layer controls (T-0215). The map screen builds the
@@ -409,8 +421,57 @@ class AppContainer(
 
     /** The one published state of the active profile, switched as a whole (T-0603). */
     val activeProfile: ActiveProfileController by lazy {
-        ActiveProfileController(mapStyleSettings, unitSettings, routingOptionsSettings, alertSettings, widgetLayoutStore, screenSettings)
+        ActiveProfileController(
+            mapStyleSettings,
+            unitSettings,
+            routingOptionsSettings,
+            alertSettings,
+            widgetLayoutStore,
+            screenSettings,
+            routeProfileOf = ::routeProfileOf,
+            onSwitched = {
+                processScope.launch(Dispatchers.IO) { activeProfileFile?.write { activeProfile.activeProfileId() } }
+            },
+        )
     }
+
+    private val activeProfileFile: ActiveProfileFile? by lazy {
+        userDataRootProvider()?.let { root ->
+            ActiveProfileFile(File(root, UserDataLayout.ACTIVE_PROFILE_PATH)) { message -> Log.w(PROFILES_TAG, message) }
+        }
+    }
+
+    /** Continues on the profile of the last run. A profile deleted since then leaves the default. Reads files: never on Main. */
+    fun restoreActiveProfile() {
+        val known = profileCatalog.load().map { it.id }
+        activeProfile.restore(activeProfileFile?.read()?.takeIf { it in known })
+    }
+
+    /** How the app profile [id] routes. Only a user profile needs the catalog file. */
+    private fun routeProfileOf(id: ProfileId): RouteProfile =
+        BuiltInProfiles.routeProfileOf(id)
+            ?: profileCatalog.load().firstOrNull { it.id == id }?.routeProfile
+            ?: RouteProfile.Walk
+
+    /**
+     * The planner's view of the routing options. A user profile keeps its own
+     * options, so the active profile answers for the route profile it carries.
+     */
+    private val plannerRoutingOptions =
+        object : RoutingOptionsAccess {
+            override fun forProfile(profile: RouteProfile): RouteOptions {
+                val current = this@AppContainer.activeProfile.active.value
+                val id = if (current.routeProfile == profile) current.profileId else BuiltInProfiles.idOf(profile)
+                return routingOptionsSettings.forProfile(id)
+            }
+
+            override val activeProfile: Flow<RouteProfile>
+                get() =
+                    this@AppContainer
+                        .activeProfile.active
+                        .distinctUntilChangedBy { it.profileId }
+                        .map { it.routeProfile }
+        }
 
     /** One tap of the map switcher activates the next catalog profile (T-0604). */
     val quickProfileSwitch: QuickProfileSwitch by lazy {
@@ -544,7 +605,7 @@ class AppContainer(
             requiresLocationPermission = { sharedLocation.requiresPermission() },
             routing = routingEngine,
             service = navigationService,
-            onProfileStarted = { profile -> activeProfile.activate(BuiltInProfiles.idOf(profile)) },
+            onProfileStarted = { profile -> activeProfile.activateFor(profile) },
             log = { message -> Log.i(NAVIGATION_TAG, message) },
         )
     }
@@ -852,7 +913,7 @@ class AppContainer(
                         placeKind = cue.place.kind,
                         fixTimeMillis = cue.fixTimeMillis,
                         distanceMeters = cue.distanceMeters,
-                        placeName = cue.place.name,
+                        placeName = placeTitle(cue.place.name, cue.place.poiKind, strings),
                     )
                 },
             log = { message -> Log.i(PROXIMITY_ALERTS_TAG, message) },
@@ -1500,7 +1561,7 @@ class AppContainer(
             },
             routingEngines = routingEngineAccess,
             routeHistoryAccess = routeHistory,
-            routingOptionsAccess = RoutingOptionsAccess { profile -> routingOptionsSettings.forProfile(profile) },
+            routingOptionsAccess = plannerRoutingOptions,
             profileSettingsAccess = LazyProfileSettings { profileSettings },
             regionDownloadsAccess =
                 GatedDownloadsAccess(
@@ -1545,6 +1606,7 @@ class AppContainer(
     private companion object {
         const val SEARCH_TAG = "GrassMapsSearch"
         const val REGIONS_TAG = "GrassMapsRegions"
+        const val PROFILES_TAG = "GrassMapsProfiles"
         const val MAP_CONTROLS_TAG = "GrassMapsMapControls"
         const val LINKS_TAG = "GrassMapsLinks"
         const val FAVOURITES_TAG = "GrassMapsFavourites"

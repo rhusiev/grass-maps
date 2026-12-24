@@ -91,9 +91,9 @@ class MainActivity : ComponentActivity() {
         val application = application as GrassMapsApplication
         val harness = application.mapHarness(this)
         intent
-            ?.takeIf { it.hasExtra(ContoursSettings.EXTRA_ENABLED) }
+            ?.takeIf { it.hasExtra(LayerSwitch.EXTRA_CONTOURS_ENABLED) }
             ?.let { launch ->
-                container.contoursOverride = launch.getBooleanExtra(ContoursSettings.EXTRA_ENABLED, false)
+                container.contoursOverride = launch.getBooleanExtra(LayerSwitch.EXTRA_CONTOURS_ENABLED, false)
             }
         container.locationPermission.bind(this) { requestLocationPermission() }
         container.documentSaver.bind(this) { file ->

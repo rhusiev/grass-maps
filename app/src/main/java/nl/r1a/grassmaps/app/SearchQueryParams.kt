@@ -10,8 +10,11 @@ import nl.r1a.grassmaps.plugin.api.model.GeoPoint
  * The search screen's command parameters (T-0203, T-0212, T-0207). [index] is
  * the section the query runs against; null means the app has no mounted
  * section, so the key is left out and the command reports "not ready" after it
- * tries a typed coordinate. The map position is added only when the separate
- * "send my position" allowance is on.
+ * tries a typed coordinate.
+ *
+ * The map position always travels, because the offline indexes rank by distance
+ * and never leave the phone. The separate "send my position" allowance is
+ * enforced where the online request is built, in `MergedPlaceSearch`.
  */
 internal fun searchKeystrokeParams(
     query: String,
@@ -19,10 +22,9 @@ internal fun searchKeystrokeParams(
     index: String? = null,
     limit: Int,
     position: GeoPoint?,
-    positionAllowed: Boolean,
 ): JsonObject =
     buildJsonObject {
-        putSearchRequest(query, index, limit, position, positionAllowed)
+        putSearchRequest(query, index, limit, position)
         put("sequence", sequence)
     }
 
@@ -33,10 +35,9 @@ internal fun searchSubmitParams(
     index: String? = null,
     limit: Int,
     position: GeoPoint?,
-    positionAllowed: Boolean,
 ): JsonObject =
     buildJsonObject {
-        putSearchRequest(query, index, limit, position, positionAllowed)
+        putSearchRequest(query, index, limit, position)
         put("sequence", sequence)
         put("submit", true)
     }
@@ -47,10 +48,9 @@ internal fun searchPickParams(
     index: String? = null,
     limit: Int,
     position: GeoPoint?,
-    positionAllowed: Boolean,
 ): JsonObject =
     buildJsonObject {
-        putSearchRequest(query, index, limit, position, positionAllowed)
+        putSearchRequest(query, index, limit, position)
         put("pick", true)
     }
 
@@ -59,14 +59,13 @@ private fun JsonObjectBuilder.putSearchRequest(
     index: String?,
     limit: Int,
     position: GeoPoint?,
-    positionAllowed: Boolean,
 ) {
     put("query", query)
     if (index != null) {
         put("index", index)
     }
     put("limit", limit)
-    if (positionAllowed && position != null) {
+    if (position != null) {
         put(
             "position",
             buildJsonObject {

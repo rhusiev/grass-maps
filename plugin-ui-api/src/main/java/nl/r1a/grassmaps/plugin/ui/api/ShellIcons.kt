@@ -301,6 +301,123 @@ object ShellIcons {
             }
         }
 
+    val Contours =
+        icon("contours") {
+            stroked {
+                moveTo(3f, 17f)
+                curveTo(6f, 13f, 9f, 16f, 12f, 13f)
+                curveTo(15f, 10f, 18f, 12f, 21f, 9f)
+                moveTo(3f, 21f)
+                curveTo(6f, 18f, 9f, 20f, 12f, 18f)
+                curveTo(15f, 16f, 18f, 16f, 21f, 14f)
+                moveTo(3f, 12.5f)
+                curveTo(6f, 7.5f, 9f, 10.5f, 12f, 7f)
+                curveTo(15f, 3.5f, 18f, 5f, 21f, 3f)
+            }
+        }
+
+    val Street =
+        icon("street") {
+            stroked {
+                moveTo(7f, 21f)
+                lineTo(10f, 3f)
+                moveTo(17f, 21f)
+                lineTo(14f, 3f)
+                moveTo(12f, 6f)
+                lineTo(12f, 8f)
+                moveTo(12f, 11f)
+                lineTo(12f, 13f)
+                moveTo(12f, 16f)
+                lineTo(12f, 18f)
+            }
+        }
+
+    val Pharmacy =
+        icon("pharmacy") {
+            stroked {
+                moveTo(8f, 4f)
+                lineTo(16f, 4f)
+                arcTo(4f, 4f, 0f, false, true, 20f, 8f)
+                lineTo(20f, 16f)
+                arcTo(4f, 4f, 0f, false, true, 16f, 20f)
+                lineTo(8f, 20f)
+                arcTo(4f, 4f, 0f, false, true, 4f, 16f)
+                lineTo(4f, 8f)
+                arcTo(4f, 4f, 0f, false, true, 8f, 4f)
+                close()
+            }
+            stroked {
+                moveTo(12f, 8f)
+                lineTo(12f, 16f)
+                moveTo(8f, 12f)
+                lineTo(16f, 12f)
+            }
+        }
+
+    val Coffee =
+        icon("coffee") {
+            stroked {
+                moveTo(5f, 9f)
+                lineTo(16f, 9f)
+                lineTo(16f, 14f)
+                arcTo(5f, 5f, 0f, false, true, 11f, 19f)
+                lineTo(10f, 19f)
+                arcTo(5f, 5f, 0f, false, true, 5f, 14f)
+                close()
+            }
+            stroked {
+                moveTo(16f, 10.5f)
+                lineTo(17.5f, 10.5f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 17.5f, 15.5f)
+                lineTo(16f, 15.5f)
+                moveTo(8.5f, 3.5f)
+                lineTo(8.5f, 6f)
+                moveTo(12f, 3.5f)
+                lineTo(12f, 6f)
+            }
+        }
+
+    val Tree =
+        icon("tree") {
+            stroked {
+                moveTo(12f, 3f)
+                lineTo(6f, 12f)
+                lineTo(9.5f, 12f)
+                lineTo(6f, 17f)
+                lineTo(18f, 17f)
+                lineTo(14.5f, 12f)
+                lineTo(18f, 12f)
+                close()
+                moveTo(12f, 17f)
+                lineTo(12f, 21f)
+            }
+        }
+
+    val Clock =
+        icon("clock") {
+            stroked { circle(12f, 12f, 8.5f) }
+            stroked {
+                moveTo(12f, 7.5f)
+                lineTo(12f, 12f)
+                lineTo(15f, 14f)
+            }
+        }
+
+    val Globe =
+        icon("globe") {
+            stroked { circle(12f, 12f, 8.5f) }
+            stroked {
+                moveTo(3.5f, 12f)
+                lineTo(20.5f, 12f)
+                moveTo(12f, 3.5f)
+                curveTo(14.6f, 5.9f, 15.8f, 8.7f, 15.8f, 12f)
+                curveTo(15.8f, 15.3f, 14.6f, 18.1f, 12f, 20.5f)
+                curveTo(9.4f, 18.1f, 8.2f, 15.3f, 8.2f, 12f)
+                curveTo(8.2f, 8.7f, 9.4f, 5.9f, 12f, 3.5f)
+                close()
+            }
+        }
+
     val Pin =
         icon("pin") {
             stroked {

@@ -45,6 +45,36 @@ class RoutePlannerOptionsTest {
         }
 
     @Test
+    fun aProfileSwitchRoutesTheOpenPlanAgainWithTheNewDefaults() =
+        runTest {
+            val engine = CapturingEngine()
+            val bike = RouteOptions(hills = RoutePreference.Avoid)
+            val planner =
+                RoutePlanner(
+                    requestRoute = engine::route,
+                    clock = Clock { NOW_MILLIS },
+                    optionsForProfile = { profile -> if (profile == RouteProfile.Bike) bike else RouteOptions() },
+                )
+            planner.useProfile(RouteProfile.Walk)
+            assertEquals("a switch with no plan open asks for nothing", 0, engine.requests.size)
+            planner.setPoint(RoutePlanRole.Start, START)
+            planner.setPoint(RoutePlanRole.Destination, DESTINATION)
+            planner.setPreferences(RouteOptions(steps = RoutePreference.Avoid))
+
+            planner.useProfile(RouteProfile.Bike)
+
+            assertEquals(RouteProfile.Bike, engine.requests.last().profile)
+            assertEquals("the walk override does not reach the bike route", bike, engine.requests.last().options)
+            assertEquals(RouteProfile.Bike, planner.state.value.profile)
+            assertNull(planner.state.value.overridePreferences)
+            val asked = engine.requests.size
+            planner.useProfile(RouteProfile.Bike)
+            assertEquals("a repeat asks for nothing", asked, engine.requests.size)
+            planner.undo()
+            assertEquals("undo restores the stops, not the old profile", RouteProfile.Bike, engine.requests.last().profile)
+        }
+
+    @Test
     fun theBikePlannerCarriesItsOwnOptions() =
         runTest {
             val engine = CapturingEngine()

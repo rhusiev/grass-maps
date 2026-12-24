@@ -45,7 +45,7 @@ class PlaceCardContentTest {
         val content = placeCardContent(card, MapStrings(RESOLVED))
 
         assertEquals("Кав'ярня Левада", content.name)
-        assertEquals("cafe", content.kind)
+        assertEquals("Cafe", content.kind)
         assertEquals("вул. Стрийська 45", content.address)
         assertEquals(PlaceCardRow("Opening hours", "Mo-Su 08:00-22:00"), content.openingHours)
         assertEquals(PlaceCardRow("Status", "Open now"), content.openingState)
@@ -66,9 +66,18 @@ class PlaceCardContentTest {
         val english = "src/main/res/values/strings.xml"
         val ukrainian = "src/main/res/values-uk/strings.xml"
 
-        assertEquals("Pharmacy", kind(english, PlaceCard(kind = "amenity=pharmacy")))
-        assertEquals("Аптека", kind(ukrainian, PlaceCard(kind = "amenity=pharmacy")))
-        assertEquals("a saved group is the user's word", "cafe", kind(ukrainian, PlaceCard(kind = "cafe", saved = true)))
+        assertEquals("Pharmacy", kind(english, PlaceCard(name = "36,6", kind = "amenity=pharmacy")))
+        assertEquals("Аптека", kind(ukrainian, PlaceCard(name = "36,6", kind = "amenity=pharmacy")))
+        assertEquals("a saved group is the user's word", "cafe", kind(ukrainian, PlaceCard(name = "36,6", kind = "cafe", saved = true)))
+    }
+
+    @Test
+    fun aPlaceWithNoNameIsTitledByItsKindOnce() {
+        val strings = TestStringCatalog.read("src/main/res/values/strings.xml").resolver()
+        val content = placeCardContent(PlaceCard(kind = "amenity=pharmacy"), strings)
+
+        assertEquals("Pharmacy", content.name)
+        assertEquals(null, content.kind)
     }
 
     @Test
@@ -236,7 +245,7 @@ class PlaceCardContentTest {
         assertEquals(PlaceCardPrimaryAction.Route, sheet.primaryAction)
         assertEquals("Route", sheet.routeLabel)
         assertEquals("Save", sheet.saveLabel)
-        assertEquals("cafe", sheet.subtitle)
+        assertEquals("Cafe", sheet.subtitle)
         assertEquals(3, sheet.coordinates.size)
         assertTrue(sheet.shortcuts.any { it.label == "Share place" })
         assertTrue(sheet.shortcuts.any { it.label == "Open in another app" })

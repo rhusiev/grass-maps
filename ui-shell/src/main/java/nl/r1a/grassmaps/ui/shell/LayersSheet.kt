@@ -1,6 +1,7 @@
 package nl.r1a.grassmaps.ui.shell
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -47,6 +50,9 @@ import nl.r1a.grassmaps.plugin.ui.api.dashedOutline
 import nl.r1a.grassmaps.plugin.ui.api.inkOn
 import nl.r1a.grassmaps.plugin.ui.api.switchOutline
 
+private const val BADGE_DP = 36
+private const val BADGE_ICON_DP = 20
+private const val BADGE_TINT = 0.1f
 private const val SECTION_CORNER_DP = 8
 private const val SECTION_PADDING_DP = 12
 private const val ROW_GAP_DP = 6
@@ -153,6 +159,9 @@ fun LayerToggle(
     label: String,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
+    hint: String? = null,
+    icon: Painter? = null,
+    iconTint: Color = LocalShellColors.current.muted,
 ) {
     val colors = LocalShellColors.current
     Row(
@@ -166,7 +175,23 @@ fun LayerToggle(
         horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LayerLabel(label, colors.ink, Modifier.weight(1f))
+        if (icon != null) {
+            Box(
+                modifier = Modifier.size(BADGE_DP.dp).background(iconTint.copy(alpha = BADGE_TINT), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(BADGE_ICON_DP.dp),
+                    colorFilter = ColorFilter.tint(iconTint),
+                )
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            LayerLabel(label, colors.ink)
+            if (hint != null) LayerLabel(hint, colors.muted)
+        }
         LayerSwitch(checked)
     }
 }

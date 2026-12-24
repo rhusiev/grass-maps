@@ -15,20 +15,25 @@ import nl.r1a.grassmaps.plugin.api.provider.Route
  * point per end. Kept out of the Compose layer file so the encodings are
  * testable without a map engine.
  */
-internal fun Route.toFeatureCollection(): String =
+internal fun Route.toFeatureCollection(): String = listOf(geometry).toLineFeatureCollection()
+
+/** Every line as its own LineString; the order is the draw order. */
+internal fun List<List<GeoPoint>>.toLineFeatureCollection(): String =
     buildJsonObject {
         put("type", "FeatureCollection")
         putJsonArray("features") {
-            addJsonObject {
-                put("type", "Feature")
-                putJsonObject("properties") {}
-                putJsonObject("geometry") {
-                    put("type", "LineString")
-                    putJsonArray("coordinates") {
-                        for (point in geometry) {
-                            addJsonArray {
-                                add(point.longitude)
-                                add(point.latitude)
+            for (line in this@toLineFeatureCollection) {
+                addJsonObject {
+                    put("type", "Feature")
+                    putJsonObject("properties") {}
+                    putJsonObject("geometry") {
+                        put("type", "LineString")
+                        putJsonArray("coordinates") {
+                            for (point in line) {
+                                addJsonArray {
+                                    add(point.longitude)
+                                    add(point.latitude)
+                                }
                             }
                         }
                     }

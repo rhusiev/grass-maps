@@ -25,23 +25,22 @@ import kotlin.math.sqrt
 /**
  * Builds the route-relation layers (T-0418, T-0419).
  *
- * Each route kind is one casing line layer under one band line layer over an
- * inline GeoJSON source. Every member way is a feature carrying its relation,
- * network, lane rank and lane count, so a shared way draws one band per route,
- * side by side. The width and offset expressions read those properties, which
- * keeps the whole plugin at four band layers plus the symbol layers. The
- * casing is a neutral edge: the bands stay translucent, and the edge stops two
- * crossing routes from mixing into one polygon.
+ * Each route kind is one translucent band line layer over an inline GeoJSON
+ * source, so streets and labels stay readable through it. A relation has
+ * hundreds of short member ways, and two translucent lines that share an end
+ * draw a dark blob there. Ways that follow each other in the same lane are
+ * therefore joined into one line ([joined]), and the caps are flat.
+ *
+ * A way that several routes share draws one band per route, side by side. The
+ * width and offset expressions read the lane from the feature.
  *
  * Hiking and cycling bands have their own palette, opacity and minimum zoom:
  * the design gives hiking z10 in Meadow and z9 in Trail, and cycling z12
- * and z11, so one overlay serves both styles. A waymark is one colored shield
- * per member way per relation from z14: a plate tinted with the network colour
- * and one OSMC foreground shape in white. Point placement makes one way one
- * marker; the old line placement repeated a marker every 220 dp of every way.
- * Colliding shields are dropped rather than stacked. A route without
- * `osmc:symbol`, or with a shape this layer does not carry, keeps its band and
- * draws no mark.
+ * and z11, so one overlay serves both styles. A waymark is one shield per
+ * joined line from z14, in the colours painted on the trail itself: the plate
+ * and the foreground of `osmc:symbol`. Colliding shields are dropped rather
+ * than stacked. A route without `osmc:symbol`, or with a shape this layer does
+ * not carry, keeps its band and draws no mark.
  *
  * Cycling node-network junctions are a white disc with a green ring and the
  * number as text (T-0419). They are placed at the tagged OSM node, not snapped
@@ -49,9 +48,7 @@ import kotlin.math.sqrt
  */
 object RouteRelationLayers {
     const val BAND_LAYER_ID: String = "route.relations.band"
-    const val HIKING_CASING_LAYER_ID: String = "route.relations.casing"
     const val CYCLING_BAND_LAYER_ID: String = "route.relations.cycling.band"
-    const val CYCLING_CASING_LAYER_ID: String = "route.relations.cycling.casing"
     const val NODE_LAYER_ID: String = "route.relations.node"
     const val NODE_TEXT_LAYER_ID: String = "route.relations.node.text"
 
@@ -79,11 +76,9 @@ object RouteRelationLayers {
         val hiking = assembled.filter { it.relation.route == Route.Hiking }
         val cycling = assembled.filter { it.relation.route == Route.Cycling }
         if (hiking.isNotEmpty()) {
-            layers += SlottedLayer(LayerSlot.Routes, casingLayer(hiking, Route.Hiking))
             layers += SlottedLayer(LayerSlot.Routes, bandLayer(hiking, Route.Hiking))
         }
         if (cycling.isNotEmpty()) {
-            layers += SlottedLayer(LayerSlot.Routes, casingLayer(cycling, Route.Cycling))
             layers += SlottedLayer(LayerSlot.Routes, bandLayer(cycling, Route.Cycling))
         }
         if (layers.isEmpty()) {
@@ -140,39 +135,7 @@ object RouteRelationLayers {
                 },
             layout =
                 buildJsonObject {
-                    put("line-cap", "round")
-                    put("line-join", "round")
-                },
-        )
-    }
-
-    /**
-     * A neutral edge under one route kind's bands. The bands stay translucent
-     * for the map to read through, so the casing is what separates two routes
-     * that cross or share a way; without it their colours mix into a polygon.
-     * The pair is emitted per kind, so the upper kind's edge covers the lower
-     * band at a crossing instead of blending with it.
-     */
-    private fun casingLayer(
-        assembled: List<AssembledRoute>,
-        route: Route,
-    ): LayerSpec {
-        val cycling = route == Route.Cycling
-        return LayerSpec(
-            id = LayerId(if (cycling) CYCLING_CASING_LAYER_ID else HIKING_CASING_LAYER_ID),
-            type = LayerType.Line,
-            data = bandFeatureCollection(assembled),
-            minZoom = if (cycling) CYCLING_MIN_ZOOM else HIKING_MIN_ZOOM,
-            paint =
-                buildJsonObject {
-                    put("line-color", CASING_COLOR)
-                    put("line-opacity", CASING_OPACITY)
-                    put("line-width", scaledExpression("laneScale", CASING_EDGE_DP))
-                    put("line-offset", scaledExpression("laneOffsetUnits"))
-                },
-            layout =
-                buildJsonObject {
-                    put("line-cap", "round")
+                    put("line-cap", "butt")
                     put("line-join", "round")
                 },
         )
@@ -291,10 +254,7 @@ object RouteRelationLayers {
      * carries the multiplication; a nested interpolate over zoom is rejected by
      * MapLibre Native.
      */
-    private fun scaledExpression(
-        property: String,
-        extraDp: Float = 0f,
-    ): JsonArray =
+    private fun scaledExpression(property: String): JsonArray =
         buildJsonArray {
             add("interpolate")
             add(
@@ -309,31 +269,15 @@ object RouteRelationLayers {
             )
             for ((zoom, width) in BAND_WIDTH_STOPS) {
                 add(zoom)
-                add(widthAt(property, width, extraDp))
+                add(
+                    buildJsonArray {
+                        add("*")
+                        add(property(property))
+                        add(width)
+                    },
+                )
             }
         }
-
-    /** `property * width`, with a fixed edge added outside the lane share. */
-    private fun widthAt(
-        property: String,
-        width: Float,
-        extraDp: Float,
-    ): JsonArray {
-        val product =
-            buildJsonArray {
-                add("*")
-                add(property(property))
-                add(width)
-            }
-        if (extraDp == 0f) {
-            return product
-        }
-        return buildJsonArray {
-            add("+")
-            add(product)
-            add(extraDp)
-        }
-    }
 
     private fun property(name: String): JsonArray =
         buildJsonArray {
@@ -346,7 +290,7 @@ object RouteRelationLayers {
             append("{\"type\":\"FeatureCollection\",\"features\":[")
             var first = true
             for (route in assembled) {
-                for (segment in route.segments) {
+                for (segment in joined(route.segments)) {
                     if (!first) append(',')
                     first = false
                     append("{\"type\":\"Feature\",\"properties\":{")
@@ -373,10 +317,7 @@ object RouteRelationLayers {
             append("{\"type\":\"FeatureCollection\",\"features\":[")
             var first = true
             for ((route, symbol) in marked) {
-                val bandColor =
-                    (if (route.relation.route == Route.Cycling) CYCLING_COLORS else HIKING_COLORS)
-                        .getValue(route.relation.network.level)
-                for (segment in route.segments) {
+                for (segment in joined(route.segments)) {
                     if (segment.laneRank != rank) continue
                     val center = midpoint(segment.points) ?: continue
                     if (!first) append(',')
@@ -386,9 +327,9 @@ object RouteRelationLayers {
                     append(",\"wayId\":").append(segment.wayId)
                     append(",\"laneRank\":").append(segment.laneRank)
                     append(",\"bgIcon\":\"").append(symbol.background.image).append('"')
-                    append(",\"bgColor\":\"").append(bandColor).append('"')
+                    append(",\"bgColor\":\"").append(symbol.background.color).append('"')
                     append(",\"fgIcon\":\"").append(symbol.foreground.image).append('"')
-                    append(",\"fgColor\":\"").append(SYMBOL_FOREGROUND_COLOR).append('"')
+                    append(",\"fgColor\":\"").append(symbol.foreground.color).append('"')
                     append("},\"geometry\":{\"type\":\"Point\",\"coordinates\":")
                     appendPoint(center)
                     append("}}")
@@ -482,9 +423,41 @@ object RouteRelationLayers {
 
     private fun decimal(value: Double): String = String.format(Locale.ROOT, "%.7f", value)
 
+    /**
+     * Joins ways that follow each other in the same lane into one line. The
+     * joined line keeps the first way's id. A gap, a change of lane or a turn
+     * that moves the lane to the other side starts a new line.
+     */
+    internal fun joined(segments: List<RelationWayGeometry>): List<RelationWayGeometry> {
+        val lines = mutableListOf<RelationWayGeometry>()
+        for (segment in segments) {
+            val last = lines.lastOrNull()
+            if (last != null &&
+                last.points.last() == segment.points.first() &&
+                last.laneCount == segment.laneCount &&
+                laneOffsetUnits(last) == laneOffsetUnits(segment)
+            ) {
+                lines[lines.lastIndex] = last.copy(points = last.points + segment.points.drop(1))
+            } else {
+                lines += segment
+            }
+        }
+        return lines
+    }
+
+    /**
+     * The lane's distance from the way's centre, in band widths. MapLibre
+     * measures an offset from the drawing direction, and two routes can walk
+     * one way in opposite directions. The side therefore follows the compass,
+     * or both routes would draw in the same lane.
+     */
     private fun laneOffsetUnits(segment: RelationWayGeometry): Double {
         val center = (segment.laneCount - 1) / 2.0
-        return (segment.laneRank - center) / segment.laneCount
+        val units = (segment.laneRank - center) / segment.laneCount
+        val from = segment.points.first()
+        val to = segment.points.last()
+        val eastward = if (from.longitude == to.longitude) to.latitude > from.latitude else to.longitude > from.longitude
+        return if (eastward) units else -units
     }
 
     /** The design gives hiking z10 in Meadow and z9 in Trail; one overlay serves both. */
@@ -505,21 +478,15 @@ object RouteRelationLayers {
     /** The node-number marker is the r-relations screen's z15 city view. */
     private const val NODE_MIN_ZOOM = 15f
 
-    /** The band width in dp at z9, z12 and z14; authored from the style's band idea. */
-    private val BAND_WIDTH_STOPS = listOf(9f to 5f, 12f to 7f, 14f to 9f)
+    /** The band width in dp by zoom. The r-relations screen draws 6.5 dp at z15; an overview needs less. */
+    private val BAND_WIDTH_STOPS = listOf(9f to 2f, 12f to 4f, 15f to 6.5f)
 
     private const val SYMBOL_SIZE = 0.8f
-    private const val SYMBOL_HALO_COLOR = "#ffffff"
-    private const val SYMBOL_HALO_WIDTH_DP = 0.5f
-    private const val SYMBOL_FOREGROUND_COLOR = "#ffffff"
+    private const val SYMBOL_HALO_COLOR = "#8a857c"
+    private const val SYMBOL_HALO_WIDTH_DP = 1f
 
-    private const val HIKING_OPACITY = 0.9f
-    private const val CYCLING_OPACITY = 0.85f
-
-    /** A dark neutral edge; it reads under both the light and the dark style. */
-    private const val CASING_COLOR = "#20242b"
-    private const val CASING_OPACITY = 0.55f
-    private const val CASING_EDGE_DP = 2f
+    private const val HIKING_OPACITY = 0.55f
+    private const val CYCLING_OPACITY = 0.45f
 
     private const val NODE_FILL_COLOR = "#ffffff"
     private const val NODE_RING_COLOR = "#2e9e44"

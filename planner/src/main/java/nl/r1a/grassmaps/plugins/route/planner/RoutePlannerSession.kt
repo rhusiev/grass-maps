@@ -51,7 +51,6 @@ class RoutePlannerSession(
             annotationScope = annotationScope,
             log = log,
             clock = clock,
-            profile = RouteProfile.Walk,
             optionsForProfile = { profile -> options.forProfile(profile) },
             alternatives = DEFAULT_ALTERNATIVES,
             history = history,
@@ -92,6 +91,9 @@ class RoutePlannerSession(
 
     /** Applies one-route preferences; the profile settings are not touched (T-0421). */
     suspend fun setPreferences(options: RouteOptions): Outcome<RoutePlanState> = planner.setPreferences(options)
+
+    /** Routes as [profile] from now on, an open plan included. */
+    suspend fun useProfile(profile: RouteProfile): Outcome<RoutePlanState> = planner.useProfile(profile)
 
     /** Returns the route to the profile defaults (T-0421). */
     suspend fun resetPreferences(): Outcome<RoutePlanState> = planner.resetPreferences()

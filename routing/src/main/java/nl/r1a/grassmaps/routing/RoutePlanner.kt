@@ -81,7 +81,7 @@ import java.util.concurrent.atomic.AtomicLong
 class RoutePlanner(
     private val requestRoute: suspend (RouteRequest, CancellationHandle) -> Outcome<List<Route>>,
     private val clock: Clock = SystemClock,
-    private val profile: RouteProfile = RouteProfile.Walk,
+    profile: RouteProfile = RouteProfile.Walk,
     private val optionsForProfile: (RouteProfile) -> RouteOptions = { RouteOptions() },
     private val alternatives: Int = 1,
     private val history: RouteHistoryAccess = NoRouteHistoryAccess,
@@ -97,6 +97,10 @@ class RoutePlanner(
     }
 
     private val mutex = Mutex()
+
+    /** What the next request routes as. [useProfile] is its only writer, under [mutex]. */
+    @Volatile
+    private var profile: RouteProfile = profile
     private val ticket = AtomicLong(0)
     private val _state = MutableStateFlow(RoutePlanState(profile = profile))
     private val undoStack = ArrayDeque<RoutePlanState>()
@@ -300,7 +304,7 @@ class RoutePlanner(
                 val snapshot = undoStack.removeLastOrNull() ?: return@withLock null
                 ticket.incrementAndGet()
                 redoStack.addLast(_state.value)
-                setState(snapshot)
+                setState(asCurrentProfile(snapshot))
                 _state.value
             } ?: return Outcome.Failure(AppError.InvalidInput)
         return resumeRestore(restored)
@@ -313,10 +317,28 @@ class RoutePlanner(
                 val snapshot = redoStack.removeLastOrNull() ?: return@withLock null
                 ticket.incrementAndGet()
                 undoStack.addLast(_state.value)
-                setState(snapshot)
+                setState(asCurrentProfile(snapshot))
                 _state.value
             } ?: return Outcome.Failure(AppError.InvalidInput)
         return resumeRestore(restored)
+    }
+
+    /**
+     * A plan stored before a profile switch, as the current profile sees it: its
+     * route belongs to the old profile, so it is asked for again.
+     */
+    private fun asCurrentProfile(stored: RoutePlanState): RoutePlanState {
+        if (stored.profile == profile) return stored
+        val complete = stored.start != null && stored.destination != null && stored.status != RoutePlanStatus.Idle
+        return stored.copy(
+            profile = profile,
+            profilePreferences = optionsForProfile(profile),
+            overridePreferences = null,
+            status = if (complete) RoutePlanStatus.Planning else stored.status,
+            options = emptyList(),
+            selectedIndex = 0,
+            failure = null,
+        )
     }
 
     /**
@@ -372,6 +394,39 @@ class RoutePlanner(
      * and asks the engine for nothing.
      */
     suspend fun setPreferences(options: RouteOptions): Outcome<RoutePlanState> = revisePreferences(options)
+
+    /**
+     * Routes as [next] from now on. An open plan is routed again and loses its
+     * one-route preferences, because they were chosen against the old profile's
+     * defaults. The switch is not an edit, so it adds no undo step. A repeat of
+     * the profile and options the plan already used asks the engine for nothing.
+     */
+    suspend fun useProfile(next: RouteProfile): Outcome<RoutePlanState> {
+        val snapshot =
+            mutex.withLock {
+                val current = _state.value
+                val options = optionsForProfile(next)
+                if (profile == next && (current.status == RoutePlanStatus.Idle || current.profilePreferences == options)) {
+                    return@withLock null
+                }
+                profile = next
+                ticket.incrementAndGet()
+                val routed = current.start != null && current.destination != null && current.status != RoutePlanStatus.Idle
+                setState(
+                    current.copy(
+                        profile = next,
+                        profilePreferences = options,
+                        overridePreferences = null,
+                        status = if (routed) RoutePlanStatus.Planning else current.status,
+                        options = emptyList(),
+                        selectedIndex = 0,
+                        failure = null,
+                    ),
+                )
+                _state.value
+            } ?: return Outcome.Success(_state.value)
+        return if (snapshot.status == RoutePlanStatus.Planning) request(snapshot) else Outcome.Success(snapshot)
+    }
 
     /** Drops the one-route override and routes with the profile defaults again. */
     suspend fun resetPreferences(): Outcome<RoutePlanState> = revisePreferences(null)
@@ -434,14 +489,15 @@ class RoutePlanner(
         }
         val mine = ticket.incrementAndGet()
         val cancellation = CancellationHandle { ticket.get() != mine }
-        val profilePreferences = optionsForProfile(profile)
+        val requested = snapshot.profile
+        val profilePreferences = optionsForProfile(requested)
         val effective = snapshot.overridePreferences ?: profilePreferences
         val outcome =
             try {
                 requestRoute(
                     RouteRequest(
                         waypoints = snapshot.stops.map { stop -> stop.position },
-                        profile = profile,
+                        profile = requested,
                         alternatives = alternatives,
                         options = effective,
                     ),
@@ -524,7 +580,6 @@ class RoutePlanner(
                 selectedIndex = 0,
                 generation = generation,
                 failure = null,
-                profile = profile,
                 profilePreferences = profilePreferences,
                 overridePreferences = overridePreferences,
             ),
@@ -585,6 +640,7 @@ class RoutePlanner(
             generation = current.generation,
             index = index,
             route = option.toRoute(),
+            profile = current.profile,
         )
     }
 
@@ -593,7 +649,7 @@ class RoutePlanner(
             try {
                 annotateRoute(
                     request.route,
-                    profile,
+                    request.profile,
                     CancellationHandle { ticket.get() != request.ticket },
                 )
             } catch (exception: CancellationException) {
@@ -652,6 +708,7 @@ class RoutePlanner(
         val generation: Long,
         val index: Int,
         val route: Route,
+        val profile: RouteProfile,
     )
 
     /** Keeps the state an edit replaces; a new edit drops anything redoable. */

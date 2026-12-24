@@ -10,7 +10,7 @@ package nl.r1a.grassmaps.plugins.route.layer
  */
 sealed interface RouteLineDrawing {
     /**
-     * One plain line in the map's own route colour. The style carries no runs,
+     * One plain line in the route's own colour. The style carries no runs,
      * so the host keeps its single-colour line.
      */
     data object Plain : RouteLineDrawing

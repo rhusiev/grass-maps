@@ -15,6 +15,9 @@ import java.util.Locale
 
 /** The colour reads the route line can use. */
 enum class RouteColourMode {
+    /** The route's own colour everywhere; only the surface and steps patterns vary. */
+    Route,
+
     /** Seven colours from steep descent to steep climb, on the hike scale. */
     Slope,
 

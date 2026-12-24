@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -61,6 +62,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -68,6 +71,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -134,6 +138,7 @@ import nl.r1a.grassmaps.navigation.NavigationCameraController
 import nl.r1a.grassmaps.navigation.NavigationPhase
 import nl.r1a.grassmaps.navigation.NavigationState
 import nl.r1a.grassmaps.navigation.RouteRelation
+import nl.r1a.grassmaps.places.SEARCH_HISTORY_CLEAR_COMMAND
 import nl.r1a.grassmaps.places.SEARCH_SCREEN_COMMAND
 import nl.r1a.grassmaps.places.SearchScreenSession
 import nl.r1a.grassmaps.places.SearchScreenState
@@ -145,6 +150,7 @@ import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.error.onFailure
 import nl.r1a.grassmaps.plugin.api.host.MapEvent
+import nl.r1a.grassmaps.plugin.api.model.BuiltInProfiles
 import nl.r1a.grassmaps.plugin.api.model.Camera
 import nl.r1a.grassmaps.plugin.api.model.CameraUpdate
 import nl.r1a.grassmaps.plugin.api.model.DownloadsState
@@ -186,6 +192,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ElevationChartStretch
 import nl.r1a.grassmaps.plugin.ui.api.LayerStyleRow
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.NavigationScreenState
+import nl.r1a.grassmaps.plugin.ui.api.ProfileColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
@@ -223,6 +230,7 @@ import nl.r1a.grassmaps.plugins.route.relations.AssembledRoute
 import nl.r1a.grassmaps.plugins.route.relations.RouteRelationTap
 import nl.r1a.grassmaps.plugins.route.relations.RouteRelationsGeometry
 import nl.r1a.grassmaps.plugins.route.relations.RouteRelationsMapController
+import nl.r1a.grassmaps.plugins.route.relations.only
 import nl.r1a.grassmaps.plugins.track.library.TrackLibraryContract
 import nl.r1a.grassmaps.routing.selectedRoute
 import nl.r1a.grassmaps.tracks.ElevationProfile
@@ -279,6 +287,7 @@ import nl.r1a.grassmaps.ui.shell.ZoomSliderContent
 import nl.r1a.grassmaps.ui.shell.aboveBottomSheet
 import nl.r1a.grassmaps.ui.shell.followTrackSheetDisplay
 import nl.r1a.grassmaps.ui.shell.navigationAnnouncement
+import nl.r1a.grassmaps.ui.shell.placeTitle
 import nl.r1a.grassmaps.ui.shell.repeatedAnnouncement
 import nl.r1a.grassmaps.ui.shell.reportsBottomChrome
 import nl.r1a.grassmaps.ui.shell.routePlanBackView
@@ -295,9 +304,12 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import nl.r1a.grassmaps.plugin.api.model.Route as MarkedRoute
 import nl.r1a.grassmaps.plugins.contours.R as ContourStrings
 import nl.r1a.grassmaps.plugins.favourites.layer.R as FavouritesLayerStrings
 import nl.r1a.grassmaps.plugins.layers.panel.R as LayersStrings
+import nl.r1a.grassmaps.plugins.profiles.ui.R as ProfileIcons
+import nl.r1a.grassmaps.plugins.route.relations.R as RouteRelationStrings
 import nl.r1a.grassmaps.ui.shell.R as ShellStrings
 
 private val MEADOW_STYLE_PLUGIN = PluginId("style.meadow")
@@ -862,15 +874,6 @@ private fun BindMapSession(
     LaunchedEffect(session, surface.host) {
         surface.host.camera.collect { camera -> session.recordCamera(camera) }
     }
-    LaunchedEffect(session, surface.host) {
-        withContext(Dispatchers.IO) {
-            RouteRelationsMapController(
-                mapHost = surface.host,
-                load = { container.regionData.routeRelations() },
-                onLog = { message -> Log.i(TAG, message) },
-            ).refresh()
-        }
-    }
 }
 
 /**
@@ -1007,7 +1010,9 @@ private fun MapContent(
     val controlBarTexts = remember(context) { controlBarLabels(context) }
     val layoutSheetLabels = remember(strings) { layoutSheetLabels(strings) }
     var distance by remember { mutableStateOf<DistanceReadout?>(null) }
-    val placeCard by PlaceCardSession.card.collectAsState()
+    val shownCard by PlaceCardSession.card.collectAsState()
+    // A place without a name is saved and routed to under its category.
+    val placeCard = remember(shownCard, strings) { shownCard?.run { copy(name = if (saved) name else placeTitle(name, kind, strings)) } }
     val listsVisible by FavouritesListsSession.visible.collectAsState()
     val downloadsVisible by DownloadsScreenSession.visible.collectAsState()
     val libraryVisible by TrackLibraryScreen.visible.collectAsState()
@@ -1015,6 +1020,24 @@ private fun MapContent(
     val searchState by container.searchScreen.state.collectAsState()
     val searchSequence = remember { longArrayOf(0L) }
     var searchExpanded by remember { mutableStateOf(false) }
+    // A new value empties the search field, which keeps its own text.
+    var searchClears by remember { mutableIntStateOf(0) }
+    var recentSearches by remember { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(searchExpanded) {
+        if (searchExpanded) {
+            recentSearches =
+                when (val listed = container.searchHistory.list()) {
+                    is Outcome.Success -> {
+                        listed.value.map { it.query }
+                    }
+
+                    is Outcome.Failure -> {
+                        Log.w(TAG, "search history not read: ${listed.error}")
+                        emptyList()
+                    }
+                }
+        }
+    }
     var widgetsSavedSheetOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { MapChromeSession.search.collect { searchExpanded = it } }
     var onlineSearchEnabled by remember { mutableStateOf(container.onlineSearchEnabled) }
@@ -1077,6 +1100,8 @@ private fun MapContent(
     val pluginStatuses by container.pluginHost.statuses.collectAsState()
     val contoursPluginOn = pluginStatuses.firstOrNull { it.pluginId == CONTOURS_PLUGIN }?.enabled != false
     val contoursEnabled = contoursSwitch && contoursPluginOn
+    val hikingRoutesOn by container.hikingRoutes.enabled.collectAsState()
+    val cyclingRoutesOn by container.cyclingRoutes.enabled.collectAsState()
     val favouritesLayerSettings by container.favouritesLayerSettings.active.collectAsState()
     val favouritesLayerPluginOn = pluginStatuses.firstOrNull { it.pluginId == FavouritesLayerController.OWNER }?.enabled != false
     val favouritesLibrary by container.favouritesLayerLibrary.collectAsState()
@@ -1290,6 +1315,7 @@ private fun MapContent(
     // the assembled member ways, so it shares the track analysis engine and the
     // same chart; only the geometry source differs.
     var selectedRelation by remember { mutableStateOf<AssembledRoute?>(null) }
+    val placeTap = remember(container) { container.placeTapLookup() }
     var relationTapSequence by remember { mutableIntStateOf(0) }
     val relationElevation =
         remember(container) {
@@ -1365,6 +1391,24 @@ private fun MapContent(
                 ::isNavigationActive,
             ).collect { active -> value = active }
         }
+    // Guidance draws one line to follow; other coloured lines would compete with it.
+    val shownRouteKinds =
+        remember(hikingRoutesOn, cyclingRoutesOn, navigationActive) {
+            buildSet {
+                if (hikingRoutesOn && !navigationActive) add(MarkedRoute.Hiking)
+                if (cyclingRoutesOn && !navigationActive) add(MarkedRoute.Cycling)
+            }
+        }
+    LaunchedEffect(surface.host, shownRouteKinds) {
+        withContext(Dispatchers.IO) {
+            RouteRelationsMapController(
+                mapHost = surface.host,
+                load = { container.regionData.routeRelations() },
+                visible = { shownRouteKinds },
+                onLog = { message -> Log.i(TAG, message) },
+            ).refresh()
+        }
+    }
     MapStatusBarOwner(container, activity, navigationActive, navigationFixture)
     // The bar and the widget grid follow the one published profile state, so a
     // trip that activates its profile changes both when the map is back.
@@ -1411,7 +1455,14 @@ private fun MapContent(
     // The trip's route while navigating, the planned one otherwise. The state
     // stream is read inside the effect, so a fix does not recompose the screen;
     // only a route that actually changed redraws.
-    LaunchedEffect(container, surface.host, navigationActive, drawnRoute) {
+    val alternativeLines =
+        remember(plan.options, plan.selectedIndex) {
+            plan.options.filterIndexed { index, _ -> index != plan.selectedIndex }.map { it.geometry }
+        }
+    val routeDetailsShown = routeSheetView == RoutePlanSheetView.Details
+    val drawnProfile = if (navigationActive) activeProfile.routeProfile else plan.profile
+    val drawnColour = routeLineColour(LocalShellColors.current.profiles, drawnProfile)
+    LaunchedEffect(container, surface.host, navigationActive, drawnRoute, alternativeLines, routeDetailsShown, drawnColour, dark) {
         val routes =
             if (navigationActive) {
                 navigationRoutes(container.navigationScreenFixture.state, container.navigation.state)
@@ -1420,11 +1471,16 @@ private fun MapContent(
             }
         routes.distinctUntilChanged().collect { activeRoute ->
             container.routeLayer
-                .draw(mapRouteToDraw(navigationActive, activeRoute, drawnRoute), routeLineDrawing(navigationActive, dark))
-                .onFailure { error -> Log.w(TAG, "route not drawn: $error") }
+                .draw(
+                    mapRouteToDraw(navigationActive, activeRoute, drawnRoute),
+                    routeLineDrawing(navigationActive, routeDetailsShown, dark),
+                    drawnColour,
+                    if (navigationActive) emptyList() else alternativeLines,
+                ).onFailure { error -> Log.w(TAG, "route not drawn: $error") }
         }
     }
     val bottomChrome = LocalBottomChrome.current
+    val statusBarPx by rememberUpdatedState(WindowInsets.statusBars.getTop(density))
     LaunchedEffect(plan.generation) {
         if (plan.generation == 0L) {
             return@LaunchedEffect
@@ -1435,9 +1491,9 @@ private fun MapContent(
                 insets = snapshotFlow { bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0 },
                 camera = surface.host.camera,
             ) { sheetPx ->
-                surface.host.fitBounds(bounds, with(density) { sheetPx.toDp().value }).onFailure { error ->
-                    Log.w(TAG, "route not fitted: $error")
-                }
+                val cardPx = statusBarPx + with(density) { ROUTE_CARD_TOP_DP.dp.roundToPx() } + (routeCardHeightPx ?: 0)
+                with(density) { surface.host.fitBounds(bounds, sheetPx.toDp().value, cardPx.toDp().value) }
+                    .onFailure { error -> Log.w(TAG, "route not fitted: $error") }
             }
         }
     }
@@ -1472,7 +1528,7 @@ private fun MapContent(
                     segments = selected.segments,
                     instructions = selected.instructions,
                 )
-            when (val outcome = container.guidance.start(route, RouteProfile.Walk)) {
+            when (val outcome = container.guidance.start(route, plan.profile)) {
                 is Outcome.Failure -> {
                     Toast
                         .makeText(context, guidanceStartFailureMessage(outcome.error), Toast.LENGTH_LONG)
@@ -1540,13 +1596,27 @@ private fun MapContent(
         widgetsSavedSheetOpen = layoutSheet?.fromHalfSheet == true
         layoutSheet = null
     }
+    // The query is newer than any keystroke still on its way to the session.
+    val clearSearch: () -> Unit = {
+        searchExpanded = false
+        searchClears += 1
+        scope.launch {
+            container.commandBus
+                .invoke(SEARCH_SCREEN_COMMAND, buildJsonObject { put("clear", true) })
+                .onFailure { error -> Log.w(TAG, "search clear failed: $error") }
+        }
+    }
+    // Results stay on the map after their card closes; Back removes them before it leaves the app.
+    BackHandler(enabled = !navigationActive && !searchExpanded && searchState.hits.isNotEmpty(), onBack = clearSearch)
+    val selectedPoint by container.selectedPoint.point.collectAsState()
+    BackHandler(enabled = !navigationActive && selectedPoint != null) { container.selectedPoint.clear() }
     // Full-screen destinations are composed later, so their Back handlers win.
     val backOverlayShown = layoutSheet != null || widgetsSavedSheetOpen || searchExpanded || plannerSheetShown || layersSheetShown
     BackHandler(enabled = !navigationActive && backOverlayShown) {
         when {
             layoutSheet != null -> backFromLayoutSheet()
             widgetsSavedSheetOpen -> widgetsSavedSheetOpen = false
-            searchExpanded -> searchExpanded = false
+            searchExpanded -> clearSearch()
             plannerSheetShown && plannerWarningsVisible -> plannerWarningsVisible = false
             plannerSheetShown && plannerBackView != null -> routeSheetView = plannerBackView
             plannerSheetShown -> closePlan()
@@ -1640,21 +1710,40 @@ private fun MapContent(
                 relationTapSequence += 1
                 val tapSequence = relationTapSequence
                 val scale = metresPerDp(point, cameraNow().zoom)
-                val id =
-                    TrackTap.hit(
-                        tracks = container.tracks.drawn.value,
-                        tap = point,
-                        metresPerDp = scale,
-                    )
+                scope.launch {
+                    // A place icon is a small, exact target, so it wins over a
+                    // track or a marked route that runs under it.
+                    val place =
+                        if (navigationActive ||
+                            plannerSheetShown
+                        ) {
+                            null
+                        } else {
+                            surface.host.placesAt(point).firstNotNullOfOrNull { placeTap.find(it) }
+                        }
+                    if (tapSequence != relationTapSequence) {
+                        return@launch
+                    }
+                    if (place != null) {
+                        container.showPlaceCard(place.section, place.placeId).onFailure { error ->
+                            Log.w(TAG, "tapped place card failed: $error")
+                        }
+                        return@launch
+                    }
+                    val id =
+                        TrackTap.hit(
+                            tracks = container.tracks.drawn.value,
+                            tap = point,
+                            metresPerDp = scale,
+                        )
 
-                if (id != null) {
-                    selectedRelation = null
-                    openTrack(id)
-                } else {
-                    selectedTrack = null
-                    selectedSummary = null
-                    selectedFolderName = null
-                    scope.launch {
+                    if (id != null) {
+                        selectedRelation = null
+                        openTrack(id)
+                    } else {
+                        selectedTrack = null
+                        selectedSummary = null
+                        selectedFolderName = null
                         val outcome = withContext(Dispatchers.IO) { container.regionData.routeRelations() }
                         if (tapSequence != relationTapSequence) {
                             return@launch
@@ -1669,7 +1758,7 @@ private fun MapContent(
                                 val hit =
                                     withContext(Dispatchers.Default) {
                                         RouteRelationTap.hit(
-                                            routes = RouteRelationsGeometry.assemble(outcome.value),
+                                            routes = RouteRelationsGeometry.assemble(outcome.value.only(shownRouteKinds)),
                                             tap = point,
                                             metresPerDp = scale,
                                         )
@@ -1769,6 +1858,9 @@ private fun MapContent(
                                 if (error == AppError.PermissionDenied) {
                                     Toast.makeText(context, R.string.location_permission_denied, Toast.LENGTH_LONG).show()
                                 }
+                            }
+                            if (command == RoutePlannerContract.begin) {
+                                fillPlanEnds(container, from = lastFix?.position, to = container.selectedPoint.point.value)
                             }
                         }
                     },
@@ -2005,7 +2097,6 @@ private fun MapContent(
                                     sequence = sequence,
                                     limit = SearchScreenSession.DEFAULT_LIMIT,
                                     position = cameraNow().center,
-                                    positionAllowed = positionAllowed,
                                 ),
                             ).onFailure { error ->
                                 if (error != AppError.Cancelled) {
@@ -2018,10 +2109,13 @@ private fun MapContent(
                     val hit = searchState.hits.firstOrNull { it.id == placeId }
                     val role = plan.pickingRole
                     if (hit != null && role != null) {
+                        clearSearch()
                         scope.launch {
-                            setPlanPoint(container, role, hit.position, label = hit.name)
+                            setPlanPoint(container, role, hit.position, label = placeTitle(hit.name, hit.kind, strings))
                         }
                     } else {
+                        // The other results stay on the map under the card.
+                        searchExpanded = false
                         scope.launch {
                             if (hit != null) {
                                 surface.host.animateCamera(CameraUpdate(center = hit.position)).onFailure { error ->
@@ -2060,7 +2154,6 @@ private fun MapContent(
                                     sequence = sequence,
                                     limit = SearchScreenSession.DEFAULT_LIMIT,
                                     position = cameraNow().center,
-                                    positionAllowed = positionAllowed,
                                 ),
                             ).onFailure { error ->
                                 if (error != AppError.Cancelled) {
@@ -2078,7 +2171,6 @@ private fun MapContent(
                                     query = text,
                                     limit = SearchScreenSession.DEFAULT_LIMIT,
                                     position = cameraNow().center,
-                                    positionAllowed = positionAllowed,
                                 ),
                             ).onFailure { error -> Log.w(TAG, "search pick not recorded: $error") }
                     }
@@ -2092,6 +2184,18 @@ private fun MapContent(
                 },
                 onlineSearchEnabled = onlineSearchEnabled,
                 positionAllowed = positionAllowed,
+                strings = strings,
+                resetKey = searchClears,
+                distanceOrigin = lastFix?.position,
+                recentSearches = recentSearches,
+                onClearRecent = {
+                    recentSearches = emptyList()
+                    scope.launch {
+                        container.commandBus
+                            .invoke(SEARCH_HISTORY_CLEAR_COMMAND, JsonObject(emptyMap()))
+                            .onFailure { error -> Log.w(TAG, "search history not cleared: $error") }
+                    }
+                },
                 onEnableOnlineSearch = { setOnlineSearch(true) },
                 onDisableOnlineSearch = { setOnlineSearch(false) },
                 onAllowPosition = { allowed ->
@@ -2157,6 +2261,12 @@ private fun MapContent(
         }
         // Layers is modal over the map chrome, including the search pill and debug tools.
         if (!navigationActive && layersSheetShown) {
+            val setLayer: (LayerSwitch, Boolean) -> Unit = { layer, enabled ->
+                scope.launch {
+                    withContext(Dispatchers.IO) { layer.setEnabled(enabled) }
+                        .onFailure { error -> Log.w(TAG, "layer switch not saved: $error") }
+                }
+            }
             LayersSheet(
                 paneTitle = stringResource(LayersStrings.string.layers_panel_button),
                 closeLabel = stringResource(ShellStrings.string.layers_sheet_close),
@@ -2176,19 +2286,32 @@ private fun MapContent(
                         onMore = { ProfilesScreenSession.show() },
                     )
                 }
-                if (contoursPluginOn) {
-                    LayerSection {
+                LayerSection(title = stringResource(LayersStrings.string.layers_panel_overlays)) {
+                    if (contoursPluginOn) {
                         LayerToggle(
                             label = stringResource(ContourStrings.string.map_contours_toggle),
+                            icon = rememberVectorPainter(ShellIcons.Contours),
+                            iconTint = windowColors.categories.contours,
                             checked = contoursEnabled,
-                            onChange = { enabled ->
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { container.contoursSettings.setEnabled(enabled) }
-                                        .onFailure { error -> Log.w(TAG, "contour toggle not saved: $error") }
-                                }
-                            },
+                            onChange = { enabled -> setLayer(container.contoursSettings, enabled) },
                         )
                     }
+                    LayerToggle(
+                        label = stringResource(RouteRelationStrings.string.route_relations_hiking),
+                        hint = stringResource(RouteRelationStrings.string.route_relations_hiking_hint),
+                        icon = painterResource(ProfileIcons.drawable.ic_profile_hike),
+                        iconTint = windowColors.categories.hiking,
+                        checked = hikingRoutesOn,
+                        onChange = { enabled -> setLayer(container.hikingRoutes, enabled) },
+                    )
+                    LayerToggle(
+                        label = stringResource(RouteRelationStrings.string.route_relations_cycling),
+                        hint = stringResource(RouteRelationStrings.string.route_relations_cycling_hint),
+                        icon = painterResource(ProfileIcons.drawable.ic_profile_bike),
+                        iconTint = windowColors.categories.coffee,
+                        checked = cyclingRoutesOn,
+                        onChange = { enabled -> setLayer(container.cyclingRoutes, enabled) },
+                    )
                 }
                 if (favouritesLayerPluginOn) {
                     LayerSection(title = stringResource(FavouritesLayerStrings.string.favourites_layer_title)) {
@@ -2406,6 +2529,18 @@ private fun MapContent(
                         )
                     }
                 },
+                modeIcon = { mode ->
+                    painterResource(
+                        when (mode) {
+                            RouteProfile.Bike -> ProfileIcons.drawable.ic_profile_bike
+                            RouteProfile.Hike -> ProfileIcons.drawable.ic_profile_hike
+                            RouteProfile.Walk, RouteProfile.Car -> ProfileIcons.drawable.ic_profile_walk
+                        },
+                    )
+                },
+                // The planner follows the active profile, so the chip and the
+                // map's own profile bar are one switch.
+                onSelectMode = { mode -> container.activeProfile.activate(BuiltInProfiles.idOf(mode)) },
                 onStart = planStart,
                 onSave = planSave,
                 onClose = closePlan,
@@ -2588,7 +2723,7 @@ private fun MapContent(
                         if (route == null) {
                             Log.w(TAG, "track follow built no route")
                         } else {
-                            when (val outcome = container.guidance.start(route, RouteProfile.Walk, reroute = false)) {
+                            when (val outcome = container.guidance.start(route, activeProfile.routeProfile, reroute = false)) {
                                 is Outcome.Failure -> {
                                     Toast
                                         .makeText(context, guidanceStartFailureMessage(outcome.error), Toast.LENGTH_LONG)
@@ -3489,6 +3624,11 @@ private fun SearchOverlay(
     onClear: () -> Unit,
     onlineSearchEnabled: Boolean,
     positionAllowed: Boolean,
+    strings: Strings,
+    resetKey: Int,
+    distanceOrigin: GeoPoint?,
+    recentSearches: List<String>,
+    onClearRecent: () -> Unit,
     onEnableOnlineSearch: () -> Unit,
     onDisableOnlineSearch: () -> Unit,
     onAllowPosition: (Boolean) -> Unit,
@@ -3512,14 +3652,17 @@ private fun SearchOverlay(
         onPick = onPick,
         onClear = onClear,
         onShowOnMap = {
-            // All hits already draw as markers; centre the map on the best
-            // match so a tap on the count chip reaches the result area.
-            val first = state.hits.firstOrNull()
-            if (first != null) {
+            // All hits already draw as markers, so the card gives way to them.
+            onExpandedChange(false)
+            boundsOf(state.hits.map { it.position })?.let { bounds ->
                 scope.launch {
-                    surface.host
-                        .animateCamera(CameraUpdate(center = first.position))
-                        .onFailure { error -> Log.w(TAG, "show results on map failed: $error") }
+                    val moved =
+                        if (state.hits.size == 1) {
+                            surface.host.animateCamera(CameraUpdate(center = bounds.southWest))
+                        } else {
+                            surface.host.fitBounds(bounds)
+                        }
+                    moved.onFailure { error -> Log.w(TAG, "show results on map failed: $error") }
                 }
             }
         },
@@ -3534,6 +3677,12 @@ private fun SearchOverlay(
                 .padding(BAR_PADDING_DP.dp),
         onlineSearchEnabled = onlineSearchEnabled,
         positionAllowed = positionAllowed,
+        strings = strings,
+        resetKey = resetKey,
+        distanceOrigin = distanceOrigin,
+        resultLimit = SearchScreenSession.DEFAULT_LIMIT,
+        recentSearches = recentSearches,
+        onClearRecent = onClearRecent,
         onEnableOnlineSearch = onEnableOnlineSearch,
         onDisableOnlineSearch = onDisableOnlineSearch,
         onAllowPosition = onAllowPosition,
@@ -3806,6 +3955,26 @@ private fun formatScaleBarValue(value: Double): String =
     } else {
         String.format(Locale.getDefault(), "%.1f", value)
     }
+
+/**
+ * Fills a plan that just opened with the ends the map already knows: the
+ * selected point as the destination and the user's position as the start. The
+ * planner then asks only for what is missing.
+ */
+private suspend fun fillPlanEnds(
+    container: AppContainer,
+    from: GeoPoint?,
+    to: GeoPoint?,
+) {
+    if (to != null) {
+        setPlanPoint(container, RoutePlanRole.Destination, to, label = null)
+        container.selectedPoint.clear()
+    }
+    if (from != null) {
+        PlanFromPosition.set(from)
+        setPlanPoint(container, RoutePlanRole.Start, from, label = null)
+    }
+}
 
 /** Sends one picked point to the planner; the plugin requests the route. */
 private suspend fun setPlanPoint(
@@ -4124,6 +4293,8 @@ private suspend fun loadBundle(
     // screen collects them, so a settings read never lands on Main.
     container.pluginHost.load()
     container.contoursSettings.isEnabled()
+    container.hikingRoutes.isEnabled()
+    container.cyclingRoutes.isEnabled()
     container.rasterSettings.current()
     container.mapStyleSettings.current()
     container.mapLabelSettings.options
@@ -4166,20 +4337,38 @@ private suspend fun loadStyle(
 
 /**
  * The line the map draws over the route. An active guidance session draws the
- * canon's one plain line (round 5's navigation screen); the slope and surface
- * read belongs to inspecting a planned route, so only that state carries it.
+ * canon's one plain line (round 5's navigation screen). The preview keeps the
+ * profile's colour and only marks steps and unpaved parts (round 8
+ * `x-route-preview`); the slope colours belong to the details with their chart.
  * The read takes the same theme as the map, so a night map gets the round-10
  * dark palette.
  */
 internal fun routeLineDrawing(
     navigationActive: Boolean,
+    detailsShown: Boolean,
     dark: Boolean,
 ): RouteLineDrawing =
-    if (navigationActive) {
-        RouteLineDrawing.Plain
-    } else {
-        RouteLineDrawing.Coloured(mode = RouteColourMode.Slope, dark = dark)
+    when {
+        navigationActive -> RouteLineDrawing.Plain
+        detailsShown -> RouteLineDrawing.Coloured(mode = RouteColourMode.Slope, dark = dark)
+        else -> RouteLineDrawing.Coloured(mode = RouteColourMode.Route, dark = dark)
     }
+
+/** The colour [profile] has everywhere in the app, as the map's `#RRGGBB`. */
+internal fun routeLineColour(
+    colors: ProfileColors,
+    profile: RouteProfile,
+): String {
+    val color =
+        when (profile) {
+            RouteProfile.Walk, RouteProfile.Car -> colors.walk
+            RouteProfile.Bike -> colors.bike
+            RouteProfile.Hike -> colors.hike
+        }
+    return "#%06X".format(Locale.ROOT, color.toArgb() and RGB_MASK)
+}
+
+private const val RGB_MASK = 0xFFFFFF
 
 /**
  * The route the map draws. A trip draws its own route, which may be a reroute

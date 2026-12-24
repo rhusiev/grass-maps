@@ -184,11 +184,14 @@ fun placeCardContent(
     card: PlaceCard,
     strings: Strings,
     saved: Boolean = card.saved,
-): PlaceCardContent =
-    PlaceCardContent(
-        name = card.name.nonBlank(),
-        // A card opened from the library carries the user's own group here, not an OSM kind.
-        kind = card.kind.nonBlank()?.let { kind -> if (card.saved) kind else placeKindLabel(kind, strings) },
+): PlaceCardContent {
+    // A card opened from the library carries the user's own group here, not an OSM kind.
+    val kind = card.kind.nonBlank()?.let { kind -> if (card.saved) kind else placeKindLabel(kind, strings) }
+    val name = card.name.nonBlank() ?: kind
+    return PlaceCardContent(
+        name = name,
+        // A place named by its kind does not say it twice.
+        kind = kind.takeIf { it != name },
         position = card.position,
         address = card.address.nonBlank(),
         openingHours =
@@ -208,6 +211,7 @@ fun placeCardContent(
         shortcuts = card.shortcuts.shortcutRows(strings),
         saved = saved,
     )
+}
 
 private fun List<PlaceCardEntry>.rows(strings: Strings): List<PlaceCardRow> =
     mapNotNull { entry ->

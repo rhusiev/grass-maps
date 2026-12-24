@@ -3,6 +3,8 @@ package nl.r1a.grassmaps.ui.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.inkOn
 
@@ -52,6 +54,24 @@ internal val ROUTE_ACTION_INK: Color
     @Composable @ReadOnlyComposable
     get() = inkOn(LocalShellColors.current.accent, LocalShellColors.current)
 
+/** The colour a travel mode has on the map, its chip and its route. Car has no mode of its own yet. */
+@Composable
+@ReadOnlyComposable
+internal fun routeProfileColor(profile: RouteProfile): Color =
+    with(LocalShellColors.current.profiles) {
+        when (profile) {
+            RouteProfile.Walk, RouteProfile.Car -> walk
+            RouteProfile.Bike -> bike
+            RouteProfile.Hike -> hike
+        }
+    }
+
+/** The quiet fill of a chosen mode or route: ink stays readable on it in both themes. */
+@Composable
+@ReadOnlyComposable
+internal fun routeProfileTint(profile: RouteProfile): Color =
+    routeProfileColor(profile).copy(alpha = PROFILE_TINT_ALPHA).compositeOver(LocalShellColors.current.surface)
+
 internal val ROUTE_CHANGED_COLOR: Color
     @Composable @ReadOnlyComposable
     get() = LocalShellColors.current.amber
@@ -84,4 +104,5 @@ internal val ROUTE_WARNING_ICON_COLOR: Color
     @Composable @ReadOnlyComposable
     get() = LocalShellColors.current.warning.title
 
+private const val PROFILE_TINT_ALPHA = 0.12f
 private const val WARNING_ICON_ALPHA = 0.2f

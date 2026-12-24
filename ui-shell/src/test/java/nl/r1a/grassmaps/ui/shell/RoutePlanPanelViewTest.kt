@@ -47,13 +47,13 @@ class RoutePlanPanelViewTest {
         val source =
             File("src/main/java/nl/r1a/grassmaps/ui/shell/RoutePlanPanel.kt")
                 .readText()
-        val panel = source.substringBefore("private fun PanelControls(")
-        val controls = panel.indexOf("PanelControls(")
+        val panel = source.substringBefore("private fun PanelHeader(")
+        val controls = panel.indexOf("PanelHeader(")
 
         assertTrue("Every view draws the controls before its sections", controls in 0 until panel.indexOf("layout.sections.forEach"))
         assertTrue("The controls are the sheet's fixed header", panel.contains("header = {"))
         assertTrue("The header forwards the Close action", panel.contains("onClose = onClose"))
-        val header = source.substringAfter("private fun PanelControls(").substringBefore("private fun ControlGlyph(")
+        val header = source.substringAfter("private fun PanelHeader(").substringBefore("private fun ControlGlyph(")
         assertTrue(
             "Close is outside the editable-only block",
             Regex("""\n        }\n        ControlGlyph\(\n            glyph = CLOSE_GLYPH,""").containsMatchIn(header),
@@ -77,7 +77,7 @@ class RoutePlanPanelViewTest {
             listOf(
                 "layoutSheet != null -> backFromLayoutSheet()",
                 "widgetsSavedSheetOpen -> widgetsSavedSheetOpen = false",
-                "searchExpanded -> searchExpanded = false",
+                "searchExpanded -> clearSearch()",
                 "plannerSheetShown && plannerWarningsVisible -> plannerWarningsVisible = false",
                 "plannerSheetShown && plannerBackView != null -> routeSheetView = plannerBackView",
                 "plannerSheetShown -> closePlan()",

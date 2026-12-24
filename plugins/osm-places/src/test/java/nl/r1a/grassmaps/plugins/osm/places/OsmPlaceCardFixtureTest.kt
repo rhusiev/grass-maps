@@ -111,7 +111,7 @@ class OsmPlaceCardFixtureTest {
             }
 
             PlaceCardField.Kind -> {
-                assertEquals(value, card.kind)
+                assertEquals("$key=$value", card.kind)
             }
 
             PlaceCardField.OpeningHours -> {

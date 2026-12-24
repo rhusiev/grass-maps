@@ -206,9 +206,7 @@ class RouteRelationsTest {
 
         assertEquals(
             listOf(
-                "route.relations.casing",
                 "route.relations.band",
-                "route.relations.cycling.casing",
                 "route.relations.cycling.band",
                 "route.relations.symbol.bg.0",
                 "route.relations.symbol.fg.0",
@@ -224,14 +222,14 @@ class RouteRelationsTest {
         assertEquals(9f, hiking.minZoom)
         assertEquals(11f, cycling.minZoom)
         assertEquals(
-            0.9f,
+            0.55f,
             hiking.paint
                 .getValue("line-opacity")
                 .jsonPrimitive.content
                 .toFloat(),
         )
         assertEquals(
-            0.85f,
+            0.45f,
             cycling.paint
                 .getValue("line-opacity")
                 .jsonPrimitive.content
@@ -302,58 +300,96 @@ class RouteRelationsTest {
     }
 
     @Test
-    fun theBandsCarryACasingAndReadableOpacity() {
-        val layers = RouteRelationLayers.build(fixture)
-        val ids = layers.map { it.spec.id.value }
+    fun waysThatFollowEachOtherAreOneLineAndAGapStartsAnother() {
+        val points = (0..5).map { GeoPoint(1.0, it.toDouble()) }
 
-        val hikingCasing = layers.first { it.spec.id.value == "route.relations.casing" }.spec
-        val hikingBand = layers.first { it.spec.id.value == RouteRelationLayers.BAND_LAYER_ID }.spec
-        val cyclingCasing = layers.first { it.spec.id.value == "route.relations.cycling.casing" }.spec
-        val cyclingBand = layers.first { it.spec.id.value == RouteRelationLayers.CYCLING_BAND_LAYER_ID }.spec
+        val lines =
+            RouteRelationLayers.joined(
+                listOf(
+                    way(1L, listOf(points[0], points[1])),
+                    way(2L, listOf(points[1], points[2])),
+                    way(3L, listOf(points[3], points[4])),
+                    way(4L, listOf(points[4], points[5]), laneCount = 2),
+                ),
+            )
 
-        assertTrue("the casing is under its band", ids.indexOf(hikingCasing.id.value) < ids.indexOf(hikingBand.id.value))
-        assertTrue(ids.indexOf(cyclingCasing.id.value) < ids.indexOf(cyclingBand.id.value))
-        assertEquals(
-            0.55f,
-            hikingCasing.paint
-                .getValue("line-opacity")
-                .jsonPrimitive.content
-                .toFloat(),
-        )
-        assertEquals(
-            0.55f,
-            cyclingCasing.paint
-                .getValue("line-opacity")
-                .jsonPrimitive.content
-                .toFloat(),
-        )
-        assertEquals(
-            "the casing separates overlapping ribbons without hiding them",
-            0.9f,
-            hikingBand.paint
-                .getValue("line-opacity")
-                .jsonPrimitive.content
-                .toFloat(),
-        )
-        assertEquals(
-            0.85f,
-            cyclingBand.paint
-                .getValue("line-opacity")
-                .jsonPrimitive.content
-                .toFloat(),
-        )
-        assertEquals(
-            "a casing is two device pixels wider than its band",
-            "interpolate",
-            (hikingCasing.paint.getValue("line-width") as JsonArray)[0].jsonPrimitive.content,
-        )
-        assertTrue(
-            hikingCasing.paint
-                .getValue("line-width")
-                .toString()
-                .contains("+"),
-        )
+        assertEquals(listOf(points.take(3), points.slice(3..4), points.slice(4..5)), lines.map { it.points })
+        assertEquals(listOf(1L, 3L, 4L), lines.map { it.wayId })
     }
+
+    @Test
+    fun routesThatWalkOneWayInOppositeDirectionsKeepSeparateLanes() {
+        val west = GeoPoint(1.0, 1.0)
+        val east = GeoPoint(1.0, 2.0)
+        val further = GeoPoint(1.0, 3.0)
+        val component =
+            RouteRelations(
+                ways = mapOf(1L to listOf(west, east), 2L to listOf(east, further)),
+                relations =
+                    listOf(
+                        relation(1L, Route.Hiking, listOf(1L)),
+                        relation(2L, Route.Hiking, listOf(2L, 1L)),
+                    ),
+            )
+
+        val assembled = RouteRelationsGeometry.assemble(component)
+        val there = assembled[0].segments.single { it.wayId == 1L }
+        val back = assembled[1].segments.single { it.wayId == 1L }
+        val band = RouteRelationLayers.build(component).first { it.spec.id.value == RouteRelationLayers.BAND_LAYER_ID }.spec
+        val offsets =
+            Json
+                .parseToJsonElement(band.data!!)
+                .jsonObject
+                .getValue("features")
+                .jsonArray
+                .map { it.jsonObject.getValue("properties").jsonObject }
+                .filter { it.getValue("wayId").jsonPrimitive.content == "1" }
+                .map {
+                    it
+                        .getValue("laneOffsetUnits")
+                        .jsonPrimitive.content
+                        .toDouble()
+                }
+
+        assertEquals("the second route walks the way back", there.points, back.points.reversed())
+        assertEquals("the same sign in opposite directions is two sides", offsets[0], offsets[1], 1e-9)
+    }
+
+    @Test
+    fun aHiddenRouteKindIsGoneFromTheMapAndItsLane() {
+        val hiking = fixture.only(setOf(Route.Hiking))
+
+        assertTrue(hiking.relations.isNotEmpty())
+        assertTrue(hiking.relations.all { it.route == Route.Hiking })
+        assertTrue("node numbers belong to the cycling network", hiking.nodes.isEmpty())
+        assertTrue(RouteRelationLayers.build(fixture.only(emptySet())).isEmpty())
+        val shared = RouteRelationsGeometry.assemble(hiking).flatMap { it.segments }.filter { it.wayId == 306496773L }
+        assertTrue("the cycling route on this way no longer takes a lane", shared.all { it.laneCount == shared.size })
+    }
+
+    private fun way(
+        id: Long,
+        points: List<GeoPoint>,
+        laneCount: Int = 1,
+    ): RelationWayGeometry =
+        RelationWayGeometry(relationId = 1L, wayId = id, role = null, points = points, laneRank = 0, laneCount = laneCount)
+
+    private fun relation(
+        id: Long,
+        route: Route,
+        ways: List<Long>,
+    ): RouteRelation =
+        RouteRelation(
+            id = id,
+            route = route,
+            network = RouteNetwork.HikingLocal,
+            ref = null,
+            name = null,
+            osmcSymbol = null,
+            colour = null,
+            distanceMeters = null,
+            members = ways.map { RouteRelationMember(it, null) },
+        )
 
     @Test
     fun cyclingNodeNumbersDrawACircleAndTextAtTheirJunctions() {
@@ -415,7 +451,6 @@ class RouteRelationsTest {
         assertEquals(
             "no cycling band when the region carries no cycling route",
             listOf(
-                "route.relations.casing",
                 "route.relations.band",
                 "route.relations.symbol.bg.0",
                 "route.relations.symbol.fg.0",
@@ -429,7 +464,6 @@ class RouteRelationsTest {
             fixture.copy(relations = fixture.relations.filter { it.route == Route.Cycling })
         assertEquals(
             listOf(
-                "route.relations.cycling.casing",
                 "route.relations.cycling.band",
                 "route.relations.symbol.bg.0",
                 "route.relations.symbol.fg.0",
@@ -489,9 +523,9 @@ class RouteRelationsTest {
             val controller = RouteRelationsMapController(mapHost = host, load = { Outcome.Success(fixture) })
 
             assertEquals(Outcome.Success(Unit), controller.refresh())
-            assertEquals(10, host.layers.size)
+            assertEquals(8, host.layers.size)
             assertEquals(Outcome.Success(Unit), controller.refresh())
-            assertEquals("a refresh must not stack duplicates", 10, host.layers.size)
+            assertEquals("a refresh must not stack duplicates", 8, host.layers.size)
 
             val failing = RouteRelationsMapController(mapHost = host, load = { Outcome.Failure(AppError.CorruptData) })
             assertEquals(Outcome.Failure(AppError.CorruptData), failing.refresh())

@@ -71,10 +71,10 @@ class MapBottomBarChevronTest {
      */
     @Test
     fun backFromTheLayoutSheetReturnsToTheSheetThatOpenedIt() {
-        val back = source.substringAfter("BackHandler(enabled = !navigationActive").substringBefore("\n    }\n")
+        val back = source.substringAfter("BackHandler(enabled = !navigationActive && backOverlayShown").substringBefore("\n    }\n")
         assertTrue(
             "Back is not enabled while the layout sheet is open",
-            source.contains("val backOverlayShown = layoutSheet != null ||") && back.startsWith(" && backOverlayShown)"),
+            source.contains("val backOverlayShown = layoutSheet != null ||") && back.startsWith(")"),
         )
         assertTrue(
             "Back does not close the layout sheet before every other overlay",

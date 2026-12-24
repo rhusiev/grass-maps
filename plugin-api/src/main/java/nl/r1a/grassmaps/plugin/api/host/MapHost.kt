@@ -73,13 +73,14 @@ interface MapHost {
 
     /**
      * Fits [bounds] into the part of the map a bottom sheet leaves visible:
-     * [bottomInsetDp] is the height the sheet covers from the bottom edge. A
-     * host that cannot pad its camera fits the whole viewport through
+     * [bottomInsetDp] is the height the sheet covers from the bottom edge, and
+     * [topInsetDp] what a card covers from the top one. A host that cannot pad its camera fits the whole viewport through
      * [fitBounds] instead of refusing, which is why the default delegates.
      */
     suspend fun fitBounds(
         bounds: BoundingBox,
         bottomInsetDp: Float,
+        topInsetDp: Float = 0f,
     ): Outcome<Unit> = fitBounds(bounds)
 
     suspend fun setTrackingMode(mode: TrackingMode): Outcome<Unit>

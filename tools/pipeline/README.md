@@ -509,12 +509,13 @@ over its stages, the bytes on disk, the routing bytes and tile count, and every
 stage's time and peak RSS. Host stages are sampled through the process tree at
 4 Hz; container stages read the container cgroup's `memory.peak`.
 
-Sea and land polygons: the country map archive was built with the deliberately
-empty `land-polygons-split-3857` and `water-polygons-split-3857` stubs, because
-`osmdata.openstreetmap.de` was unreachable when it was built. The oblast packs
-inherit that, so a coastline has no sea polygon behind it. Every manifest and
-the catalog record the stub state; replacing it means rebuilding the country
-map archive, not the oblast packages.
+Sea and land polygons: the default country map archive is the bench
+`ukraine-final-coast.pmtiles` (1,045,575,373 B). It holds the osmdata
+`land-polygons-split-3857` and `water-polygons-split-3857` polygons of
+2026-12-04. Every manifest and the catalog record `real sea and land polygons`.
+The older `ukraine-final.pmtiles` was built with empty stubs for both archives,
+so a pack cut from it has no sea behind its coastline. Pass
+`--land-polygons stub` with such an archive.
 
 ### World overview (T-0502)
 

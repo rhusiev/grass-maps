@@ -18,7 +18,7 @@
 #   --pbf PATH           monthly country OSM extract (default $GRASS_MAPS_BENCH/
 #                        data/ukraine-latest.osm.pbf)
 #   --map PATH           country vector tile archive (default <bench>/data/
-#                        ukraine-final.pmtiles)
+#                        ukraine-final-coast.pmtiles)
 #   --dem DIR            Copernicus GLO-30 tiles (default <bench>/data/dem)
 #   --contours PATH      country contour archive (required unless --build-contours)
 #   --routing-tar PATH   country Valhalla tile extract (required unless
@@ -35,8 +35,8 @@
 #   --build-routing      build the country Valhalla tiles from the PBF first
 #   --routing-elevation  with --build-routing, sample GLO-30 grades into the graph
 #   --routing-grades    the reused --routing-tar already carries GLO-30 grades
-#   --land-polygons KIND what the --map archive was built with: `stub` (the
-#                        empty sea/land archives, the current state) or `real`
+#   --land-polygons KIND what the --map archive was built with: `real` (the
+#                        osmdata polygons, default) or `stub` (empty archives)
 #   --keep-work          keep the per-oblast OSM extract and search TSV
 #   --elevation-30m      also build each oblast's 30 m elevation add-on, a
 #                        package of its own: <out>/<region>-elevation-30m/
@@ -78,7 +78,7 @@ readonly ROUTING_SLICE_TIMEOUT=30m
 
 BENCH="${GRASS_MAPS_BENCH:-/hdd/drive/Projects/Life/grass-maps-bench}"
 PBF="$BENCH/data/ukraine-latest.osm.pbf"
-MAP="$BENCH/data/ukraine-final.pmtiles"
+MAP="$BENCH/data/ukraine-final-coast.pmtiles"
 DEM="$BENCH/data/dem"
 CONTOURS=""
 ROUTING_TAR=""
@@ -94,7 +94,7 @@ BUILD_ROUTING=0
 ROUTING_ELEVATION=0
 ROUTING_GRADES=0
 KEEP_WORK=0
-LAND_POLYGONS="stub"
+LAND_POLYGONS="real"
 ELEVATION_30M=0
 ELEVATION_30M_ONLY=0
 BOUNDARIES=""

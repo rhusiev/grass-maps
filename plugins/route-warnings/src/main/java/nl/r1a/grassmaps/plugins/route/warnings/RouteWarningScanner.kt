@@ -33,7 +33,8 @@ import kotlin.math.sqrt
  *
  * The result is ordered by distance along the route. A region node is listed
  * once even when the route meets it twice, so an out-and-back route does not
- * repeat the same crossing. Consecutive steps runs are one warning, since one
+ * repeat the same crossing. Nodes of one kind at one place are one warning, such
+ * as the two tracks of a tram line. Consecutive steps runs are one warning, since one
  * OSM way is cut into one run per graph edge.
  *
  * A region failure is returned as a failure rather than silently dropping the
@@ -75,6 +76,7 @@ class RouteWarningScanner(
         val byIdentity = linkedMapOf<WarningIdentity, RouteWarning>()
         for (hit in hits) {
             val kind = RouteWarningPolicy.kindOf(hit.feature.kind) ?: continue
+            if (hit.distanceFromRouteMeters > RouteWarningPolicy.corridorOf(kind)) continue
             val identity = WarningIdentity(kind, hit.feature.elementType, hit.feature.osmId)
             val warning =
                 RouteWarning(
@@ -88,7 +90,23 @@ class RouteWarningScanner(
                 byIdentity[identity] = warning
             }
         }
-        return byIdentity.values.toList()
+        return byIdentity.values
+            .groupBy { it.kind }
+            .values
+            .flatMap(::onePerPlace)
+    }
+
+    /** Keeps the first of the [sameKind] warnings that follow each other closely. */
+    private fun onePerPlace(sameKind: List<RouteWarning>): List<RouteWarning> {
+        val kept = mutableListOf<RouteWarning>()
+        var previousMeters = Double.NEGATIVE_INFINITY
+        for (warning in sameKind.sortedBy { it.distanceAlongRouteMeters }) {
+            if (warning.distanceAlongRouteMeters - previousMeters > RouteWarningPolicy.SAME_PLACE_METERS) {
+                kept += warning
+            }
+            previousMeters = warning.distanceAlongRouteMeters
+        }
+        return kept
     }
 
     /**

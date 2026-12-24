@@ -172,6 +172,41 @@ class RouteWarningScannerTest {
         }
 
     @Test
+    fun aGateBesideTheStreetIsNoWarningButACrossingBesideTheFootwayIs() =
+        runTest {
+            val beside =
+                FixedRegion(
+                    Outcome.Success(
+                        listOf(
+                            hit(WayAlertFeatureKind.Barrier, osmId = 1L, alongMeters = 20.0, fromRouteMeters = 12.0),
+                            hit(WayAlertFeatureKind.TramLevelCrossing, osmId = 2L, alongMeters = 40.0, fromRouteMeters = 12.0),
+                            hit(WayAlertFeatureKind.RailwayCrossing, osmId = 3L, alongMeters = 60.0, fromRouteMeters = 12.0),
+                        ),
+                    ),
+                )
+
+            assertEquals(
+                listOf(RouteWarningKind.RailwayCrossing),
+                warnings(region = beside).mapNotNull { it.takeIf { it.osmId != null }?.kind },
+            )
+        }
+
+    @Test
+    fun bothTracksOfATramLineAreOneWarningAndTheNextCrossingIsAnother() =
+        runTest {
+            val tracks =
+                FixedRegion(
+                    Outcome.Success(
+                        listOf(4.0 to 1L, 8.0 to 2L, 90.0 to 3L).map { (along, id) ->
+                            hit(WayAlertFeatureKind.TramLevelCrossing, osmId = id, alongMeters = along, fromRouteMeters = 0.0)
+                        },
+                    ),
+                )
+
+            assertEquals(listOf(1L, 3L), warnings(region = tracks).mapNotNull { it.osmId })
+        }
+
+    @Test
     fun adjacentStepsSegmentsAreOneWarning() =
         runTest {
             val stepsRoute =
@@ -266,6 +301,18 @@ class RouteWarningScannerTest {
 
             assertEquals(Outcome.Failure(AppError.InvalidInput), outcome)
         }
+
+    private fun hit(
+        kind: WayAlertFeatureKind,
+        osmId: Long,
+        alongMeters: Double,
+        fromRouteMeters: Double,
+    ): WayAlertHit =
+        WayAlertHit(
+            WayAlertFeature(kind, WayAlertElementType.Node, osmId, geometry = listOf(GeoPoint(49.9510, 23.9460))),
+            alongRouteMeters = alongMeters,
+            distanceFromRouteMeters = fromRouteMeters,
+        )
 
     private suspend fun warnings(
         route: Route = this.route,

@@ -60,9 +60,11 @@ data class RouteWarning(
  * Which warning kinds apply to which profile, and how wide the route corridor
  * is (T-0409).
  *
- * The corridor is 30 m, the same one the way alerts use: a route line and an
- * OSM node both carry metre-level noise, and a barrier at the verge still
- * matters. A parallel railway or a service road one street away stays out.
+ * The query corridor is 30 m, the same one the way alerts use, and a railway
+ * crossing or a ford counts anywhere in it: a footway beside the road crosses
+ * the same rails without a node of its own. A barrier or a tram crossing counts
+ * only on the line itself ([ON_ROUTE_METERS]). A city street has a gate to every
+ * yard, and none of those stands in the way.
  *
  * The profile table is a product choice, not a measurement:
  *
@@ -87,6 +89,27 @@ data class RouteWarning(
 object RouteWarningPolicy {
     /** The corridor every region feature must lie in to be a route warning. */
     const val CORRIDOR_METERS: Double = 30.0
+
+    /** How far a barrier or a tram crossing may lie from the line and still be on it. */
+    private const val ON_ROUTE_METERS: Double = 5.0
+
+    /**
+     * Two features of one kind this close along the route are one warning: a
+     * double tram track has one crossing node per track.
+     */
+    const val SAME_PLACE_METERS: Double = 25.0
+
+    /** The distance from the line within which a feature of [kind] is a warning. */
+    internal fun corridorOf(kind: RouteWarningKind): Double =
+        when (kind) {
+            RouteWarningKind.Barrier, RouteWarningKind.TramLevelCrossing -> ON_ROUTE_METERS
+
+            RouteWarningKind.Ford,
+            RouteWarningKind.RailwayCrossing,
+            RouteWarningKind.Steps,
+            RouteWarningKind.PrivateWay,
+            -> CORRIDOR_METERS
+        }
 
     /** The profiles route warnings are computed for. Car is outside v1. */
     val supportedProfiles: Set<RouteProfile> = setOf(RouteProfile.Walk, RouteProfile.Hike, RouteProfile.Bike)

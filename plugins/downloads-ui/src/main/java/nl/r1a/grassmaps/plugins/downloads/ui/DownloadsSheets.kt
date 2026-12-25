@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -157,6 +159,9 @@ internal fun RegionSheet(
     onRemove: (String) -> Unit,
     onAllowDownloads: () -> Unit,
 ) {
+    // A search leaves its keyboard open, and it would cover the sheet's buttons.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(row.region) { focus.clearFocus() }
     DownloadsSheet(
         title = regionTitle(row, actions.preferUkrainian),
         subtitle = sizeAndDate(row.installedBytes ?: row.bytes, row.dataDate),

@@ -120,9 +120,13 @@ private fun placeTile(
         input.origin?.let { origin -> format.formatDistance(format.distanceMeters(origin, position)) }
             ?: if (specialName != null) point.name else point.list
     val colour =
-        input.places.lists
-            .firstOrNull { it.name == point.list }
-            ?.let { favouriteColour(it.color) }
+        if (point.list == null) {
+            NO_LIST_COLOUR
+        } else {
+            input.places.lists
+                .firstOrNull { it.name == point.list }
+                ?.let { favouriteColour(it.color) }
+        }
     return SavedTile(
         key = "place:${point.id}",
         name = specialName ?: point.name,

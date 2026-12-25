@@ -80,11 +80,15 @@ class WidgetsSavedSheetContentTest {
     }
 
     @Test
-    fun aGroupColourTintsItsPlacesAndAnUnknownColourStaysNeutral() {
+    fun aTileHasTheColourTheMapDrawsAndAnUnknownColourStaysNeutral() {
         val tiles = savedSheetContent(input(origin = ORIGIN), FORMAT).tiles.associateBy { it.key }
 
         assertEquals(0xFFEB6834, tiles.getValue("place:far").colour)
-        assertNull(tiles.getValue("place:near").colour)
+        assertEquals("a place without a list is red on the map", 0xFFFF0000, tiles.getValue("place:near").colour)
+
+        val unknown = FavouriteListsState(lists = listOf(FavouriteListSummary(name = "Cafes", color = "teal")), points = POINTS)
+        val neutral = savedSheetContent(input(origin = ORIGIN).copy(places = unknown), FORMAT).tiles.associateBy { it.key }
+        assertNull(neutral.getValue("place:far").colour)
     }
 
     @Test

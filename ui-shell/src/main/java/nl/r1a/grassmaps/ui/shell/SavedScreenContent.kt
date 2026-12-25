@@ -255,7 +255,7 @@ private fun ungroupedRow(
         places = points.filter { it.list == null }.map { placeRow(it, strings) },
         shown = true,
         strings = strings,
-    )
+    ).copy(color = NO_LIST_COLOUR)
 
 /** A group without controls: the summary, the preview rows and the "more" line. */
 private fun groupRow(

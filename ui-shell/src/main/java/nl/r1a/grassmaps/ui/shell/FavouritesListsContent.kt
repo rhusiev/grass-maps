@@ -130,6 +130,9 @@ internal fun favouriteSortKey(sort: FavouriteSort): String =
         FavouriteSort.LIST_THEN_NAME -> SORT_LIST_THEN_NAME_KEY
     }
 
+/** What the map draws a place without a list in: OsmAnd's documented default, "red". */
+internal const val NO_LIST_COLOUR = 0xFFFF0000L
+
 /**
  * Parses an OsmAnd colour (`#RRGGBB` or `#AARRGGBB`) into a Compose ARGB value.
  * An unknown form returns null, so the sheet draws a neutral swatch instead of

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -402,12 +401,17 @@ private fun RouteButton(
         contentAlignment = Alignment.Center,
     ) {
         val slot = maxWidth - ROUTE_ICON_DP.dp - ROUTE_ICON_GAP_DP.dp
+        val measurer = rememberTextMeasurer()
+        val fittedSp =
+            fitFontSp(with(LocalDensity.current) { slot.roundToPx() }, ROUTE_FONT_SP.toFloat()) { sp ->
+                measurer.measure(label, style.copy(fontSize = sp.sp), softWrap = false, maxLines = 1).size.width
+            }
         Row(
             horizontalArrangement = Arrangement.spacedBy(ROUTE_ICON_GAP_DP.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ShellIcon(ShellIcons.Route, ink, Modifier.size(ROUTE_ICON_DP.dp))
-            FittedLabel(text = label, style = style, modifier = Modifier.widthIn(max = slot))
+            BasicText(text = label, style = style.copy(fontSize = fittedSp.sp), softWrap = false, maxLines = 1)
         }
     }
 }

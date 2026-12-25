@@ -70,7 +70,8 @@ class PlaceCardActionRowDesignTest {
     @Test
     fun theRouteLabelStaysWholeAtALargeFontScale() {
         val route = host.substringAfter("private fun RouteButton(").substringBefore("private fun Tiles(")
-        assertTrue("the Route label wraps", route.contains("FittedLabel("))
+        assertTrue("the Route label is not fitted to its button", route.contains("fitFontSp("))
+        assertTrue("the Route label wraps", route.contains("softWrap = false"))
         assertTrue("the Route label touches the button's edges", route.contains("padding(horizontal = ROUTE_PADDING_DP.dp)"))
     }
 

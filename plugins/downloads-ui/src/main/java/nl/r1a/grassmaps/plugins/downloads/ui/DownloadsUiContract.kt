@@ -20,6 +20,7 @@ object DownloadsUiContract {
     const val DOWNLOAD_REGION: String = "downloads.ui.download_region"
     const val CANCEL_REGION: String = "downloads.ui.cancel_region"
     const val REMOVE_REGION: String = "downloads.ui.remove_region"
+    const val OPEN: String = "downloads.ui.open"
     const val SELECT_REGION: String = "downloads.ui.select_region"
     const val SEARCH: String = "downloads.ui.search"
     const val SET_SERVER: String = "downloads.ui.set_server"
@@ -35,6 +36,7 @@ object DownloadsUiContract {
     val downloadRegion: CommandId = CommandId(DOWNLOAD_REGION)
     val cancelRegion: CommandId = CommandId(CANCEL_REGION)
     val removeRegion: CommandId = CommandId(REMOVE_REGION)
+    val open: CommandId = CommandId(OPEN)
     val selectRegion: CommandId = CommandId(SELECT_REGION)
     val search: CommandId = CommandId(SEARCH)
     val setServer: CommandId = CommandId(SET_SERVER)
@@ -50,6 +52,7 @@ object DownloadsUiContract {
             downloadRegion,
             cancelRegion,
             removeRegion,
+            open,
             selectRegion,
             search,
             setServer,

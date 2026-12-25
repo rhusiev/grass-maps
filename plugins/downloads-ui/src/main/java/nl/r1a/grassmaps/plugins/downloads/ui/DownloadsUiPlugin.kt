@@ -25,8 +25,8 @@ import nl.r1a.grassmaps.plugin.api.model.DownloadsState
  * problem in the published state, not a failed activation: the screen still
  * opens and offers the token and server fields.
  *
- * The location flow is read only until the first fix, to name the oblast the
- * phone is in. The plugin depends only on `:plugin-api` and Compose; `app` is
+ * Each visit reads the location flow only until its first fix, to name the
+ * oblast the phone is in. The plugin depends only on `:plugin-api` and Compose; `app` is
  * the composition root that hosts [DownloadsScreenContent].
  */
 class DownloadsUiPlugin(
@@ -52,6 +52,7 @@ class DownloadsUiPlugin(
         context.addCommand(DownloadRegionCommand(session))
         context.addCommand(CancelRegionDownloadCommand(session))
         context.addCommand(RemoveRegionCommand(session))
+        context.addCommand(OpenDownloadsCommand(session))
         context.addCommand(SelectRegionCommand(session))
         context.addCommand(SearchRegionsCommand(session))
         context.addCommand(SetMapServerCommand(session))

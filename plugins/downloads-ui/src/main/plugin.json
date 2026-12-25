@@ -58,6 +58,16 @@
         "implementation": "nl.r1a.grassmaps.plugins.downloads.ui.RemoveRegionCommand"
       },
       {
+        "id": "downloads.ui.open",
+        "params": "kotlinx.serialization.json.JsonElement",
+        "result": "nl.r1a.grassmaps.plugin.api.model.DownloadsState",
+        "doc": "Starts a visit to the downloads screen: clears the search and looks up the region the phone is in again.",
+        "undoable": false,
+        "allowlistedForControl": false,
+        "dispatcher": "default",
+        "implementation": "nl.r1a.grassmaps.plugins.downloads.ui.OpenDownloadsCommand"
+      },
+      {
         "id": "downloads.ui.select_region",
         "params": "kotlinx.serialization.json.JsonElement",
         "result": "nl.r1a.grassmaps.plugin.api.model.DownloadsState",

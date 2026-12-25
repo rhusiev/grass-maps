@@ -93,7 +93,7 @@ fun DownloadsScreenContent(
     onSearch: (String) -> Unit = {},
 ) {
     val colors = LocalShellColors.current
-    val actions = RowActions(state, preferUkrainian, onOpenRegion, onDownload, onCancel)
+    val actions = RowActions(state, preferUkrainian, onOpenRegion, onDownload, onCancel, onUseMobileDataNow)
     val title = stringResource(R.string.downloads_title)
     Box(modifier = modifier.listScreen(colors, title)) {
         Column(
@@ -120,6 +120,7 @@ fun DownloadsScreenContent(
                 verticalArrangement = Arrangement.spacedBy(GAP_DP.dp),
             ) {
                 if (state.query.isNotBlank()) {
+                    MobileDataButton(state, onUseMobileDataNow)
                     SearchResults(state, actions)
                 } else {
                     if (!state.downloadsEnabled) {
@@ -176,6 +177,7 @@ internal class RowActions(
     val onOpen: (String) -> Unit,
     val onDownload: (String) -> Unit,
     val onCancel: (String) -> Unit,
+    val onUseMobileDataNow: () -> Unit,
 ) {
     /** A transfer can start only while the privacy switch lets the app reach the server. */
     val canDownload: Boolean get() = state.downloadsEnabled
@@ -212,11 +214,21 @@ private fun Notices(
     if (state.downloadsEnabled && state.catalogProblem?.kind in TOKEN_PROBLEMS) {
         ActionButton(text = stringResource(R.string.downloads_token_settings), onClick = onToggleSettings, quiet = true)
     }
-    if (state.waitingForWifi) {
-        ActionButton(text = stringResource(R.string.downloads_use_mobile_data_now), onClick = onUseMobileDataNow, quiet = true)
-    }
+    MobileDataButton(state, onUseMobileDataNow)
     if (state.appliesAtNextStart) {
         BodyText(stringResource(R.string.downloads_applies_at_next_start))
+    }
+}
+
+/** The way on for a download that waits for Wi-Fi, in the lists and in the search results. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun MobileDataButton(
+    state: DownloadsState,
+    onUseMobileDataNow: () -> Unit,
+) {
+    if (state.waitingForWifi) {
+        ActionButton(text = stringResource(R.string.downloads_use_mobile_data_now), onClick = onUseMobileDataNow, quiet = true)
     }
 }
 

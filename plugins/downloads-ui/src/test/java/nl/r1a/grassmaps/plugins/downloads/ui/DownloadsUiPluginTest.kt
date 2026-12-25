@@ -1,6 +1,7 @@
 package nl.r1a.grassmaps.plugins.downloads.ui
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -95,7 +96,7 @@ class DownloadsUiPluginTest {
             val context =
                 context(
                     access,
-                    fixes = flowOf(LocationFix(position = GeoPoint(49.84, 24.03), accuracyMeters = 5.0, timeMillis = 0L)),
+                    fixes = flowOf(fix(49.84, 24.03)),
                 )
             DownloadsUiPlugin().activate(context)
             access.useCatalog(CatalogTestData.withWorld())
@@ -105,6 +106,26 @@ class DownloadsUiPluginTest {
             assertEquals(CatalogFixture.LVIV, state.detectedRegion)
             assertTrue(state.firstRun.any { it.kind == FirstRunOfferKind.REGION })
             assertTrue(state.firstRun.any { it.kind == FirstRunOfferKind.WORLD })
+        }
+
+    @Test
+    fun openingTheScreenAgainForgetsTheSearchAndReadsThePositionAgain() =
+        runBlocking {
+            val access = FakeDownloadsAccess()
+            val position = MutableStateFlow<LocationFix?>(fix(49.84, 24.03))
+            val context = context(access, fixes = position)
+            DownloadsUiPlugin().activate(context)
+            access.useCatalog(CatalogTestData.real())
+            withTimeout(TIMEOUT_MS) { context.stateFlow().first { it.detectedRegion == CatalogFixture.LVIV } }
+            context.command(DownloadsUiContract.search).invokeRaw(json("query" to "Тернопіль"))
+
+            position.value = fix(49.5535, 25.5948)
+            val opened = stateOf(context.command(DownloadsUiContract.open).invokeRaw(JsonObject(emptyMap())))
+            val located = withTimeout(TIMEOUT_MS) { context.stateFlow().first { it.detectedRegion == "ua-61" } }
+
+            assertEquals("", opened.query)
+            assertTrue(opened.searchResults.isEmpty())
+            assertEquals("", located.query)
         }
 
     @Test
@@ -383,6 +404,11 @@ class DownloadsUiPluginTest {
         access: FakeDownloadsAccess,
         fixes: Flow<LocationFix?> = flowOf(null),
     ): RecordingContext = RecordingContext(FakeServices(access, fixes))
+
+    private fun fix(
+        latitude: Double,
+        longitude: Double,
+    ) = LocationFix(position = GeoPoint(latitude, longitude), accuracyMeters = 5.0, timeMillis = 0L)
 
     private fun RecordingContext.command(id: CommandId): Command<*, *> = commands.single { it.id == id }
 

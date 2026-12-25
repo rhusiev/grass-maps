@@ -117,7 +117,7 @@ class DownloadsUiManifestTest {
         const val MANIFEST = "src/main/plugin.json"
 
         /** The commands that only change what the screen shows run on the default dispatcher. */
-        val VIEW_ONLY = setOf(DownloadsUiContract.SELECT_REGION, DownloadsUiContract.SEARCH)
+        val VIEW_ONLY = setOf(DownloadsUiContract.OPEN, DownloadsUiContract.SELECT_REGION, DownloadsUiContract.SEARCH)
 
         /** Every transfer command is control-allowlisted; opening a sheet is not. */
         val CONTROL_ALLOWED =

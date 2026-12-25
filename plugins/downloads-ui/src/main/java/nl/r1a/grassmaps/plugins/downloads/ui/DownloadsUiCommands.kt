@@ -111,6 +111,19 @@ class RemoveRegionCommand(
     }
 }
 
+/** Starts a visit to the screen, so it shows neither an old search nor an old position. */
+class OpenDownloadsCommand(
+    private val session: DownloadsUiSession,
+) : Command<JsonElement, DownloadsState>(
+        id = DownloadsUiContract.open,
+        paramsSerializer = JsonElement.serializer(),
+        resultSerializer = DownloadsState.serializer(),
+        doc = "Starts a visit to the downloads screen: clears the search and looks up the region the phone is in again.",
+        policy = VIEW_POLICY,
+    ) {
+    override suspend fun execute(params: JsonElement): Outcome<CommandResult<DownloadsState>> = session.result(session.open())
+}
+
 /**
  * Opens one region's sheet. Parameter: region; an empty region closes the sheet
  * and a missing parameter is invalid input.

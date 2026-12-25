@@ -3300,6 +3300,7 @@ private fun MapContent(
             val downloadsState by downloadsFlow.collectAsState(initial = DownloadsState())
             var downloadSettingsOpen by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { MapChromeSession.tokenForm.collect { downloadSettingsOpen = it } }
+            LaunchedEffect(Unit) { invokeDownloadsCommand(container, DownloadsUiContract.open, JsonObject(emptyMap())) }
             val closeSheet: () -> Unit = {
                 scope.launch {
                     invokeDownloadsCommand(container, DownloadsUiContract.selectRegion, listParams("region" to ""))

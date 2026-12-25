@@ -1,6 +1,7 @@
 package nl.r1a.grassmaps.plugins.downloads.ui
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,9 +28,9 @@ import nl.r1a.grassmaps.plugin.api.model.MobileDataPolicy
  * store has applied it, which is what the control channel and the Compose
  * content read.
  *
- * The location flow is read only until the first fix: the detected oblast comes
- * from that one position and does not follow the user afterwards, so opening
- * the screen does not keep the provider running.
+ * Each visit reads the location flow only until its first fix: the detected
+ * oblast comes from that one position and does not follow the user while the
+ * screen is open, so the screen does not keep the provider running.
  */
 class DownloadsUiSession(
     private val access: RegionDownloadsAccess,
@@ -41,23 +42,45 @@ class DownloadsUiSession(
     private var selectedRegion: String? = null
     private var query: String = ""
     private var lastFix: GeoPoint? = null
-    private var following: Boolean = false
+    private var followScope: CoroutineScope? = null
+    private var locating: Job? = null
     private val publishLock = Any()
 
-    /** Starts following the store and, once, the position the screen opens on. */
+    /** Starts following the store and reads the first position. */
     fun follow(scope: CoroutineScope) {
-        if (following) {
-            return
-        }
-        following = true
-        scope.launch { access.data.collect { publish() } }
-        scope.launch {
-            val fix = fixes.filterNotNull().firstOrNull() ?: return@launch
-            synchronized(publishLock) {
-                lastFix = fix.position
-                publishLocked()
+        synchronized(publishLock) {
+            if (followScope != null) {
+                return
             }
+            followScope = scope
+            scope.launch { access.data.collect { publish() } }
+            locateLocked(scope)
         }
+    }
+
+    /**
+     * Starts a visit to the screen. The session outlives the screen, so the
+     * search of the last visit goes and the position is read again.
+     */
+    fun open(): Outcome<DownloadsState> =
+        synchronized(publishLock) {
+            query = ""
+            followScope?.let { locateLocked(it) }
+            publishLocked()
+            Outcome.Success(current.value)
+        }
+
+    /** Reads one position. The last known one stays until it arrives. */
+    private fun locateLocked(scope: CoroutineScope) {
+        locating?.cancel()
+        locating =
+            scope.launch {
+                val fix = fixes.filterNotNull().firstOrNull() ?: return@launch
+                synchronized(publishLock) {
+                    lastFix = fix.position
+                    publishLocked()
+                }
+            }
     }
 
     /** Fetches the catalogue on the first screen open; a failure stays in the state. */

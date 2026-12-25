@@ -48,6 +48,7 @@ import nl.r1a.grassmaps.plugin.api.model.DownloadPartRow
 import nl.r1a.grassmaps.plugin.api.model.DownloadProblemKind
 import nl.r1a.grassmaps.plugin.api.model.DownloadRow
 import nl.r1a.grassmaps.plugin.api.model.DownloadRowStatus
+import nl.r1a.grassmaps.plugin.api.model.DownloadTransferState
 import nl.r1a.grassmaps.plugin.api.model.DownloadsState
 import nl.r1a.grassmaps.plugin.api.model.MobileDataPolicy
 import nl.r1a.grassmaps.plugin.ui.api.ListChevron
@@ -180,6 +181,14 @@ private fun RegionSheetActions(
 ) {
     val wide = Modifier.fillMaxWidth()
     if (row.transfer != null) {
+        // The sheet covers the screen's own button, and a first download starts from here.
+        if (row.transfer?.state == DownloadTransferState.WAITING_FOR_WIFI) {
+            ActionButton(
+                text = stringResource(R.string.downloads_use_mobile_data_now),
+                onClick = actions.onUseMobileDataNow,
+                modifier = wide,
+            )
+        }
         ActionButton(
             text = stringResource(R.string.downloads_cancel),
             onClick = { actions.onCancel(row.region) },

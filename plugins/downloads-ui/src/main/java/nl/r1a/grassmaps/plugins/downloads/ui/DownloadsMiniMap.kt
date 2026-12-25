@@ -185,7 +185,7 @@ internal fun RegionsMiniMapCard(
             outlines = state.outlines,
             statuses = state.outlineStatuses,
             selectedRegion = state.selectedRegion,
-            nearRegion = state.nearMe?.region,
+            nearRegion = state.detectedRegion?.takeIf { state.outlineStatuses[it] != DownloadRowStatus.INSTALLED },
             description = stringResource(R.string.downloads_map_description),
             onTapRegion = onTapRegion,
             modifier = modifier,

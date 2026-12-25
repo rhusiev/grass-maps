@@ -284,7 +284,7 @@ internal fun DownloadSettingsSheet(
             ServerForm(serverUrl = state.serverUrl, onSave = onSaveServer)
         } else {
             if (state.downloadsEnabled) {
-                DownloadsSwitchRow(checked = true, onCheckedChange = onSetDownloadsEnabled)
+                DownloadsSwitchRow(checked = true, hasMaps = state.installedRows.isNotEmpty(), onCheckedChange = onSetDownloadsEnabled)
             }
             UpdateSwitches(state, onSetMobileData, onSetAutoUpdate)
             ListRow(

@@ -532,14 +532,14 @@ data class DownloadRow(
 enum class FirstRunOfferKind {
     WORLD,
     REGION,
-    ROUTING,
     ELEVATION_30M,
 }
 
 /**
  * One thing first run offers to download. [parts] carries the parts the row
  * stands for, so the contours are named with their size inside the region row
- * rather than as a number the screen cannot explain.
+ * rather than as a number the screen cannot explain. A region is one archive, so
+ * its row carries every part and the size of the whole download.
  */
 @Serializable
 data class FirstRunOffer(

@@ -34,15 +34,6 @@ import java.util.Locale
  * (server-protocol.md section 2) and is drawn only when the server offers one.
  */
 object DownloadsScreen {
-    /** The parts a first-run region row stands for: base, search, elevation and contours. */
-    private val FIRST_RUN_REGION_KINDS =
-        setOf(
-            CatalogPartKind.MAP,
-            CatalogPartKind.SEARCH,
-            CatalogPartKind.ELEVATION,
-            CatalogPartKind.CONTOURS,
-        )
-
     /** The parts derived from the Copernicus DEM. */
     private val DEM_KINDS =
         setOf(
@@ -95,7 +86,11 @@ object DownloadsScreen {
             selected = selected,
             detectedRegion = detected,
             installedRows = rows.filter { it.isInstalled },
-            availableRows = rows.filterNot { it.isInstalled }.filterNot { it.region in offered },
+            // The world comes first: without it the map is blank when zoomed out.
+            availableRows =
+                rows
+                    .filterNot { it.isInstalled || it.region in offered }
+                    .sortedByDescending { it.kind == CatalogRegionKind.WORLD },
             firstRun = firstRun,
             mobileDataPolicy = data.mobileDataPolicy,
             waitingForWifi = data.transfers.any { it.state == DownloadTransferState.WAITING_FOR_WIFI },
@@ -229,30 +224,17 @@ object DownloadsScreen {
         val installedParts = installed?.parts.orEmpty()
         val atVersion = installed != null && installed.version == detected.version
 
-        val base = detected.parts.filter { it.kind in FIRST_RUN_REGION_KINDS }
-        if (base.isNotEmpty()) {
+        if (detected.parts.isNotEmpty()) {
             offers +=
                 FirstRunOffer(
                     kind = FirstRunOfferKind.REGION,
                     region = detected.id,
                     nameEn = detected.nameEn,
                     nameUk = detected.nameUk,
-                    bytes = base.sumOf { it.bytes },
-                    parts = base.map { part -> partRow(part, installedParts) },
-                    installed = atVersion && base.all { installedParts.contains(it.kind) },
+                    bytes = detected.bytes,
+                    parts = detected.parts.map { part -> partRow(part, installedParts) },
+                    installed = atVersion && detected.parts.all { installedParts.contains(it.kind) },
                     transfer = data.transfer(detected.id),
-                )
-        }
-        detected.parts.firstOrNull { it.kind == CatalogPartKind.ROUTING }?.let { routing ->
-            offers +=
-                FirstRunOffer(
-                    kind = FirstRunOfferKind.ROUTING,
-                    region = detected.id,
-                    nameEn = detected.nameEn,
-                    nameUk = detected.nameUk,
-                    bytes = routing.bytes,
-                    parts = listOf(partRow(routing, installedParts)),
-                    installed = atVersion && installedParts.contains(CatalogPartKind.ROUTING),
                 )
         }
         detected.addons.firstOrNull { it.kind == CatalogPartKind.ELEVATION_30M }?.takeIf { installed != null }?.let { addon ->

@@ -127,7 +127,6 @@ class DownloadsUiStringsTest {
                 "downloads_switch_label",
                 "downloads_first_run_title",
                 "downloads_world_overview",
-                "downloads_routing_for",
                 "downloads_elevation_30m_for",
                 "downloads_size_and_date",
                 "downloads_download",

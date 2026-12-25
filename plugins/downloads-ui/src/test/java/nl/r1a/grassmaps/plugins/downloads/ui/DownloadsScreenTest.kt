@@ -117,7 +117,6 @@ class DownloadsScreenTest {
             listOf(
                 FirstRunOfferKind.WORLD,
                 FirstRunOfferKind.REGION,
-                FirstRunOfferKind.ROUTING,
             ),
             state.firstRun.map { it.kind },
         )
@@ -135,15 +134,12 @@ class DownloadsScreenTest {
                 CatalogPartKind.SEARCH,
                 CatalogPartKind.ELEVATION,
                 CatalogPartKind.CONTOURS,
+                CatalogPartKind.ROUTING,
             ).sorted(),
             region.parts.map { it.kind }.sorted(),
         )
-        assertEquals(region.parts.sumOf { it.bytes }, region.bytes)
+        assertEquals("the row states the size of the whole archive it downloads", 210_943_205L, region.bytes)
         assertTrue(region.parts.all { it.bytes > 0 })
-
-        val routing = state.firstRun.single { it.kind == FirstRunOfferKind.ROUTING }
-        assertEquals(97_198_080L, routing.bytes)
-        assertEquals(listOf(CatalogPartKind.ROUTING), routing.parts.map { it.kind })
     }
 
     @Test
@@ -378,6 +374,21 @@ class DownloadsScreenTest {
 
         assertEquals(DownloadsDefaults.SERVER_URL, state.serverUrl)
         assertFalse(state.tokenPresent)
+    }
+
+    @Test
+    fun theWorldLeadsTheAvailableRowsOnceAnOblastIsOnThePhone() {
+        val state =
+            DownloadsScreen.state(
+                data =
+                    DownloadsData(
+                        catalog = CatalogTestData.withWorldAndAddon(),
+                        installed = listOf(InstalledPack(CatalogFixture.LVIV, CatalogFixture.VERSION)),
+                        serverUrl = SERVER,
+                    ),
+            )
+
+        assertEquals(CatalogFixture.WORLD_ID, state.availableRows.first().region)
     }
 
     @Test

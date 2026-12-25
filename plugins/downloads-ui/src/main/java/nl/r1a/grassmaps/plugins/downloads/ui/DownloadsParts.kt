@@ -125,6 +125,7 @@ internal fun Pill(
 @Composable
 internal fun DownloadsSwitchRow(
     checked: Boolean,
+    hasMaps: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val colors = LocalShellColors.current
@@ -144,7 +145,13 @@ internal fun DownloadsSwitchRow(
                     .padding(horizontal = CARD_PADDING_DP.dp)
             },
     ) {
-        BodyText(stringResource(if (checked) R.string.downloads_switch_on else R.string.downloads_switch_off_detail))
+        val detail =
+            when {
+                checked -> R.string.downloads_switch_on
+                hasMaps -> R.string.downloads_switch_off_detail
+                else -> R.string.downloads_switch_off_no_maps
+            }
+        BodyText(stringResource(detail))
         BodyText(stringResource(R.string.downloads_server_sees))
     }
 }

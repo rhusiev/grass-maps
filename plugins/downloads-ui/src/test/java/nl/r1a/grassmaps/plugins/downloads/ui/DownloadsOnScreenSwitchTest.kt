@@ -37,7 +37,9 @@ class DownloadsOnScreenSwitchTest {
         val source = File(PARTS_FILE).readText()
         val switch = source.substringAfter("internal fun DownloadsSwitchRow(").substringBefore("\n}")
 
-        assertTrue(switch.contains("if (checked) R.string.downloads_switch_on else R.string.downloads_switch_off_detail"))
+        assertTrue(switch.contains("checked -> R.string.downloads_switch_on"))
+        assertTrue(switch.contains("hasMaps -> R.string.downloads_switch_off_detail"))
+        assertTrue(switch.contains("else -> R.string.downloads_switch_off_no_maps"))
         assertTrue(switch.contains("stringResource(R.string.downloads_server_sees)"))
     }
 

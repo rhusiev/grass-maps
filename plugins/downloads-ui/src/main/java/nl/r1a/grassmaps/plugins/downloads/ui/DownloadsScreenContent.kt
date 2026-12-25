@@ -120,7 +120,11 @@ fun DownloadsScreenContent(
                     SearchResults(state, actions)
                 } else {
                     if (!state.downloadsEnabled) {
-                        DownloadsSwitchRow(checked = false, onCheckedChange = onSetDownloadsEnabled)
+                        DownloadsSwitchRow(
+                            checked = false,
+                            hasMaps = state.installedRows.isNotEmpty(),
+                            onCheckedChange = onSetDownloadsEnabled,
+                        )
                     }
                     Notices(state, onUseMobileDataNow, onToggleSettings)
                     if (state.outlines.isNotEmpty()) {
@@ -325,14 +329,12 @@ private fun FirstRunRow(
         when (offer.kind) {
             FirstRunOfferKind.WORLD -> stringResource(R.string.downloads_world_overview)
             FirstRunOfferKind.REGION -> name
-            FirstRunOfferKind.ROUTING -> stringResource(R.string.downloads_routing_for, name)
             FirstRunOfferKind.ELEVATION_30M -> stringResource(R.string.downloads_elevation_30m_for, name)
         }
     val detail =
         when (offer.kind) {
             FirstRunOfferKind.WORLD -> stringResource(R.string.downloads_world_detail)
             FirstRunOfferKind.REGION -> stringResource(R.string.downloads_you_are_here)
-            FirstRunOfferKind.ROUTING -> stringResource(R.string.downloads_routing_detail)
             FirstRunOfferKind.ELEVATION_30M -> stringResource(R.string.downloads_elevation_30m_detail)
         }
     val target = offer.downloadId ?: offer.region
@@ -350,11 +352,8 @@ private fun FirstRunRow(
         end = {
             when {
                 offer.transfer != null -> CancelButton { actions.onCancel(target) }
-
                 offer.installed -> UpToDate(stringResource(R.string.downloads_on_this_phone))
-
-                // The routing part comes inside the region's own package.
-                offer.kind != FirstRunOfferKind.ROUTING -> DownloadButton(title, actions.canDownload) { actions.onDownload(target) }
+                else -> DownloadButton(title, actions.canDownload) { actions.onDownload(target) }
             }
         },
     )
@@ -364,7 +363,6 @@ private fun offerIcon(kind: FirstRunOfferKind): ImageVector =
     when (kind) {
         FirstRunOfferKind.WORLD -> ShellIcons.Globe
         FirstRunOfferKind.REGION -> ShellIcons.Locate
-        FirstRunOfferKind.ROUTING -> ShellIcons.Route
         FirstRunOfferKind.ELEVATION_30M -> ShellIcons.Altitude
     }
 

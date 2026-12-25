@@ -24,8 +24,6 @@
     <string name="downloads_world_overview">Огляд світу</string>
     <string name="downloads_world_detail">Країни, головні дороги й міста всюди. Використовується при віддаленні та там, де область не завантажена</string>
     <string name="downloads_you_are_here">Ви тут, за GPS на цьому телефоні</string>
-    <string name="downloads_routing_for">Маршрутизація для %1$s</string>
-    <string name="downloads_routing_detail">Пішохідні та велосипедні напрямки</string>
     <string name="downloads_elevation_30m_for">Висоти 30 м для %1$s</string>
     <string name="downloads_elevation_30m_detail">Точніші висоти для аналізу треків і віджета висоти. Діє з наступного запуску</string>
 
@@ -83,6 +81,7 @@
     <string name="downloads_update_size">Оновити · %1$s</string>
     <string name="downloads_retry">Повторити</string>
     <string name="downloads_switch_off_detail">Вимкнено. Мапи на цьому телефоні працюють далі.</string>
+    <string name="downloads_switch_off_no_maps">Вимкнено. Увімкніть, щоб побачити мапи для завантаження.</string>
     <string name="downloads_server">Сервер мап</string>
     <string name="downloads_token_set">токен задано</string>
 </resources>

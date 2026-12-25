@@ -24,8 +24,6 @@
     <string name="downloads_world_overview">World overview</string>
     <string name="downloads_world_detail">Countries, main roads and cities everywhere. Used when zoomed out and where no oblast is loaded</string>
     <string name="downloads_you_are_here">You are here, by GPS on this phone</string>
-    <string name="downloads_routing_for">Routing for %1$s</string>
-    <string name="downloads_routing_detail">Walking and cycling directions</string>
     <string name="downloads_elevation_30m_for">30 m elevation for %1$s</string>
     <string name="downloads_elevation_30m_detail">Finer heights for track analysis and the altitude widget. Applies from the next start</string>
 
@@ -83,6 +81,7 @@
     <string name="downloads_update_size">Update · %1$s</string>
     <string name="downloads_retry">Retry</string>
     <string name="downloads_switch_off_detail">Off. The maps on this phone keep working.</string>
+    <string name="downloads_switch_off_no_maps">Off. Turn it on to see the maps you can download.</string>
     <string name="downloads_server">Map server</string>
     <string name="downloads_token_set">token set</string>
 </resources>

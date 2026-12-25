@@ -108,11 +108,8 @@ class DownloadsLegendAndPillsTest {
     fun everyFirstRunOfferKindDerivesFromItsOwnParts() {
         val world =
             FirstRunOffer(kind = FirstRunOfferKind.WORLD, region = "world", bytes = 1, parts = listOf(part(CatalogPartKind.MAP)))
-        val routing =
-            FirstRunOffer(kind = FirstRunOfferKind.ROUTING, region = "ua-46", bytes = 1, parts = listOf(part(CatalogPartKind.ROUTING)))
 
         assertEquals(listOf(CatalogPartKind.MAP), DownloadsScreen.partPills(world))
-        assertEquals(listOf(CatalogPartKind.ROUTING), DownloadsScreen.partPills(routing))
         assertTrue(DownloadsScreen.partPills(FirstRunOffer(kind = FirstRunOfferKind.REGION, region = "ua-46", bytes = 1)).isEmpty())
     }
 

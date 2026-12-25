@@ -15,7 +15,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -140,7 +140,7 @@ internal fun RouteWarningsEntry(
         horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WarningGlyphCircle(ROUTE_WARNING_SYMBOL, ENTRY_ICON_SIZE_DP)
+        WarningIconCircle(ShellIcons.Warning, ENTRY_ICON_SIZE_DP)
         Column(modifier = Modifier.weight(1f)) {
             BasicText(
                 text = content.title,
@@ -207,7 +207,7 @@ private fun WarningListRow(row: RouteWarningRowContent) {
         horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WarningGlyphCircle(routeWarningGlyphText(row.glyph), ROW_ICON_SIZE_DP)
+        WarningIconCircle(routeWarningIcon(row.glyph), ROW_ICON_SIZE_DP)
         Column(modifier = Modifier.weight(1f)) {
             BasicText(
                 text = row.kind,
@@ -234,8 +234,8 @@ private fun WarningListRow(row: RouteWarningRowContent) {
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun WarningGlyphCircle(
-    glyph: String,
+private fun WarningIconCircle(
+    icon: ImageVector,
     sizeDp: Int,
 ) {
     Box(
@@ -245,13 +245,8 @@ private fun WarningGlyphCircle(
                 .background(ROUTE_WARNING_ICON_BACKGROUND, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(
-            text = glyph,
-            style = TextStyle(color = ROUTE_WARNING_ICON_COLOR, fontSize = ENTRY_TITLE_FONT_SP.sp),
-            // The kind is written beside the pictogram; the character itself is
-            // decoration.
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        // The kind is written beside the pictogram, so the icon has no name of its own.
+        ShellIcon(icon = icon, tint = ROUTE_WARNING_ICON_COLOR, modifier = Modifier.size(WARNING_ICON_DP.dp))
     }
 }
 
@@ -350,19 +345,13 @@ internal fun routeWarningDetail(
         else -> null
     }
 
-/**
- * The design's pictograms as text glyphs, the same convention the navigation
- * alert banners use. The circle behind the glyph carries the colour.
- */
-internal fun routeWarningGlyphText(glyph: RouteWarningGlyph): String =
+internal fun routeWarningIcon(glyph: RouteWarningGlyph): ImageVector =
     when (glyph) {
-        RouteWarningGlyph.Ford -> "\u2248"
-        RouteWarningGlyph.Steps -> "\u2263"
-        RouteWarningGlyph.Barrier -> "\u2298"
-        RouteWarningGlyph.RailwayCrossing -> "\u2715"
-        RouteWarningGlyph.TramLevelCrossing -> "\u2716"
-        RouteWarningGlyph.PrivateWay -> "\u2297"
+        RouteWarningGlyph.Ford -> ShellIcons.Drop
+        RouteWarningGlyph.Steps -> ShellIcons.Steps
+        RouteWarningGlyph.Barrier -> ShellIcons.Barrier
+        RouteWarningGlyph.RailwayCrossing, RouteWarningGlyph.TramLevelCrossing -> ShellIcons.Crossing
+        RouteWarningGlyph.PrivateWay -> ShellIcons.Lock
     }
 
-/** The warning triangle the collapsed row draws before its text. */
-private const val ROUTE_WARNING_SYMBOL = "\u26A0"
+private const val WARNING_ICON_DP = 18

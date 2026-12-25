@@ -326,6 +326,13 @@ object ShellIcons {
     val Vibrate =
         pathIcon(name = "vibrate", strokes = "M10 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM4.5 9v6M19.5 9v6")
 
+    val Lock = pathIcon(name = "lock", strokes = "M6 10.5h12v9.5H6zM8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3M12 14.5v2")
+
+    val Steps = pathIcon(name = "steps", strokes = "M3.5 19.5h4.5v-4.5h4.5v-4.5h4.5V6h3.5")
+
+    /** Two posts and a beam: a gate, bollards or another barrier on the way. */
+    val Barrier = pathIcon(name = "barrier", strokes = "M5 6v14M19 6v14M5 9h14M5 14h14M9 14l3-5M14 14l3-5")
+
     /** Canon round 8 `upload`. */
     val Upload = pathIcon(name = "upload", strokes = "M12 15.5v-11M7 9l5-5 5 5M5 20h14")
 

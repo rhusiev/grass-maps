@@ -210,6 +210,9 @@
     <string name="nav_screen_off_route">Поза маршрутом</string>
     <string name="nav_screen_finding_route">Шукаємо новий маршрут…</string>
     <string name="nav_screen_keep_going">Рухайтеся далі - новий маршрут почнеться там, де ви є</string>
+    <string name="nav_screen_off_track">Поза треком</string>
+    <string name="nav_screen_off_track_distance">%1$s до треку</string>
+    <string name="nav_screen_off_track_strip">Дійдіть до лінії на мапі, щоб продовжити</string>
     <string name="nav_screen_paused">Призупинено</string>
     <string name="nav_screen_paused_detail">Навігацію призупинено</string>
     <string name="nav_screen_paused_strip">Без підказок, сповіщень і перерахунку до продовження</string>
@@ -218,8 +221,8 @@
     <string name="nav_screen_destination">Пункт призначення</string>
     <string name="nav_screen_camera_summary_all_on">автомасштаб, автоцентрування і 3D увімкнено</string>
     <string name="nav_screen_camera_summary_custom">камера для цієї поїздки</string>
-    <string name="nav_screen_alerts_summary_off">сповіщення вимкнено</string>
-    <string name="nav_screen_alerts_summary_on">сповіщення увімкнено</string>
+    <string name="nav_screen_alerts_summary_off">Усі вимкнено</string>
+    <string name="nav_screen_alerts_summary_on">Увімкнено</string>
     <string name="nav_screen_this_trip">Ця поїздка</string>
     <string name="nav_screen_alert_in">через %1$s</string>
     <string name="nav_screen_alert_no_fix">без сигналу %1$s</string>
@@ -249,7 +252,7 @@
     <string name="elevation_chart_axis_time_of_day">Час доби</string>
     <string name="elevation_chart_colour_slope">Нахил</string>
     <string name="elevation_chart_colour_altitude">Висота</string>
-    <string name="elevation_chart_legend_slope" formatted="false">вниз ... вгору % · шкала походів</string>
+    <string name="elevation_chart_legend_slope" formatted="false">Від крутого спуску до крутого підйому</string>
     <string name="elevation_chart_legend_altitude">%1$s м низько ... %2$s м високо</string>
     <string name="elevation_chart_legend_altitude_feet">%1$s футів низько ... %2$s футів високо</string>
     <string name="elevation_chart_details_show">Показати подробиці</string>

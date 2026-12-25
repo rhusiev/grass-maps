@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,7 +86,7 @@ import org.maplibre.compose.map.MapEvent as EngineEvent
 internal class MapHostState(
     initialStyle: StyleSpec,
     initialCamera: Camera,
-    val ageLabel: PuckAgeFormatter = PuckAgeFormatter.None,
+    ageLabel: PuckAgeFormatter = PuckAgeFormatter.None,
     appTiles: Map<SourceId, MapTileSource> = emptyMap(),
     sourceResolver: (SourceId) -> String?,
 ) {
@@ -97,6 +98,9 @@ internal class MapHostState(
     val layers = mutableStateOf<List<OwnedLayer>>(emptyList())
     val puck = mutableStateOf<PuckDisplay?>(null)
     val puckAnimating = mutableStateOf(false)
+
+    /** Replaced when the app language changes, because the session outlives that change. */
+    val ageLabel = mutableStateOf(ageLabel)
 
     /** True once the engine reports the base style loaded. */
     val styleReady = mutableStateOf(false)
@@ -510,6 +514,7 @@ fun rememberMapSurface(
                 it.labels.value = labels.value
             }
         }
+    SideEffect { session.ageLabel.value = ageLabel }
     LaunchedEffect(session, labels) { labels.collect { session.labels.value = it } }
     val state =
         rememberMapState(

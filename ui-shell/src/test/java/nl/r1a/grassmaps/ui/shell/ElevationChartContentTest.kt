@@ -327,10 +327,10 @@ class ElevationChartContentTest {
         assertEquals(listOf("Slope", "Altitude"), english.colours.map { it.label })
         assertEquals(listOf(true, false), english.colours.map { it.selected })
         assertEquals(listOf(false, true), englishAltitude.colours.map { it.selected })
-        assertEquals("down ... up % · hike scale", english.legend.caption)
+        assertEquals("Steep down to steep up", english.legend.caption)
         assertEquals("300 m low ... 340 m high", englishAltitude.legend.caption)
         assertEquals(listOf("Нахил", "Висота"), ukrainian.colours.map { it.label })
-        assertEquals("вниз ... вгору % · шкала походів", ukrainian.legend.caption)
+        assertEquals("Від крутого спуску до крутого підйому", ukrainian.legend.caption)
         assertEquals("300 м низько ... 340 м високо", ukrainianAltitude.legend.caption)
         assertEquals((0 until ELEVATION_COLOUR_BINS).toList(), english.legend.bins)
         assertEquals((0 until ELEVATION_COLOUR_BINS).toList(), englishAltitude.legend.bins)
@@ -502,7 +502,7 @@ class ElevationChartContentTest {
                 "elevation_chart_axis_time_of_day" to "Time of day",
                 "elevation_chart_colour_slope" to "Slope",
                 "elevation_chart_colour_altitude" to "Altitude",
-                "elevation_chart_legend_slope" to "down ... up % · hike scale",
+                "elevation_chart_legend_slope" to "Steep down to steep up",
                 "elevation_chart_legend_altitude" to "%1\$s m low ... %2\$s m high",
                 "elevation_chart_legend_altitude_feet" to "%1\$s ft low ... %2\$s ft high",
                 "unit_distance_metres" to "%1\$s m",
@@ -524,7 +524,7 @@ class ElevationChartContentTest {
                 "elevation_chart_axis_time_of_day" to "Час доби",
                 "elevation_chart_colour_slope" to "Нахил",
                 "elevation_chart_colour_altitude" to "Висота",
-                "elevation_chart_legend_slope" to "вниз ... вгору % · шкала походів",
+                "elevation_chart_legend_slope" to "Від крутого спуску до крутого підйому",
                 "elevation_chart_legend_altitude" to "%1\$s м низько ... %2\$s м високо",
                 "unit_distance_metres" to "%1\$s м",
                 "unit_distance_kilometres" to "%1\$s км",

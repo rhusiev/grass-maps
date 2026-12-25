@@ -245,7 +245,7 @@ private fun MarkerLayerSlot(
             }
         }
     key(session.styleGeneration.value, styleReady) {
-        LocationPuckLayer(puck, accuracyRadius, session.ageLabel)
+        LocationPuckLayer(puck, accuracyRadius, session.ageLabel.value)
     }
 }
 

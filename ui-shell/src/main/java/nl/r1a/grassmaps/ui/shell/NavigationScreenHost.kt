@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -1051,10 +1052,11 @@ private fun SectionLabel(
 }
 
 @Composable
-private fun SheetHandle(colors: ShellColors) {
+private fun ColumnScope.SheetHandle(colors: ShellColors) {
     Box(
         modifier =
             Modifier
+                .align(Alignment.CenterHorizontally)
                 .padding(top = 9.dp, bottom = 10.dp)
                 .width(SHEET_HANDLE_WIDTH_DP.dp)
                 .height(SHEET_HANDLE_HEIGHT_DP.dp)

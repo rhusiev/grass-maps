@@ -22,6 +22,8 @@ class PlaceCardEtaTest {
                 UnitStrings.DISTANCE_KILOMETRES to "%1\$s km",
                 "route_preview_minutes" to "%1\$s min",
                 "route_preview_hours_minutes" to "%1\$s h %2\$s min",
+                "compass_n" to "N",
+                "compass_s" to "S",
                 PLACE_CARD_TIME_ESTIMATE to "≈ %1\$s",
             ),
         )
@@ -35,17 +37,27 @@ class PlaceCardEtaTest {
         assertEquals(1_111.949, greatCircleMeters(origin, destination), 0.01)
 
         val eta = { profile: RouteProfile -> placeCardEta(origin, destination, profile, UnitSystem.Metric, strings, Locale.US) }
-        assertEquals(PlaceCardEta("1.1 km", "≈ 15 min"), eta(RouteProfile.Walk))
-        assertEquals(PlaceCardEta("1.1 km", "≈ 17 min"), eta(RouteProfile.Hike))
-        assertEquals(PlaceCardEta("1.1 km", "≈ 5 min"), eta(RouteProfile.Bike))
+        assertEquals(PlaceCardEta("1.1 km N", "≈ 15 min"), eta(RouteProfile.Walk))
+        assertEquals(PlaceCardEta("1.1 km N", "≈ 17 min"), eta(RouteProfile.Hike))
+        assertEquals(PlaceCardEta("1.1 km N", "≈ 5 min"), eta(RouteProfile.Bike))
     }
 
     @Test
     fun aFarPlaceKeepsItsDistanceButGetsNoTime() {
         val eta = placeCardEta(GeoPoint(49.84, 24.03), GeoPoint(48.62, 24.55), RouteProfile.Walk, UnitSystem.Metric, strings, Locale.US)
 
-        assertEquals("140 km", eta?.distanceText?.replace(Regex("\\.\\d+"), ""))
+        assertEquals("140 km S", eta?.distanceText?.replace(Regex("\\.\\d+"), ""))
         assertNull(eta?.timeText)
+    }
+
+    @Test
+    fun theDirectionPointsFromTheUserToThePlace() {
+        val lviv = GeoPoint(49.84, 24.03)
+
+        assertEquals("compass_n", compassKey(lviv, GeoPoint(49.85, 24.03)))
+        assertEquals("compass_ne", compassKey(lviv, GeoPoint(49.85, 24.0455)))
+        assertEquals("compass_w", compassKey(lviv, GeoPoint(49.84, 24.02)))
+        assertEquals("compass_nw", compassKey(lviv, GeoPoint(49.85, 24.0145)))
     }
 
     @Test

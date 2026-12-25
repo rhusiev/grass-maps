@@ -11,6 +11,7 @@ import nl.r1a.grassmaps.plugin.api.model.PlaceOpeningState
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
 import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
+import java.net.URLDecoder
 import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -283,9 +284,17 @@ private fun List<PlaceCardEntry>.rows(strings: Strings): List<PlaceCardRow> =
         if (label == null || value == null) {
             null
         } else {
-            PlaceCardRow(label = label, value = value, link = entry.link)
+            val shown = if (entry.link?.action == PlaceCardAction.OPEN_WEBSITE) readableAddress(value) else value
+            PlaceCardRow(label = label, value = shown, link = entry.link)
         }
     }
+
+/** A web address as people read it: no scheme, and "%D0%9F" as the letter it stands for. */
+internal fun readableAddress(address: String): String {
+    val short = address.substringAfter("://").removeSuffix("/")
+    // The decoder reads "+" as a space, which it is not in a path.
+    return runCatching { URLDecoder.decode(short.replace("+", "%2B"), Charsets.UTF_8.name()) }.getOrDefault(short)
+}
 
 private fun List<PlaceCardShortcut>.shortcutRows(strings: Strings): List<PlaceCardShortcutRow> =
     mapNotNull { shortcut ->

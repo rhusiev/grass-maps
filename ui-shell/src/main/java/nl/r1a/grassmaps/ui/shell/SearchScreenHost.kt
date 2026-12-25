@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -301,6 +302,7 @@ fun SearchScreenHost(
                                 icon = ShellIcons.Clock,
                                 iconTint = if (openNow) colors.accent else null,
                                 selected = openNow,
+                                toggles = true,
                                 onClick = { onOpenNowChange(!openNow) },
                             )
                         }
@@ -793,13 +795,19 @@ private fun SearchChip(
     icon: ImageVector,
     iconTint: Color? = null,
     selected: Boolean = false,
+    /** Whether a tap switches the chip on and off, so that a screen reader says its state. */
+    toggles: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = LocalShellColors.current
     val fill = if (selected) colors.selectedChip else colors.surface
     val label = if (selected) inkOn(fill, colors) else colors.ink
     val pressable =
-        if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
+        when {
+            onClick == null -> Modifier
+            toggles -> Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+            else -> Modifier.clickable(role = Role.Button, onClick = onClick)
+        }
     Box(
         modifier =
             Modifier

@@ -196,6 +196,14 @@
     <string name="nav_screen_off_track">Off the track</string>
     <string name="nav_screen_off_track_distance">%1$s to the track</string>
     <string name="nav_screen_off_track_strip">Go to the line on the map to continue</string>
+    <string name="compass_n">N</string>
+    <string name="compass_ne">NE</string>
+    <string name="compass_e">E</string>
+    <string name="compass_se">SE</string>
+    <string name="compass_s">S</string>
+    <string name="compass_sw">SW</string>
+    <string name="compass_w">W</string>
+    <string name="compass_nw">NW</string>
     <string name="nav_screen_paused">Paused</string>
     <string name="nav_screen_paused_strip">No guidance, alerts or rerouting until you resume</string>
     <string name="nav_screen_arrived">Arrived</string>

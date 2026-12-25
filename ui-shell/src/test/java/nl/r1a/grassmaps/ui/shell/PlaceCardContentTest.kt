@@ -21,6 +21,16 @@ import java.util.Locale
  */
 class PlaceCardContentTest {
     @Test
+    fun aWebAddressReadsAsWords() {
+        assertEquals(
+            "uk.wikipedia.org/wiki/Під_орлом",
+            readableAddress("https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D0%B4_%D0%BE%D1%80%D0%BB%D0%BE%D0%BC"),
+        )
+        assertEquals("example.com/a+b", readableAddress("http://example.com/a+b/"))
+        assertEquals("example.com/100%", readableAddress("example.com/100%"))
+    }
+
+    @Test
     fun aBrandThatRepeatsTheNameIsNotAnotherRow() {
         fun rows(name: String) =
             placeCardContent(

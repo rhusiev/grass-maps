@@ -7,12 +7,14 @@ import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.unit.UnitText
 import java.util.Locale
 import kotlin.math.asin
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The straight-line distance and the travel-time estimate on the place card
+ * The straight-line distance with its compass direction and the travel-time estimate on the place card
  * (T-0612). Both come from local arithmetic: opening a card never calls the
  * router. [timeText] is marked as an estimate, because the distance is
  * straight-line and the pace is fixed; it is null for a trip of over
@@ -60,6 +62,21 @@ internal fun greatCircleMeters(
     return 2.0 * PlaceCardEta.EARTH_RADIUS_METERS * asin(sqrt(halfChord.coerceIn(0.0, 1.0)))
 }
 
+/** The one of eight compass directions that points from [origin] to [destination]. */
+internal fun compassKey(
+    origin: GeoPoint,
+    destination: GeoPoint,
+): String {
+    val fromLat = Math.toRadians(origin.latitude)
+    val toLat = Math.toRadians(destination.latitude)
+    val deltaLon = Math.toRadians(destination.longitude - origin.longitude)
+    val bearing = Math.toDegrees(atan2(sin(deltaLon) * cos(toLat), cos(fromLat) * sin(toLat) - sin(fromLat) * cos(toLat) * cos(deltaLon)))
+    return COMPASS_KEYS[(bearing / DEGREES_PER_DIRECTION).roundToInt().mod(COMPASS_KEYS.size)]
+}
+
+private val COMPASS_KEYS = listOf("n", "ne", "e", "se", "s", "sw", "w", "nw").map { "compass_$it" }
+private const val DEGREES_PER_DIRECTION = 45.0
+
 /**
  * The estimate for one place, or null when either end of the trip is unknown.
  *
@@ -81,7 +98,7 @@ internal fun placeCardEta(
     val meters = greatCircleMeters(origin, destination)
     val seconds = meters / profile.estimateMetersPerSecond()
     return PlaceCardEta(
-        distanceText = UnitText.distance(meters, units, strings, locale),
+        distanceText = "${UnitText.distance(meters, units, strings, locale)} ${strings.resolve(compassKey(origin, destination))}",
         timeText =
             seconds
                 .takeIf { it <= PlaceCardEta.MAX_SECONDS }

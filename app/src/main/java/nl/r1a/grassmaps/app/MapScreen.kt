@@ -2040,7 +2040,11 @@ private fun MapContent(
             }
             if (!navigationActive) {
                 mapLoadNotice(bundle.sources.hasMapData, mapDrawn)?.let { notice ->
-                    GlassNotice(text = stringResource(notice.text), modifier = Modifier)
+                    if (notice == MapLoadNotice.NoMapData) {
+                        NoMapCard(onDownload = DownloadsScreenSession::show)
+                    } else {
+                        GlassNotice(text = stringResource(notice.text), modifier = Modifier)
+                    }
                 }
             }
             bundle.sources.regionProblem?.let { problem ->
@@ -4157,6 +4161,52 @@ private fun followButton(
             )
         }
     }
+
+/** A phone without any map: what is missing and the one step that fixes it. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun NoMapCard(onDownload: () -> Unit) {
+    val colors = LocalShellColors.current
+    val shape = RoundedCornerShape(NO_MAP_CORNER_DP.dp)
+    Column(
+        modifier =
+            Modifier
+                .padding(horizontal = NO_MAP_PADDING_DP.dp)
+                .widthIn(max = NO_MAP_WIDTH_DP.dp)
+                .sheetSurface(shape)
+                .clip(shape)
+                .background(colors.surface)
+                .padding(NO_MAP_PADDING_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(NO_MAP_PADDING_DP.dp),
+    ) {
+        BasicText(
+            text = stringResource(MapLoadNotice.NoMapData.text),
+            style = TextStyle(color = colors.ink, fontSize = NO_MAP_TEXT_SP.sp),
+        )
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = NO_MAP_BUTTON_DP.dp)
+                    .clip(RoundedCornerShape((NO_MAP_BUTTON_DP / 2).dp))
+                    .background(colors.accent)
+                    .clickable(role = Role.Button, onClick = onDownload)
+                    .padding(horizontal = NO_MAP_PADDING_DP.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(
+                text = stringResource(R.string.map_no_data_download),
+                style = TextStyle(color = colors.onAccent, fontSize = NO_MAP_TEXT_SP.sp, fontWeight = FontWeight.SemiBold),
+            )
+        }
+    }
+}
+
+private const val NO_MAP_CORNER_DP = 20
+private const val NO_MAP_PADDING_DP = 16
+private const val NO_MAP_WIDTH_DP = 360
+private const val NO_MAP_TEXT_SP = 16
+private const val NO_MAP_BUTTON_DP = 48
 
 @Suppress("ktlint:standard:function-naming")
 @Composable

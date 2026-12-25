@@ -137,10 +137,24 @@ private fun turnCard(
     val distance =
         next?.distanceMeters?.let { UnitText.distance(it, input.units, strings, locale) }
             ?: fallback?.distanceToInstructionMeters?.let { UnitText.distance(it, input.units, strings, locale) }
-            ?: DASH
-    val street = next?.let { it.streetName ?: it.title } ?: fallback?.text.orEmpty()
+            ?: UnitText.distance(input.state.remainingDistanceMeters, input.units, strings, locale)
+    // A followed track has no turns, so its card counts down to the end of the line.
+    val street = next?.let { it.streetName ?: it.title } ?: fallback?.text ?: destination
     val arrow = next?.let { turnArrow(it.maneuver, it.title) } ?: NavigationTurnArrow.Straight
     return when (status) {
+        NavigationScreenStatus.OffRoute if !input.state.reroutes -> {
+            val away = UnitText.distance(input.state.distanceFromRouteMeters, input.units, strings, locale)
+            NavigationTurnCard(
+                status = status,
+                distance = distance,
+                street = street,
+                arrow = NavigationTurnArrow.Reroute,
+                title = strings.resolve(NavigationScreenStrings.OFF_TRACK),
+                detail = strings.resolve(NavigationScreenStrings.OFF_TRACK_DISTANCE, listOf(away)),
+                strip = strings.resolve(NavigationScreenStrings.OFF_TRACK_STRIP),
+            )
+        }
+
         NavigationScreenStatus.OffRoute -> {
             NavigationTurnCard(
                 status = status,
@@ -480,6 +494,5 @@ private val WAY_ALERT_KINDS =
 private val PROXIMITY_ALERT_KINDS =
     setOf(AlertKind.Favourite, AlertKind.TrackWaypoint, AlertKind.Poi)
 private val ARRIVAL_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
-private const val DASH = "–"
 private const val DEFAULT_PROFILE = "walk"
 private const val MILLIS_PER_SECOND = 1_000L

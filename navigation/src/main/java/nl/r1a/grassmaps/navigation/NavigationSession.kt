@@ -559,6 +559,7 @@ class NavigationSession(
             rerouteCount = rerouteCount,
             lastRerouteMillis = lastRerouteMillis,
             profile = profile,
+            reroutes = config.reroute,
         )
     }
 

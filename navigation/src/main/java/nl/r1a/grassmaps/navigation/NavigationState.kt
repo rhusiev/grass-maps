@@ -68,6 +68,8 @@ data class NavigationState(
     val rerouteCount: Int = 0,
     val lastRerouteMillis: Long? = null,
     val profile: RouteProfile? = null,
+    /** False when the session keeps to its line and never replaces it, as for a followed track. */
+    val reroutes: Boolean = true,
 )
 
 /** Evidence from one completed replay or live session. */

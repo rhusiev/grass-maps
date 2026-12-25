@@ -244,6 +244,26 @@ class NavigationScreenMappingTest {
     }
 
     @Test
+    fun offAFollowedTrackTheCardGivesTheWayBackAndPromisesNoNewRoute() {
+        val state = state(relation = RouteRelation.OffRoute).copy(reroutes = false, distanceFromRouteMeters = 2_841.7)
+        val screen = screen(state = state, panel = null)
+
+        assertEquals(NavigationScreenStatus.OffRoute, screen.status)
+        assertEquals("Off the track", screen.turn.title)
+        assertEquals("2.8 km to the track", screen.turn.detail)
+        assertEquals("Go to the line on the map to continue", screen.turn.strip)
+    }
+
+    @Test
+    fun onAFollowedTrackTheCardCountsDownToTheEndOfTheLine() {
+        val screen = screen(state = state(remainingDistance = 800.0).copy(reroutes = false), panel = null)
+
+        assertEquals("800 m", screen.turn.distance)
+        assertEquals("Lviv Opera", screen.turn.street)
+        assertEquals(NavigationTurnArrow.Straight, screen.turn.arrow)
+    }
+
+    @Test
     fun arrivalShowsTheArrivalCardAndDestination() {
         val state = state(phase = NavigationPhase.Arrived, remainingDistance = 0.0, remainingDuration = 0.0)
         val screen = screen(state = state, panel = panel(state, along = 1000.0))
@@ -560,6 +580,9 @@ class NavigationScreenMappingTest {
                 "nav_screen_off_route" to "Off route",
                 "nav_screen_finding_route" to "Finding a new route…",
                 "nav_screen_keep_going" to "Keep going - the new route starts where you are",
+                "nav_screen_off_track" to "Off the track",
+                "nav_screen_off_track_distance" to "%1\$s to the track",
+                "nav_screen_off_track_strip" to "Go to the line on the map to continue",
                 "nav_screen_paused" to "Paused",
                 "nav_screen_paused_detail" to "Navigation paused",
                 "nav_screen_paused_strip" to "No guidance, alerts or rerouting until you resume",

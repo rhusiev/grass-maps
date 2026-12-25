@@ -109,8 +109,8 @@ data class RouteAlternativeCard(
  * [times] and [ascentMeters] are keyed by option index. Pass the terrain time of
  * every route or of none: one route's terrain time against another's flat time
  * would name a saving that is not there. A missing index or a non-positive
- * value means the engine gave no ascent for that route; neither the ascent
- * field nor a climb benefit is then invented.
+ * value means the engine gave no ascent for that route; a climb benefit is then
+ * not invented, and every card shows its distance, so the cards stay comparable.
  */
 fun routeAlternativeCards(
     state: RoutePlanState,
@@ -122,6 +122,7 @@ fun routeAlternativeCards(
     fun seconds(index: Int): Double = canonicalDurationSeconds(state.options[index], times[index])
 
     fun climb(index: Int): Double? = ascentMeters[index]?.takeIf { it.isFinite() && it > 0.0 }
+    val climbsKnown = state.options.indices.all { climb(it) != null }
     return state.options.mapIndexed { index, option ->
         RouteAlternativeCard(
             index = index,
@@ -134,7 +135,10 @@ fun routeAlternativeCards(
                 },
             time = routePlanAlternativeText(seconds(index), strings),
             distance = UnitText.distance(option.distanceMeters, units, strings),
-            ascent = climb(index)?.let { strings.resolve(ASCENT_KEY, listOf(UnitText.elevation(it, units, strings))) },
+            ascent =
+                climb(index)
+                    .takeIf { climbsKnown }
+                    ?.let { strings.resolve(ASCENT_KEY, listOf(UnitText.elevation(it, units, strings))) },
         )
     }
 }

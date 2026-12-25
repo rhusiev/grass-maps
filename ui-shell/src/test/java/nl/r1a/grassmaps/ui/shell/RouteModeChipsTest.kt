@@ -117,6 +117,15 @@ class RouteModeChipsTest {
     }
 
     @Test
+    fun aMissingClimbPutsTheDistanceOnEveryCardSoTheyStayComparable() {
+        val state = READY.copy(options = listOf(READY.options.first(), option(DURATION_SECONDS)))
+
+        val cards = routeAlternativeCards(state, strings(), ascentMeters = mapOf(0 to 0.0, 1 to 3.0))
+
+        assertEquals(cards.map { it.distance }, cards.map { it.detail })
+    }
+
+    @Test
     fun noBenefitOrAscentIsInventedWhenTheEngineSuppliesNoData() {
         val slower = option(DURATION_SECONDS + 60.0)
         val state = READY.copy(options = listOf(READY.options.first(), slower), selectedIndex = 0)

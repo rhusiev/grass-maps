@@ -227,6 +227,18 @@ class NavigationScreenMappingTest {
     }
 
     @Test
+    fun aTripPausedBehindAMissedStopStillGivesTheWayBackToIt() {
+        val state = state(phase = NavigationPhase.Paused).copy(distanceFromRouteMeters = 105.0, stopMissed = true)
+        val screen = screen(state = state, panel = panel(state, along = 200.0))
+
+        assertEquals("Paused", screen.turn.title)
+        assertEquals("105 m to your stop", screen.turn.detail)
+        assertNull("the way back is on the card", screen.readout.stopDistance)
+        assertNull(screen.readout.stopTime)
+        assertNull(screen.readout.stopName)
+    }
+
+    @Test
     fun offRouteUsesTheAmberCardAndHidesTheStop() {
         val state = state(relation = RouteRelation.OffRoute).copy(distanceFromRouteMeters = 60.0)
         val screen = screen(state = state, panel = panel(state, along = 200.0))

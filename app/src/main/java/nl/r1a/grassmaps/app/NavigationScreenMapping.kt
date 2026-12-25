@@ -197,6 +197,13 @@ private fun turnCard(
                 street = street,
                 arrow = NavigationTurnArrow.Pause,
                 title = strings.resolve(NavigationScreenStrings.PAUSED),
+                // The step's own text looks ahead, but a missed stop is behind.
+                detail =
+                    if (input.state.stopMissed) {
+                        strings.resolve(NavigationScreenStrings.STOP_MISSED_DISTANCE, listOf(away))
+                    } else {
+                        null
+                    },
                 strip = strings.resolve(NavigationScreenStrings.PAUSED_STRIP),
             )
         }
@@ -240,7 +247,10 @@ private fun readout(
     strings: Strings,
     locale: Locale,
 ): NavigationReadout {
-    val showStop = status == NavigationScreenStatus.Following || status == NavigationScreenStatus.Paused
+    // The engine measures ahead along the route, so a missed stop has only the turn card's distance back.
+    val showStop =
+        !input.state.stopMissed &&
+            (status == NavigationScreenStatus.Following || status == NavigationScreenStatus.Paused)
     val stopDistance =
         input.panel?.entries?.firstOrNull { it.field == GuidancePanelField.NextStopDistance }
     val stopTime =

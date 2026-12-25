@@ -3,6 +3,7 @@ package nl.r1a.grassmaps.navigation
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StepTurnBackTest {
@@ -10,9 +11,14 @@ class StepTurnBackTest {
     fun aUserWhoWalksBackFromADeadEndHasPassedItsStop() {
         val turnBack = StepTurnBack(listOf(OUT, OUT.reversed()))
 
-        val answers = listOf(60.0, 20.0, 3.0, 9.0, 17.9, 18.0).map { turnBack.isTurnedBack(0, it) }
+        val answers = listOf(60.0, 20.0, 9.0, 17.9, 24.0).map { turnBack.isTurnedBack(0, it) }
 
-        assertEquals(listOf(false, false, false, false, false, true), answers)
+        assertEquals(listOf(false, false, false, false, true), answers)
+    }
+
+    @Test
+    fun aStopAtADeadEndIsPassedAsSoonAsItIsReached() {
+        assertTrue(StepTurnBack(listOf(OUT, OUT.reversed())).isTurnedBack(0, 5.0))
     }
 
     @Test

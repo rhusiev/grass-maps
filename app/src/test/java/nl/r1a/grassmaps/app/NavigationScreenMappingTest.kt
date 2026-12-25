@@ -220,6 +220,7 @@ class NavigationScreenMappingTest {
 
         assertEquals(NavigationScreenStatus.Paused, screen.status)
         assertEquals("Paused", screen.turn.title)
+        assertNull("a paused trip has no arrival time", screen.trip.arrivalTime)
         assertNull("the title says it once", screen.turn.detail)
         assertEquals("No guidance, alerts or rerouting until you resume", screen.turn.strip)
         assertEquals(NavigationTurnArrow.Pause, screen.turn.arrow)

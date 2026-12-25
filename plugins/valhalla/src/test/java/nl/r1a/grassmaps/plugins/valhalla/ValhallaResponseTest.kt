@@ -89,6 +89,25 @@ class ValhallaResponseTest {
     }
 
     @Test
+    fun theDestinationAheadDoesNotClaimTheArrival() {
+        val shape = Polyline6.encode(listOf(GeoPoint(49.8419, 24.0316), GeoPoint(49.8400, 24.0300)))
+        val arrival = """[{"type": 4, "instruction": "You have arrived at your destination.", "length": 0.0, "time": 0.0}]"""
+        val body =
+            """{"trip": {"legs": [{"summary": {"length": 0.2, "time": 150.0}, "shape": "$shape", "maneuvers": $arrival}]}}"""
+
+        fun text(language: String) =
+            (ValhallaResponse.parse(body, language) as Outcome.Success<List<Route>>)
+                .value
+                .single()
+                .instructions
+                .single()
+                .text
+
+        assertEquals("Your destination is ahead.", text("en-US"))
+        assertEquals("Пункт призначення попереду.", text("uk-UA"))
+    }
+
+    @Test
     fun alternatesBecomeExtraRoutes() {
         val shape = Polyline6.encode(listOf(GeoPoint(49.8419, 24.0316), GeoPoint(49.8400, 24.0300)))
         val body =

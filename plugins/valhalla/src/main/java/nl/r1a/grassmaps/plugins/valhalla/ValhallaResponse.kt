@@ -33,6 +33,11 @@ internal object ValhallaResponse {
             "6" to "Проміжна точка ліворуч.",
         )
 
+    /** Shown on the way there, where Valhalla's own text already claims the arrival. */
+    private const val DESTINATION_TYPE = "4"
+    private const val DESTINATION_TEXT_EN = "Your destination is ahead."
+    private const val DESTINATION_TEXT_UK = "Пункт призначення попереду."
+
     /** Reads a response whose texts were requested in [language], a Valhalla locale tag. */
     fun parse(
         raw: String,
@@ -71,7 +76,9 @@ internal object ValhallaResponse {
         var durationSeconds = 0.0
         var distanceAlongRouteMeters = 0.0
 
-        val stopTexts = if (language == ValhallaRequest.DEFAULT_LANGUAGE) STOP_TEXTS_EN else STOP_TEXTS_UK
+        val english = language == ValhallaRequest.DEFAULT_LANGUAGE
+        val stopTexts = if (english) STOP_TEXTS_EN else STOP_TEXTS_UK
+        val destinationText = if (english) DESTINATION_TEXT_EN else DESTINATION_TEXT_UK
         legs.forEachIndexed { legIndex, leg ->
             val legSummary = leg.objectValue("summary")
             val legDistance = (legSummary?.doubleValue("length") ?: 0.0) * METRES_PER_KILOMETRE
@@ -104,10 +111,11 @@ internal object ValhallaResponse {
             for (maneuver in leg.arrayValue("maneuvers").orEmpty().filterIsInstance<JsonObject>()) {
                 val type = maneuver.stringValue("type")
                 // Valhalla ends every leg at "your destination", a stop's too.
-                val stopText = if (legIndex < legs.lastIndex) stopTexts[type] else null
+                val endText =
+                    if (legIndex < legs.lastIndex) stopTexts[type] else destinationText.takeIf { type == DESTINATION_TYPE }
                 instructions +=
                     RouteInstruction(
-                        text = stopText ?: maneuver.stringValue("instruction").orEmpty(),
+                        text = endText ?: maneuver.stringValue("instruction").orEmpty(),
                         streetName = maneuver.stringValue("street_name"),
                         distanceAlongRouteMeters = distanceAlongRouteMeters,
                         durationSeconds = maneuver.doubleValue("time") ?: 0.0,

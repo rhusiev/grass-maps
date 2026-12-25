@@ -649,12 +649,14 @@ private fun TripSheetRows(
     onCamera: () -> Unit,
     onAlerts: () -> Unit,
 ) {
+    val live = state.status != NavigationScreenStatus.OffRoute
     TripRow(
         icon = ShellIcons.Flag,
         title = state.trip.destination,
         detail = TripDetail(state.trip, strings),
         trailing = state.trip.remainingTime,
         colors = colors,
+        live = live,
     )
     state.readout.stopName?.let { name ->
         TripRow(
@@ -669,6 +671,7 @@ private fun TripSheetRows(
             detail = state.readout.stopDistance,
             trailing = state.readout.stopTime,
             colors = colors,
+            live = live,
         )
     }
     Spacer(Modifier.height(8.dp))
@@ -849,6 +852,7 @@ private fun SettingsSheet(
     }
 }
 
+/** One end of the trip. Off the route [trailing] is the last time known, not a [live] one. */
 @Composable
 private fun TripRow(
     icon: ImageVector,
@@ -856,6 +860,7 @@ private fun TripRow(
     detail: String?,
     trailing: String?,
     colors: ShellColors,
+    live: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
@@ -875,7 +880,7 @@ private fun TripRow(
         trailing?.let {
             BasicText(
                 text = it,
-                style = TextStyle(color = colors.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = if (live) colors.ink else colors.muted, fontSize = 18.sp, fontWeight = FontWeight.Bold),
             )
         }
     }

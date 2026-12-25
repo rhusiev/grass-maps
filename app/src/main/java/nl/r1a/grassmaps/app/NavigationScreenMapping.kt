@@ -297,7 +297,11 @@ private fun trip(
     NavigationTripSummary(
         destination = destination,
         remainingDistance = UnitText.distance(input.state.remainingDistanceMeters, input.units, strings, locale),
-        arrivalTime = input.state.etaEpochMillis?.let { formatArrival(it, zone) },
+        // A paused trip has no arrival time: the old one would pass by on the clock.
+        arrivalTime =
+            input.state.etaEpochMillis
+                ?.takeIf { status != NavigationScreenStatus.Paused }
+                ?.let { formatArrival(it, zone) },
         remainingTime = guidanceDurationText(input.state.remainingDurationSeconds, strings),
         profile =
             input.state.profile

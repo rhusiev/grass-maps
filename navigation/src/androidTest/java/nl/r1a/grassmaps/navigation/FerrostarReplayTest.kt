@@ -190,9 +190,32 @@ class FerrostarReplayTest {
 
             val states = follow(route, fixes)
 
-            for ((along, fix) in alongs.zip(fixes).filter { (along, _) -> along >= 320.0 }) {
+            for ((along, fix) in alongs.zip(fixes).filter { (along, _) -> along >= 300.0 }) {
                 val state = states.getValue(fix.timeMillis)
                 assertEquals("at $along m", "Destination", state.nextInstruction?.text)
+                assertEquals("at $along m", 600.0 - along, state.remainingDistanceMeters, METRES_TOLERANCE)
+            }
+        }
+
+    @Test
+    fun aGapInTheFixesContinuesAtTheLaterStepWithoutAnOffRouteCard() =
+        runBlocking {
+            val route =
+                viaRoute().copy(
+                    segments = emptyList(),
+                    instructions =
+                        listOf(0.0, 150.0, 300.0, 450.0).map { RouteInstruction("Turn at $it", null, it, 150.0, "10") } +
+                            RouteInstruction("Destination", null, 600.0, 0.0, "4"),
+                )
+            val alongs = listOf(0.0, 5.0, 340.0, 342.0, 350.0, 360.0)
+            val fixes = alongs.mapIndexed { index, along -> onRouteFix(along, index) }
+
+            val states = follow(route, fixes)
+
+            assertTrue(states.values.none { it.relation == RouteRelation.OffRoute })
+            for ((along, fix) in alongs.zip(fixes).drop(3)) {
+                val state = states.getValue(fix.timeMillis)
+                assertEquals("at $along m", "Turn at 450.0", state.nextInstruction?.text)
                 assertEquals("at $along m", 600.0 - along, state.remainingDistanceMeters, METRES_TOLERANCE)
             }
         }

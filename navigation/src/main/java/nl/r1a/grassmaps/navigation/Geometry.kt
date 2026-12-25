@@ -110,6 +110,9 @@ class PolylineLocator(
     /** The distance along the line, in metres. */
     fun totalMeters(): Double = totalMeters
 
+    /** How far along the line its point number [index] is. */
+    fun alongVertex(index: Int): Double = cumulative[index]
+
     /** The closest point on the line, or null when the line has fewer than two points. */
     fun locate(point: GeoPoint): Projection? {
         if (segments.isEmpty()) {

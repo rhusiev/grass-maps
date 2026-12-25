@@ -44,11 +44,14 @@ class FerrostarRouteFollower(
                 "ferrostar-session points=${converted.geometry.size} " +
                     "steps=${converted.steps.size} deviation_m=${config.maxDeviationMeters}",
             )
+            val locator = PolylineLocator(route.geometry)
             Outcome.Success(
                 FerrostarFollowerHandle(
                     session,
                     StepTurnBack(converted.steps.map { step -> step.geometry.map { GeoPoint(it.lat, it.lng) } }),
+                    rejoin(route, locator, converted.steps.map { it.distance }),
                     converted.steps.size,
+                    config,
                 ),
             )
         } catch (error: Exception) {
@@ -56,6 +59,16 @@ class FerrostarRouteFollower(
         } catch (error: LinkageError) {
             Outcome.Failure(fail("begin", error))
         }
+    }
+
+    /** The steps are measured in the route's own metres, the line in its geometry's. */
+    private fun rejoin(
+        route: Route,
+        locator: PolylineLocator,
+        stepMeters: List<Double>,
+    ): RouteRejoin {
+        val scale = stepMeters.sum().takeIf { it > 0.0 }?.let { locator.totalMeters() / it } ?: 1.0
+        return RouteRejoin(locator, stepMeters.map { it * scale }, RouteRejoin.stopsOf(route, locator), config)
     }
 
     private fun controllerConfig(): NavigationControllerConfig =
@@ -91,7 +104,9 @@ class FerrostarRouteFollower(
     private class FerrostarFollowerHandle(
         private val session: NavigationSession,
         private val turnBack: StepTurnBack,
+        private val rejoin: RouteRejoin,
         private val stepCount: Int,
+        private val config: NavigationConfig,
     ) : RouteFollowerHandle {
         private var state: uniffi.ferrostar.NavState? = null
 
@@ -109,11 +124,35 @@ class FerrostarRouteFollower(
             return call {
                 val location = fix.toUserLocation()
                 val moved = session.updateUserLocation(location, previous)
-                val next = if (isTurnedBack(moved)) session.updateUserLocation(location, session.advanceToNextStep(moved)) else moved
+                val next =
+                    when {
+                        isTurnedBack(moved) -> session.advanceToNextStep(moved)
+                        else -> rejoined(moved, fix)
+                    }?.let { session.updateUserLocation(location, it) } ?: moved
                 state = next
                 snapshotOf(next)
             }
         }
+
+        /** The state at the later step the user is on, or null while the current step still counts. */
+        private fun rejoined(
+            moved: uniffi.ferrostar.NavState,
+            fix: LocationFix,
+        ): uniffi.ferrostar.NavState? {
+            val trip = moved.tripState as? TripState.Navigating ?: return null
+            val current = stepCount - trip.remainingSteps.size
+            val target = rejoin.stepFor(fix, current, isOffStep(trip, fix)) ?: return null
+            return (current until target).fold(moved) { state, _ -> session.advanceToNextStep(state) }
+        }
+
+        /** The core gives no verdict on a coarse fix, so its own error is added to the limit. */
+        private fun isOffStep(
+            trip: TripState.Navigating,
+            fix: LocationFix,
+        ): Boolean =
+            trip.deviation is RouteDeviation.Deviation ||
+                GeoMath.distanceMeters(fix.position, trip.snappedUserLocation.coordinates.toGeoPoint()) >
+                config.maxDeviationMeters + fix.accuracyMeters
 
         private fun isTurnedBack(moved: uniffi.ferrostar.NavState): Boolean {
             val trip = moved.tripState as? TripState.Navigating ?: return false

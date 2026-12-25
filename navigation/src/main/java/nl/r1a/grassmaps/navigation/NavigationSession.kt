@@ -545,14 +545,16 @@ class NavigationSession(
         lastRerouteMillis: Long?,
     ): NavigationState {
         val along = alongMeters(progress, locator, snapshot, projection)
+        val wayBack = if (relation == RouteRelation.OffRoute) wayBack(fix, route, locator, along / progress.totalDistanceMeters) else null
+        val nearest = wayBack ?: projection
         val remainingSeconds = progress.remainingSeconds(along)
         return NavigationState(
             phase = phase,
             fix = fix,
             snappedPosition = snapshot?.snappedPosition ?: projection?.position,
             relation = relation,
-            distanceFromRouteMeters = projection?.distanceMeters ?: snapshot?.deviationMeters ?: 0.0,
-            nearestRoutePoint = projection?.position,
+            distanceFromRouteMeters = nearest?.distanceMeters ?: snapshot?.deviationMeters ?: 0.0,
+            nearestRoutePoint = nearest?.position,
             remainingDistanceMeters = progress.remainingMeters(along),
             remainingDurationSeconds = remainingSeconds,
             etaEpochMillis = if (fix == null) null else wallClockMillis() + (remainingSeconds * MILLIS_PER_SECOND).roundToLong(),
@@ -564,6 +566,25 @@ class NavigationSession(
             profile = profile,
             reroutes = config.reroute,
         )
+    }
+
+    /**
+     * The nearest point of the way the user still has to go up to the next stop.
+     * The whole line can run right under the user behind a stop they skipped,
+     * and "0 m to the route" would then send them nowhere.
+     */
+    private fun wayBack(
+        fix: LocationFix?,
+        route: Route,
+        locator: PolylineLocator,
+        travelledShare: Double,
+    ): PolylineLocator.Projection? {
+        if (fix == null || !config.reroute || !travelledShare.isFinite()) {
+            return null
+        }
+        val total = locator.totalMeters()
+        val along = total * travelledShare.coerceIn(0.0, 1.0)
+        return locator.locateBetween(fix.position, along, RouteRejoin.nextStop(RouteRejoin.stopsOf(route, locator), along, total)) { 0.0 }
     }
 
     /**

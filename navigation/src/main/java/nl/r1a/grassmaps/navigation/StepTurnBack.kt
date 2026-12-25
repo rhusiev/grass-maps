@@ -17,7 +17,11 @@ internal class StepTurnBack(
     private var stepIndex = -1
     private var closestMeters = Double.MAX_VALUE
 
-    /** Whether the user has been at the end of step [index] and is on the way back, now [toEndMeters] before that end. */
+    /**
+     * Whether the user has been at the end of step [index], now [toEndMeters]
+     * before that end. Being close to it is enough: the way back starts there,
+     * and a stop just visited must not come up again.
+     */
     fun isTurnedBack(
         index: Int,
         toEndMeters: Double,
@@ -27,7 +31,9 @@ internal class StepTurnBack(
             closestMeters = Double.MAX_VALUE
         }
         closestMeters = min(closestMeters, toEndMeters)
-        return closestMeters <= REACHED_METERS && toEndMeters - closestMeters >= RETURN_METERS && doublesBackAfter(index)
+        val atEnd = toEndMeters <= AT_END_METERS
+        val returning = closestMeters <= REACHED_METERS && toEndMeters - closestMeters >= RETURN_METERS
+        return (atEnd || returning) && doublesBackAfter(index)
     }
 
     private fun doublesBackAfter(index: Int): Boolean {
@@ -39,6 +45,7 @@ internal class StepTurnBack(
     }
 
     private companion object {
+        const val AT_END_METERS = 8.0
         const val REACHED_METERS = 30.0
         const val RETURN_METERS = 15.0
         const val SAME_PATH_METERS = 5.0

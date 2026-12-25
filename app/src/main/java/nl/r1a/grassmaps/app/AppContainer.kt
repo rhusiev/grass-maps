@@ -138,6 +138,7 @@ import nl.r1a.grassmaps.regions.HttpDownloadTransport
 import nl.r1a.grassmaps.regions.InstallLock
 import nl.r1a.grassmaps.regions.InstalledPacks
 import nl.r1a.grassmaps.regions.MeteredNetworkMonitor
+import nl.r1a.grassmaps.regions.MountedElevation
 import nl.r1a.grassmaps.regions.MountedRegion
 import nl.r1a.grassmaps.regions.MountedRoutingPacks
 import nl.r1a.grassmaps.regions.NetworkAccess
@@ -812,21 +813,23 @@ class AppContainer(
     val routeWarnings: RouteWarningScanner by lazy { RouteWarningScanner(regionAccess) }
 
     /**
-     * The first mounted region's DEM reader (T-0308), or null when no region is
+     * The mounted regions' DEM reader (T-0308), or null when no region is
      * mounted. The track importer keeps the null, so its correction pass can
-     * report that the track kept its own heights (T-0403). The region's 30 m
+     * report that the track kept its own heights (T-0403). A region's 30 m
      * add-on, when installed, is read first (T-0509). The add-on is resolved
      * once with the mount, so one installed while the app runs takes effect at
      * the next start, as an update does.
      */
-    private val mountedElevation: RegionElevation? by lazy {
-        mountedRegions.firstOrNull()?.let { mounted ->
-            RegionElevation(mounted.directory, regionsRoot?.let { RegionMountResolver(it).elevationAddon(mounted.region) })
-        }
+    private val mountedElevation: ElevationAccess? by lazy {
+        val resolver = regionsRoot?.let { RegionMountResolver(it) }
+        mountedRegions
+            .map { mounted -> RegionElevation(mounted.directory, resolver?.elevationAddon(mounted.region)) }
+            .takeIf { it.isNotEmpty() }
+            ?.let(::MountedElevation)
     }
 
     /**
-     * The mounted region's DEM heights (T-0308). The grid is opened on the
+     * The mounted regions' DEM heights (T-0308). A grid is opened on its
      * first query; a package without the component or with the old stand-in
      * reports no height, and an unmounted region is the inert source.
      */
@@ -890,12 +893,12 @@ class AppContainer(
                     favourites = { favourites.load() },
                     tracks = { tracks.storedTracks() },
                     pois = { box, kinds ->
-                        val index = searchIndexes.state.value.active
-                        if (index == null) {
-                            Outcome.Failure(AppError.NotReady)
-                        } else {
+                        poisOfEverySection(
+                            searchIndexes.state.value.indexes
+                                .map { it.name },
+                        ) { section ->
                             places.pois(
-                                indexName = index.name,
+                                indexName = section,
                                 bbox = box,
                                 categories = kinds,
                                 limit = PROXIMITY_POI_LIMIT,

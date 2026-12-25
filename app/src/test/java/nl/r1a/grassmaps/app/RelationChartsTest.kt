@@ -120,6 +120,13 @@ class RelationChartsTest {
             val profile = RelationElevation(ElevationAccess { Outcome.Success(null) }).profile(assembled)
 
             assertNull(profile)
+            val drawn = RelationElevation(ELEVATION).profile(assembled)
+            assertEquals(
+                "the length of the ways stands in for the missing profile",
+                drawn?.distanceMeters ?: 0.0,
+                relationAnalysisSummary(assembled, null).distanceMeters,
+                1e-6,
+            )
         }
 
     private fun memberWaysTrack(route: AssembledRoute): Track =

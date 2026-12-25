@@ -4,6 +4,7 @@ import nl.r1a.grassmaps.alerts.AlertSettings
 import nl.r1a.grassmaps.navigation.NavigationPhase
 import nl.r1a.grassmaps.navigation.NavigationState
 import nl.r1a.grassmaps.places.FavouritesSnapshot
+import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.model.BoundingBox
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
@@ -157,4 +158,21 @@ internal class LibraryProximityPlaces(
         }
         return ProximityPlace(kind = kind, id = id, position = position, name = name)
     }
+}
+
+/**
+ * The places every mounted pack knows, each once: packs of neighboring regions
+ * both hold the places along their border. One unreadable pack does not silence
+ * the others, so the answer is a failure only when no pack gave one.
+ */
+internal suspend fun poisOfEverySection(
+    sections: List<String>,
+    pois: suspend (String) -> Outcome<List<Place>>,
+): Outcome<List<Place>> {
+    val answers = sections.map { section -> pois(section) }
+    val found = answers.filterIsInstance<Outcome.Success<List<Place>>>()
+    if (found.isEmpty()) {
+        return answers.firstOrNull() ?: Outcome.Failure(AppError.NotReady)
+    }
+    return Outcome.Success(found.flatMap { it.value }.distinctBy { it.name to it.position })
 }

@@ -6,6 +6,7 @@ import nl.r1a.grassmaps.plugins.route.relations.AssembledRoute
 import nl.r1a.grassmaps.tracks.ElevationProfile
 import nl.r1a.grassmaps.tracks.ElevationProfiler
 import nl.r1a.grassmaps.tracks.ElevationSegments
+import nl.r1a.grassmaps.tracks.distanceMeters
 import nl.r1a.grassmaps.ui.shell.RelationAnalysisSummary
 import kotlin.math.ceil
 
@@ -15,7 +16,7 @@ import kotlin.math.ceil
  * The geometry is [AssembledRoute]'s ordered member ways, never a render query.
  * Each member stays its own line, so the profile adds the ways and leaves the
  * gaps between them unbridged, exactly as the drawing does. The heights come
- * from the mounted region's DEM; a missing height is skipped without moving
+ * from the mounted regions' DEM; a missing height is skipped without moving
  * the distance.
  */
 internal class RelationElevation(
@@ -80,7 +81,8 @@ internal class RelationElevation(
  *
  * The range covers the whole profile, so its distance, ascent and descent are
  * the engine's own values for the assembled member ways. A relation without a
- * measured profile keeps its recorded distance and no gain.
+ * measured profile keeps its recorded distance, or else the length of its member
+ * ways, and no gain.
  */
 internal fun relationAnalysisSummary(
     route: AssembledRoute,
@@ -95,10 +97,13 @@ internal fun relationAnalysisSummary(
         name = relation.name,
         network = relation.network,
         ref = relation.ref,
-        distanceMeters = analysis?.distanceMeters ?: relation.distanceMeters ?: 0.0,
+        distanceMeters = analysis?.distanceMeters ?: relation.distanceMeters ?: route.memberLengthMeters(),
         ascentMeters = analysis?.ascentMeters ?: 0.0,
         descentMeters = analysis?.descentMeters ?: 0.0,
     )
 }
+
+private fun AssembledRoute.memberLengthMeters(): Double =
+    segments.sumOf { segment -> segment.points.zipWithNext { from, to -> distanceMeters(from, to) }.sum() }
 
 private val elevationSegmentsForRelations = ElevationSegments()

@@ -240,6 +240,28 @@ class ProximityAlertWiringTest {
         )
     }
 
+    @Test
+    fun everyMountedPackAnswersForChosenPlacesAndABorderPlaceCountsOnce() =
+        runTest {
+            val border = pois(setOf(CAFE_KIND)).single()
+            val southern = border.copy(id = "odesa#3", name = "Kavarnia", regionBuild = "odesa")
+            val answers =
+                mapOf(
+                    "broken" to Outcome.Failure(AppError.CorruptData),
+                    "lviv" to Outcome.Success(listOf(border)),
+                    "odesa" to Outcome.Success(listOf(border.copy(id = "odesa#1"), southern)),
+                )
+
+            val found = poisOfEverySection(answers.keys.toList()) { section -> answers.getValue(section) }
+
+            assertEquals(Outcome.Success(listOf(border, southern)), found)
+            assertEquals(
+                Outcome.Failure(AppError.CorruptData),
+                poisOfEverySection(listOf("broken")) { section -> answers.getValue(section) },
+            )
+            assertEquals(Outcome.Failure(AppError.NotReady), poisOfEverySection(emptyList()) { pois -> answers.getValue(pois) })
+        }
+
     /** The index rows the fake provider returns, filtered exactly as it would. */
     private fun pois(kinds: Set<String>): List<Place> =
         listOf(

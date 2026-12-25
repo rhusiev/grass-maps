@@ -32,11 +32,9 @@ internal data class SearchIndexSet(
     val indexes: List<SearchIndex> = emptyList(),
 ) {
     /**
-     * The pack the single-region readers treat as active: the first mounted
-     * pack in region-id order, whose tiles the map serves a shared tile from,
-     * and whose components the elevation, routing and proximity readers mount.
-     * Search visits every [indexes] entry instead (T-0633). A pack without a
-     * section is skipped.
+     * The first mounted pack in region-id order. Only the control commands use
+     * it, as the pack to query when a caller names none. The screens and the
+     * place alerts ask every [indexes] entry (T-0633).
      */
     val active: SearchIndex? get() = indexes.firstOrNull()
 }
@@ -51,8 +49,7 @@ internal fun searchIndexesOf(mounted: List<MountedRegion>): SearchIndexSet =
 
 /**
  * Keeps the search sections in step with the packs the region store publishes
- * (T-0620). The screen searches every section (T-0633); [SearchIndexSet.active]
- * remains the pack the single-region readers use.
+ * (T-0620). The screen searches every section (T-0633).
  *
  * [start] mounts the store once and then re-mounts it only when the published
  * installed list names a different set of region versions, so a keystroke or a

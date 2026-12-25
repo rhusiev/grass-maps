@@ -44,7 +44,13 @@ class FerrostarRouteFollower(
                 "ferrostar-session points=${converted.geometry.size} " +
                     "steps=${converted.steps.size} deviation_m=${config.maxDeviationMeters}",
             )
-            Outcome.Success(FerrostarFollowerHandle(session))
+            Outcome.Success(
+                FerrostarFollowerHandle(
+                    session,
+                    StepTurnBack(converted.steps.map { step -> step.geometry.map { GeoPoint(it.lat, it.lng) } }),
+                    converted.steps.size,
+                ),
+            )
         } catch (error: Exception) {
             Outcome.Failure(fail("begin", error))
         } catch (error: LinkageError) {
@@ -84,6 +90,8 @@ class FerrostarRouteFollower(
 
     private class FerrostarFollowerHandle(
         private val session: NavigationSession,
+        private val turnBack: StepTurnBack,
+        private val stepCount: Int,
     ) : RouteFollowerHandle {
         private var state: uniffi.ferrostar.NavState? = null
 
@@ -99,10 +107,20 @@ class FerrostarRouteFollower(
         override fun update(fix: LocationFix): Outcome<FollowerSnapshot> {
             val previous = state ?: return initialFix(fix)
             return call {
-                val next = session.updateUserLocation(fix.toUserLocation(), previous)
+                val location = fix.toUserLocation()
+                val moved = session.updateUserLocation(location, previous)
+                val next = if (isTurnedBack(moved)) session.updateUserLocation(location, session.advanceToNextStep(moved)) else moved
                 state = next
                 snapshotOf(next)
             }
+        }
+
+        private fun isTurnedBack(moved: uniffi.ferrostar.NavState): Boolean {
+            val trip = moved.tripState as? TripState.Navigating ?: return false
+            return turnBack.isTurnedBack(
+                index = stepCount - trip.remainingSteps.size,
+                toEndMeters = trip.progress.distanceToNextManeuver,
+            )
         }
 
         @Synchronized

@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.intOrNull
 import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
@@ -21,26 +20,44 @@ import nl.r1a.grassmaps.plugin.api.provider.RouteSegment
 internal object ValhallaResponse {
     private const val METRES_PER_KILOMETRE = 1_000.0
 
-    fun parse(raw: String): Outcome<List<Route>> {
+    private val STOP_TEXTS_EN =
+        mapOf(
+            "4" to "Your stop is ahead.",
+            "5" to "Your stop is on the right.",
+            "6" to "Your stop is on the left.",
+        )
+    private val STOP_TEXTS_UK =
+        mapOf(
+            "4" to "Проміжна точка попереду.",
+            "5" to "Проміжна точка праворуч.",
+            "6" to "Проміжна точка ліворуч.",
+        )
+
+    /** Reads a response whose texts were requested in [language], a Valhalla locale tag. */
+    fun parse(
+        raw: String,
+        language: String = ValhallaRequest.DEFAULT_LANGUAGE,
+    ): Outcome<List<Route>> {
         val root = parseObject(raw) ?: return Outcome.Failure(AppError.CorruptData)
         val trip = root.objectValue("trip") ?: return Outcome.Failure(AppError.CorruptData)
         val primary =
-            when (val parsed = parseTrip(trip, raw)) {
+            when (val parsed = parseTrip(trip, raw, language)) {
                 is Outcome.Success -> parsed.value
                 is Outcome.Failure -> return parsed
             }
         val alternates =
             root.arrayValue("alternates").orEmpty().mapNotNull { element ->
                 (element as? JsonObject)?.objectValue("trip")?.let { alternateTrip ->
-                    (parseTrip(alternateTrip, null) as? Outcome.Success)?.value
+                    (parseTrip(alternateTrip, null, language) as? Outcome.Success)?.value
                 }
             }
         return Outcome.Success(listOf(primary) + alternates)
     }
 
-    fun parseTrip(
+    private fun parseTrip(
         trip: JsonObject,
         raw: String?,
+        language: String,
     ): Outcome<Route> {
         val legs = trip.arrayValue("legs").orEmpty().filterIsInstance<JsonObject>()
         if (legs.isEmpty()) {
@@ -54,7 +71,8 @@ internal object ValhallaResponse {
         var durationSeconds = 0.0
         var distanceAlongRouteMeters = 0.0
 
-        for (leg in legs) {
+        val stopTexts = if (language == ValhallaRequest.DEFAULT_LANGUAGE) STOP_TEXTS_EN else STOP_TEXTS_UK
+        legs.forEachIndexed { legIndex, leg ->
             val legSummary = leg.objectValue("summary")
             val legDistance = (legSummary?.doubleValue("length") ?: 0.0) * METRES_PER_KILOMETRE
             val legDuration = legSummary?.doubleValue("time") ?: 0.0
@@ -84,13 +102,16 @@ internal object ValhallaResponse {
             durationSeconds += legDuration
 
             for (maneuver in leg.arrayValue("maneuvers").orEmpty().filterIsInstance<JsonObject>()) {
+                val type = maneuver.stringValue("type")
+                // Valhalla ends every leg at "your destination", a stop's too.
+                val stopText = if (legIndex < legs.lastIndex) stopTexts[type] else null
                 instructions +=
                     RouteInstruction(
-                        text = maneuver.stringValue("instruction").orEmpty(),
+                        text = stopText ?: maneuver.stringValue("instruction").orEmpty(),
                         streetName = maneuver.stringValue("street_name"),
                         distanceAlongRouteMeters = distanceAlongRouteMeters,
                         durationSeconds = maneuver.doubleValue("time") ?: 0.0,
-                        maneuver = maneuver.stringValue("type") ?: maneuver.intValue("type")?.toString(),
+                        maneuver = type,
                     )
                 distanceAlongRouteMeters +=
                     (maneuver.doubleValue("length") ?: 0.0) * METRES_PER_KILOMETRE
@@ -126,6 +147,4 @@ internal object ValhallaResponse {
     }
 
     private fun JsonObject.doubleValue(key: String): Double? = (this[key] as? JsonPrimitive)?.doubleOrNull
-
-    private fun JsonObject.intValue(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
 }

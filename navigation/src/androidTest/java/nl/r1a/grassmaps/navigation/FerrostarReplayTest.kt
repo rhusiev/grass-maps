@@ -168,6 +168,36 @@ class FerrostarReplayTest {
         }
 
     @Test
+    fun theWayBackFromAStopAtADeadEndCountsDownToTheNextTurn() =
+        runBlocking {
+            val out = (0..30).map { pointAt(it * POINT_SPACING_METERS) }
+            val route =
+                Route(
+                    geometry = out + out.reversed().drop(1),
+                    distanceMeters = 600.0,
+                    durationSeconds = 600.0,
+                    segments = listOf(RouteSegment(0, 31, 300.0, 300.0), RouteSegment(30, 61, 300.0, 300.0)),
+                    instructions =
+                        listOf(
+                            RouteInstruction("Head east", null, 0.0, 300.0, "1"),
+                            RouteInstruction("Stop", null, 300.0, 0.0, "4"),
+                            RouteInstruction("Head west", null, 300.0, 300.0, "1"),
+                            RouteInstruction("Destination", null, 600.0, 0.0, "4"),
+                        ),
+                )
+            val alongs = (0..58).map { it * 10.0 }
+            val fixes = alongs.mapIndexed { index, along -> onRouteFix(if (along <= 300.0) along else 600.0 - along, index) }
+
+            val states = follow(route, fixes)
+
+            for ((along, fix) in alongs.zip(fixes).filter { (along, _) -> along >= 320.0 }) {
+                val state = states.getValue(fix.timeMillis)
+                assertEquals("at $along m", "Destination", state.nextInstruction?.text)
+                assertEquals("at $along m", 600.0 - along, state.remainingDistanceMeters, METRES_TOLERANCE)
+            }
+        }
+
+    @Test
     fun aRerouteAfterTheFirstStopKeepsTheSecondStopAndTheDestination() =
         runBlocking {
             val router = RecordingRouter()

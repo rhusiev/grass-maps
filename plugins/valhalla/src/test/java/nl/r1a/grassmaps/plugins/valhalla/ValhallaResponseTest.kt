@@ -65,6 +65,30 @@ class ValhallaResponseTest {
     }
 
     @Test
+    fun aStopOnTheWayIsNotCalledTheDestination() {
+        val out = Polyline6.encode(listOf(GeoPoint(49.8419, 24.0316), GeoPoint(49.8400, 24.0300)))
+        val back = Polyline6.encode(listOf(GeoPoint(49.8400, 24.0300), GeoPoint(49.8419, 24.0316)))
+        val arrival = """[{"type": 5, "instruction": "Your destination is on the right.", "length": 0.0, "time": 0.0}]"""
+        val body =
+            """
+            {"trip": {"summary": {"length": 0.4, "time": 300.0}, "legs": [
+              {"summary": {"length": 0.2, "time": 150.0}, "shape": "$out", "maneuvers": $arrival},
+              {"summary": {"length": 0.2, "time": 150.0}, "shape": "$back", "maneuvers": $arrival}
+            ]}}
+            """.trimIndent()
+
+        fun texts(language: String) =
+            (ValhallaResponse.parse(body, language) as Outcome.Success<List<Route>>)
+                .value
+                .single()
+                .instructions
+                .map { it.text }
+
+        assertEquals(listOf("Your stop is on the right.", "Your destination is on the right."), texts("en-US"))
+        assertEquals("Проміжна точка праворуч.", texts("uk-UA").first())
+    }
+
+    @Test
     fun alternatesBecomeExtraRoutes() {
         val shape = Polyline6.encode(listOf(GeoPoint(49.8419, 24.0316), GeoPoint(49.8400, 24.0300)))
         val body =

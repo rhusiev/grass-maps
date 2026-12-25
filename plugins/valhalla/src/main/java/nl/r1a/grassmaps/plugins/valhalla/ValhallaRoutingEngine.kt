@@ -114,6 +114,7 @@ class ValhallaRoutingEngine internal constructor(
                 return@withContext Outcome.Failure(AppError.Cancelled)
             }
 
+            val textLanguage = language()
             val raw =
                 routeMutex.withLock {
                     val active =
@@ -127,7 +128,7 @@ class ValhallaRoutingEngine internal constructor(
                             return@withContext internalFailure("routing.valhalla.engine", exception)
                         }
                     try {
-                        active.route(ValhallaRequest.build(request, language()))
+                        active.route(ValhallaRequest.build(request, textLanguage))
                     } catch (exception: CancellationException) {
                         throw exception
                     } catch (exception: ValhallaPackException) {
@@ -143,7 +144,7 @@ class ValhallaRoutingEngine internal constructor(
                         log.info("cost line has no edges near it; using exclusion polygons")
                         try {
                             active.route(
-                                ValhallaRequest.build(request, language(), useExclusionForModifiers = true),
+                                ValhallaRequest.build(request, textLanguage, useExclusionForModifiers = true),
                             )
                         } catch (retry: CancellationException) {
                             throw retry
@@ -161,7 +162,7 @@ class ValhallaRoutingEngine internal constructor(
             if (cancellation.isCancelled()) {
                 return@withContext Outcome.Failure(AppError.Cancelled)
             }
-            ValhallaResponse.parse(raw)
+            ValhallaResponse.parse(raw, textLanguage)
         }
 
     /**

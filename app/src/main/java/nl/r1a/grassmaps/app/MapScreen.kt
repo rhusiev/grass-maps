@@ -1077,7 +1077,7 @@ private fun MapContent(
     }
     val managerVisible by PluginManagerScreenSession.visible.collectAsState()
     val backupVisible by BackupScreenSession.visible.collectAsState()
-    val serverFormVisible by ScreenSettingsSession.visible.collectAsState()
+    val settingsVisible by ScreenSettingsSession.visible.collectAsState()
     val settingsIndexVisible by SettingsIndexSession.visible.collectAsState()
     val sheetOpenLabel = stringResource(R.string.map_bottom_bar_open_sheet)
     val settingsIndexPage = remember(strings) { settingsIndexContent(strings) }
@@ -3000,7 +3000,7 @@ private fun MapContent(
         if (!navigationActive) {
             ProfilesScreenHost(container)
         }
-        if (serverFormVisible && !navigationActive) {
+        if (settingsVisible && !navigationActive) {
             BackHandler { ScreenSettingsSession.hide() }
             val sunSummary =
                 remember(sunTimes) {
@@ -3089,8 +3089,8 @@ private fun MapContent(
                     container.streamAccess.subscribe<DownloadsState>(DownloadsUiContract.stateStream)
                 }
             val downloadsState by downloadsFlow.collectAsState(initial = DownloadsState())
-            var serverFormVisible by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { MapChromeSession.tokenForm.collect { serverFormVisible = it } }
+            var downloadSettingsOpen by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { MapChromeSession.tokenForm.collect { downloadSettingsOpen = it } }
             val closeSheet: () -> Unit = {
                 scope.launch {
                     invokeDownloadsCommand(container, DownloadsUiContract.selectRegion, listParams("region" to ""))
@@ -3100,12 +3100,12 @@ private fun MapContent(
                 closeSheet()
                 DownloadsScreenSession.hide()
             }
-            // System back leaves the server form, then the sheet, then the
+            // System back leaves the settings sheet, then the sheet, then the
             // screen. Without this the screen is a dead end: it covers the map
             // and the only other control that closes it is the header's chevron.
             BackHandler {
                 when {
-                    serverFormVisible -> serverFormVisible = false
+                    downloadSettingsOpen -> downloadSettingsOpen = false
                     downloadsState.selected != null -> closeSheet()
                     else -> closeDownloads()
                 }
@@ -3113,7 +3113,8 @@ private fun MapContent(
             DownloadsScreenContent(
                 state = downloadsState,
                 preferUkrainian = LocalConfiguration.current.locales[0].language == "uk",
-                showServerForm = serverFormVisible,
+                showSettings = downloadSettingsOpen,
+                freeBytes = remember(downloadsState.installedRows) { usableSpaceOf(context.filesDir) },
                 onClose = closeDownloads,
                 onOpenRegion = { region ->
                     scope.launch {
@@ -3147,7 +3148,7 @@ private fun MapContent(
                     }
                 },
                 onSaveServer = { url, token ->
-                    serverFormVisible = false
+                    downloadSettingsOpen = false
                     scope.launch {
                         invokeDownloadsCommand(
                             container,
@@ -3159,7 +3160,7 @@ private fun MapContent(
                         )
                     }
                 },
-                onTokenSettings = { serverFormVisible = !serverFormVisible },
+                onToggleSettings = { downloadSettingsOpen = !downloadSettingsOpen },
                 modifier = Modifier.fillMaxSize(),
                 onSetMobileData = { wifiOnlyToAny ->
                     scope.launch {

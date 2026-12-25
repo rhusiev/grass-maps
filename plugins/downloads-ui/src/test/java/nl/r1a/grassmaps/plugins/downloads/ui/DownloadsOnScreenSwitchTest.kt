@@ -34,10 +34,10 @@ class DownloadsOnScreenSwitchTest {
 
     @Test
     fun theOffSwitchKeepsItsStatusAndPrivacyNote() {
-        val source = File(SCREEN_FILE).readText()
-        val switch = source.substringAfter("private fun DownloadsSwitchRow(").substringBefore("\n}")
+        val source = File(PARTS_FILE).readText()
+        val switch = source.substringAfter("internal fun DownloadsSwitchRow(").substringBefore("\n}")
 
-        assertTrue(switch.contains("if (checked) R.string.downloads_switch_on else R.string.downloads_switch_off"))
+        assertTrue(switch.contains("if (checked) R.string.downloads_switch_on else R.string.downloads_switch_off_detail"))
         assertTrue(switch.contains("stringResource(R.string.downloads_server_sees)"))
     }
 
@@ -78,7 +78,7 @@ class DownloadsOnScreenSwitchTest {
         for (path in listOf(ENGLISH, UKRAINIAN)) {
             val bundle = resources(path)
             assertTrue(bundle.getValue("downloads_title").isNotBlank())
-            assertTrue(bundle.getValue("downloads_switch_off").isNotBlank())
+            assertTrue(bundle.getValue("downloads_switch_off_detail").isNotBlank())
             assertTrue(bundle.getValue("downloads_switch_on").isNotBlank())
             assertTrue(
                 bundle.getValue("downloads_server_sees").contains("IP address") ||
@@ -112,6 +112,6 @@ class DownloadsOnScreenSwitchTest {
         const val SERVER = "https://maps.test"
         const val ENGLISH = "src/main/res/values/strings.xml"
         const val UKRAINIAN = "src/main/res/values-uk/strings.xml"
-        const val SCREEN_FILE = "src/main/java/nl/r1a/grassmaps/plugins/downloads/ui/DownloadsScreenContent.kt"
+        const val PARTS_FILE = "src/main/java/nl/r1a/grassmaps/plugins/downloads/ui/DownloadsParts.kt"
     }
 }

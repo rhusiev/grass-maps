@@ -508,6 +508,12 @@ data class DownloadRow(
     val status: DownloadRowStatus = DownloadRowStatus.AVAILABLE,
     val transfer: DownloadTransfer? = null,
     val problem: DownloadProblem? = null,
+    /**
+     * False for a pack on the phone that the server's list does not name, or
+     * while no list is loaded: there is nothing to compare its version with and
+     * nothing to download.
+     */
+    val offered: Boolean = true,
 ) {
     /** The name in the user's language, falling back to the other one. */
     fun name(preferUkrainian: Boolean): String? =

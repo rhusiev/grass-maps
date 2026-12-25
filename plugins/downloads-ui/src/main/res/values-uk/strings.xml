@@ -11,7 +11,6 @@
     <string name="downloads_map_description">Мапа областей, розфарбована за станом завантаження. Відкрийте область зі списку</string>
     <string name="downloads_legend_updating">Оновлюється</string>
     <string name="downloads_legend_update_ready">Готове до оновлення</string>
-    <string name="downloads_legend_you">Ви</string>
     <string name="downloads_search_hint">Пошук областей</string>
     <string name="downloads_search_results">Результати пошуку</string>
     <string name="downloads_search_empty">Жодна область не підходить</string>
@@ -24,7 +23,6 @@
 
     <string name="downloads_world_overview">Огляд світу</string>
     <string name="downloads_world_detail">Країни, головні дороги й міста всюди. Використовується при віддаленні та там, де область не завантажена</string>
-    <string name="downloads_region_detail">Мапа, пошук, висоти та ізолінії</string>
     <string name="downloads_you_are_here">Ви тут, за GPS на цьому телефоні</string>
     <string name="downloads_routing_for">Маршрутизація для %1$s</string>
     <string name="downloads_routing_detail">Пішохідні та велосипедні напрямки</string>
@@ -32,7 +30,6 @@
     <string name="downloads_elevation_30m_detail">Точніші висоти для аналізу треків і віджета висоти. Діє з наступного запуску</string>
 
     <string name="downloads_size_and_date">%1$s · дані від %2$s</string>
-    <string name="downloads_size_only">%1$s</string>
 
     <string name="downloads_download">Завантажити %1$s</string>
     <string name="downloads_download_short">Завантажити</string>
@@ -61,7 +58,6 @@
     <string name="downloads_server_sees">Сервер бачить ваш токен, вашу IP-адресу та які мапи ви завантажуєте.</string>
     <string name="downloads_save">Зберегти</string>
 
-    <string name="downloads_parts_title">Частини в цьому пакеті</string>
     <string name="downloads_part_map">Мапа</string>
     <string name="downloads_part_search">Пошук</string>
     <string name="downloads_part_elevation">Висоти</string>
@@ -72,8 +68,21 @@
     <string name="downloads_waiting_for_wifi">Очікування Wi-Fi</string>
     <string name="downloads_use_mobile_data_now">Завантажити зараз через мобільний інтернет</string>
     <string name="downloads_switch_on">Увімкнено</string>
-    <string name="downloads_switch_off">Вимкнено</string>
     <string name="downloads_mobile_data_wifi_only">Лише Wi-Fi</string>
     <string name="downloads_auto_update">Автоматичні щомісячні оновлення</string>
     <string name="downloads_applies_at_next_start">Висоти використають нові мапи під час наступного запуску застосунку</string>
+
+    <string name="downloads_settings_title">Налаштування завантажень</string>
+    <string name="downloads_done">Готово</string>
+    <string name="downloads_free_space">%1$s вільно</string>
+    <string name="downloads_updates_wifi">щомісячні оновлення через Wi-Fi</string>
+    <string name="downloads_updates_any">щомісячні оновлення</string>
+    <string name="downloads_updates_manual">без автоматичних оновлень</string>
+    <string name="downloads_section_count">%1$s · %2$d</string>
+    <string name="downloads_update">Оновити</string>
+    <string name="downloads_update_size">Оновити · %1$s</string>
+    <string name="downloads_retry">Повторити</string>
+    <string name="downloads_switch_off_detail">Вимкнено. Мапи на цьому телефоні працюють далі</string>
+    <string name="downloads_server">Сервер мап</string>
+    <string name="downloads_token_set">токен задано</string>
 </resources>

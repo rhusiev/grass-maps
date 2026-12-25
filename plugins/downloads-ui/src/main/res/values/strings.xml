@@ -11,7 +11,6 @@
     <string name="downloads_map_description">Map of the regions, colored by download state. Use the region list to open one</string>
     <string name="downloads_legend_updating">Updating</string>
     <string name="downloads_legend_update_ready">Update ready</string>
-    <string name="downloads_legend_you">You</string>
     <string name="downloads_search_hint">Search regions</string>
     <string name="downloads_search_results">Search results</string>
     <string name="downloads_search_empty">No region matches</string>
@@ -24,7 +23,6 @@
 
     <string name="downloads_world_overview">World overview</string>
     <string name="downloads_world_detail">Countries, main roads and cities everywhere. Used when zoomed out and where no oblast is loaded</string>
-    <string name="downloads_region_detail">Map, search, elevation and contours</string>
     <string name="downloads_you_are_here">You are here, by GPS on this phone</string>
     <string name="downloads_routing_for">Routing for %1$s</string>
     <string name="downloads_routing_detail">Walking and cycling directions</string>
@@ -32,7 +30,6 @@
     <string name="downloads_elevation_30m_detail">Finer heights for track analysis and the altitude widget. Applies from the next start</string>
 
     <string name="downloads_size_and_date">%1$s · data of %2$s</string>
-    <string name="downloads_size_only">%1$s</string>
 
     <string name="downloads_download">Download %1$s</string>
     <string name="downloads_download_short">Download</string>
@@ -61,7 +58,6 @@
     <string name="downloads_server_sees">The server sees your token, your IP address and which maps you fetch.</string>
     <string name="downloads_save">Save</string>
 
-    <string name="downloads_parts_title">Parts in this package</string>
     <string name="downloads_part_map">Map</string>
     <string name="downloads_part_search">Search</string>
     <string name="downloads_part_elevation">Elevation</string>
@@ -72,8 +68,21 @@
     <string name="downloads_waiting_for_wifi">Waiting for Wi-Fi</string>
     <string name="downloads_use_mobile_data_now">Download now on mobile data</string>
     <string name="downloads_switch_on">On</string>
-    <string name="downloads_switch_off">Off</string>
     <string name="downloads_mobile_data_wifi_only">Wi-Fi only</string>
     <string name="downloads_auto_update">Automatic monthly updates</string>
     <string name="downloads_applies_at_next_start">Elevation uses the new maps the next time you start the app</string>
+
+    <string name="downloads_settings_title">Download settings</string>
+    <string name="downloads_done">Done</string>
+    <string name="downloads_free_space">%1$s free</string>
+    <string name="downloads_updates_wifi">monthly updates on Wi-Fi</string>
+    <string name="downloads_updates_any">monthly updates</string>
+    <string name="downloads_updates_manual">no automatic updates</string>
+    <string name="downloads_section_count">%1$s · %2$d</string>
+    <string name="downloads_update">Update</string>
+    <string name="downloads_update_size">Update · %1$s</string>
+    <string name="downloads_retry">Retry</string>
+    <string name="downloads_switch_off_detail">Off. The maps on this phone keep working</string>
+    <string name="downloads_server">Map server</string>
+    <string name="downloads_token_set">token set</string>
 </resources>

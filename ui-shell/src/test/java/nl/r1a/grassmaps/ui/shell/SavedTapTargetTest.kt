@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.ui.shell
 
+import nl.r1a.grassmaps.plugin.ui.api.ListChromeMetrics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,12 +18,12 @@ class SavedTapTargetTest {
 
     @Test
     fun barIconsAre48DpInBothDimensions() {
-        val button = bar.substringAfter("internal fun RoundIconButton(").substringBefore("\n}\n")
+        val button = bar.substringAfter("fun ListIconButton(").substringBefore("\n}\n")
 
-        assertTrue("the round icon button is not a 48 dp square", button.contains(".size(MapControlMetrics.TAP_TARGET_DP.dp)"))
+        assertTrue("the round icon button is not a 48 dp square", button.contains(".size(ListChromeMetrics.TAP_TARGET_DP.dp)"))
         assertTrue("the round icon button lost its spoken label", button.contains("contentDescription = label"))
-        assertEquals("the shared tap target is not 48 dp", 48, MapControlMetrics.TAP_TARGET_DP)
-        assertTrue("the bar search field is not 48 dp high", bar.contains(".heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)"))
+        assertEquals("the shared tap target is not 48 dp", 48, ListChromeMetrics.TAP_TARGET_DP)
+        assertTrue("the bar search field is not 48 dp high", bar.contains(".heightIn(min = ListChromeMetrics.TAP_TARGET_DP.dp)"))
     }
 
     @Test
@@ -37,6 +38,6 @@ class SavedTapTargetTest {
 
     private companion object {
         const val HOST_FILE = "src/main/java/nl/r1a/grassmaps/ui/shell/SavedScreenHost.kt"
-        const val BAR_FILE = "src/main/java/nl/r1a/grassmaps/ui/shell/ListBottomBar.kt"
+        const val BAR_FILE = "../plugin-ui-api/src/main/java/nl/r1a/grassmaps/plugin/ui/api/ListChrome.kt"
     }
 }

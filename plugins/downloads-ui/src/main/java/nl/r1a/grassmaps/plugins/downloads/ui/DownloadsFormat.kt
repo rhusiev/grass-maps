@@ -18,33 +18,38 @@ import kotlin.math.floor
 object DownloadsFormat {
     private class Unit(
         val label: String,
+        val labelUk: String,
         val bytes: Double,
     )
 
     private val UNITS =
         listOf(
-            Unit("GB", 1_000_000_000.0),
-            Unit("MB", 1_000_000.0),
-            Unit("KB", 1_000.0),
+            Unit("GB", "ГБ", 1_000_000_000.0),
+            Unit("MB", "МБ", 1_000_000.0),
+            Unit("KB", "КБ", 1_000.0),
         )
 
-    /** A size such as "152 MB", "3.6 MB" or "512 B"; a negative value is empty. */
-    fun size(bytes: Long): String {
+    /** A size such as "152 MB", "3.6 MB", "3,6 МБ" or "512 B"; a negative value is empty. */
+    fun size(
+        bytes: Long,
+        locale: Locale,
+    ): String {
         if (bytes < 0L) {
             return ""
         }
+        val ukrainian = locale.language == UKRAINIAN
         val unit = UNITS.firstOrNull { bytes >= it.bytes }
         if (unit == null) {
-            return "$bytes B"
+            return if (ukrainian) "$bytes Б" else "$bytes B"
         }
         val value = bytes / unit.bytes
         val text =
             if (value >= WHOLE_NUMBER_FROM || value == floor(value)) {
-                String.format(Locale.US, "%.0f", value)
+                String.format(locale, "%.0f", value)
             } else {
-                String.format(Locale.US, "%.1f", value)
+                String.format(locale, "%.1f", value)
             }
-        return "$text ${unit.label}"
+        return "$text ${if (ukrainian) unit.labelUk else unit.label}"
     }
 
     /**
@@ -76,6 +81,7 @@ object DownloadsFormat {
         return percent.coerceIn(0L, 100L).toInt()
     }
 
+    private const val UKRAINIAN = "uk"
     private const val DATA_DATE_PATTERN = "d MMM"
     private const val WHOLE_NUMBER_FROM = 10.0
 }

@@ -7,22 +7,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,106 +26,58 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.CatalogPartKind
+import nl.r1a.grassmaps.plugin.api.model.CatalogRegionKind
 import nl.r1a.grassmaps.plugin.api.model.DownloadPartRow
-import nl.r1a.grassmaps.plugin.api.model.DownloadProblem
 import nl.r1a.grassmaps.plugin.api.model.DownloadProblemKind
 import nl.r1a.grassmaps.plugin.api.model.DownloadRow
 import nl.r1a.grassmaps.plugin.api.model.DownloadRowStatus
-import nl.r1a.grassmaps.plugin.api.model.DownloadTransfer
-import nl.r1a.grassmaps.plugin.api.model.DownloadTransferState
 import nl.r1a.grassmaps.plugin.api.model.DownloadsState
 import nl.r1a.grassmaps.plugin.api.model.FirstRunOffer
 import nl.r1a.grassmaps.plugin.api.model.FirstRunOfferKind
 import nl.r1a.grassmaps.plugin.api.model.MobileDataPolicy
+import nl.r1a.grassmaps.plugin.ui.api.ListBarButton
+import nl.r1a.grassmaps.plugin.ui.api.ListBottomBar
+import nl.r1a.grassmaps.plugin.ui.api.ListIconButton
+import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
-import nl.r1a.grassmaps.plugin.ui.api.chipOutline
-import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
-import nl.r1a.grassmaps.plugin.ui.api.switchOutline
-
-private val SURFACE: Color
-    @Composable get() = LocalShellColors.current.map
-
-private val CARD: Color
-    @Composable get() = LocalShellColors.current.surface
-
-private val SOFT: Color
-    @Composable get() = LocalShellColors.current.soft
-
-private val INK: Color
-    @Composable get() = LocalShellColors.current.ink
-
-private val MUTED: Color
-    @Composable get() = LocalShellColors.current.muted
-
-private val ACCENT: Color
-    @Composable get() = LocalShellColors.current.accent
-
-private val DANGER: Color
-    @Composable get() = LocalShellColors.current.danger
-
-private val BORDER: Color
-    @Composable get() = LocalShellColors.current.line
-
-private const val CARD_CORNER_DP = 16
-private const val CARD_PADDING_DP = 14
-private const val SCREEN_PADDING_DP = 16
-private const val SHEET_MAX_HEIGHT_DP = 360
-private const val BACK_GLYPH_SP = 28
-private const val BACK_GLYPH = "\u2039"
-private const val GAP_DP = 10
-private const val TITLE_FONT_SP = 26
-private const val LABEL_FONT_SP = 12
-private const val ROW_TITLE_FONT_SP = 17
-private const val BODY_FONT_SP = 14
-private const val ACTION_FONT_SP = 15
-private const val ACTION_MIN_HEIGHT_DP = 48
-private const val PROGRESS_BAR_DP = 4
-private const val SWITCH_ROW_HEIGHT_DP = 48
-private const val SWITCH_TRACK_WIDTH_DP = 52
-private const val SWITCH_TRACK_HEIGHT_DP = 32
-private const val SWITCH_KNOB_DP = 24
-private const val SWITCH_INSET_DP = 4
-private const val LEGEND_SWATCH_DP = 9
-private const val LEGEND_SWATCH_CORNER_DP = 2
-private const val LEGEND_FONT_SP = 11
-private const val PILL_HEIGHT_DP = 24
-private const val PILL_FONT_SP = 11
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
+import nl.r1a.grassmaps.plugin.ui.api.dashedOutline
+import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
 
 /**
- * The downloads screen (T-0504), drawn from the published state.
+ * The downloads screen (T-0504, canon round 7 `d-downloads`), drawn from the
+ * published state.
  *
  * The screen reads no store and keeps no facts: [state] carries every row, its
  * parts, its sizes, its data date, its transfer and its typed problem, and the
  * callbacks go back to the plugin's commands. The shell hosts this content and
- * owns the route, the sheet position and the server form's visibility.
+ * owns the route, the region sheet and whether the settings sheet is open.
  *
- * [onClose] leaves the screen. The screen is a full-screen overlay on the map,
- * so it needs its own way out: a back chevron in the header, next to the
- * title, and the shell's system-back handler both call it.
+ * What is read stands at the top: the mini-map and the maps on this phone.
+ * Search, "update all" and the settings stand in the bar at the bottom.
  *
- * The server form is where a token is typed. It is a write-only field: the
- * state says only whether a token is stored ([DownloadsState.tokenPresent]),
- * and the entered value goes straight to [onSaveServer], never to a row.
+ * [showSettings] opens the settings sheet, where the server and its token are
+ * set. The token is a write-only field: the state says only whether one is
+ * stored ([DownloadsState.tokenPresent]), and the entered value goes straight
+ * to [onSaveServer]. [freeBytes] is the space left for maps, or null when the
+ * shell cannot tell.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 fun DownloadsScreenContent(
     state: DownloadsState,
     preferUkrainian: Boolean,
-    showServerForm: Boolean,
+    showSettings: Boolean,
     onClose: () -> Unit,
     onOpenRegion: (String) -> Unit,
     onCloseSheet: () -> Unit,
@@ -141,291 +86,215 @@ fun DownloadsScreenContent(
     onRemove: (String) -> Unit,
     onUpdateAll: () -> Unit,
     onSaveServer: (String, String) -> Unit,
-    onTokenSettings: () -> Unit,
+    onToggleSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    freeBytes: Long? = null,
     onSetMobileData: (Boolean) -> Unit = {},
     onUseMobileDataNow: () -> Unit = {},
     onSetAutoUpdate: (Boolean) -> Unit = {},
     onSetDownloadsEnabled: (Boolean) -> Unit = {},
     onSearch: (String) -> Unit = {},
 ) {
-    // The top scrolls and only reads, apart from a tap on the map. Everything
-    // else you press sits in the bar below it, within reach of the thumb.
-    Column(
-        modifier =
-            modifier
-                .background(SURFACE)
-                .statusBarsPadding()
-                .imePadding()
-                .widthIn(max = MAX_WIDTH_DP.dp),
-    ) {
+    val colors = LocalShellColors.current
+    val actions = RowActions(state, preferUkrainian, onOpenRegion, onDownload, onCancel)
+    Box(modifier = modifier.background(listScreenBackground(colors))) {
         Column(
             modifier =
                 Modifier
-                    .weight(1f)
-                    // Twenty-five oblast rows do not fit one screen, and the first-run
-                    // offer sits above them, so the list scrolls as one column.
-                    .verticalScroll(rememberScrollState())
-                    .padding(SCREEN_PADDING_DP.dp),
-            verticalArrangement = Arrangement.spacedBy(GAP_DP.dp),
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .widthIn(max = MAX_WIDTH_DP.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DownloadsBackButton(onClose)
-                Column(modifier = Modifier.weight(1f)) {
-                    BasicText(
-                        text = stringResource(R.string.downloads_title),
-                        style = TextStyle(color = INK, fontSize = TITLE_FONT_SP.sp, fontWeight = FontWeight.Bold),
-                    )
-                    BasicText(
-                        text = state.serverUrl,
-                        style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                    )
-                }
-            }
-
-            DownloadsSwitchRow(checked = state.downloadsEnabled, onCheckedChange = onSetDownloadsEnabled)
-
-            if (state.outlines.isNotEmpty()) {
-                RegionsMiniMap(
-                    outlines = state.outlines,
-                    statuses = state.outlineStatuses,
-                    selectedRegion = state.selectedRegion,
-                    description = stringResource(R.string.downloads_map_description),
-                    onTapRegion = onOpenRegion,
-                )
-                MiniMapLegend()
-            }
-
-            if (state.appliesAtNextStart) {
-                BasicText(
-                    text = stringResource(R.string.downloads_applies_at_next_start),
-                    style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                )
-            }
-
-            if (showServerForm) {
-                ServerForm(serverUrl = state.serverUrl, onSave = onSaveServer)
-            }
-
-            MobileDataCard(
-                state = state,
-                onSetMobileData = onSetMobileData,
-                onUseMobileDataNow = onUseMobileDataNow,
-                onSetAutoUpdate = onSetAutoUpdate,
+            ListScreenHeader(
+                colors = colors,
+                title = stringResource(R.string.downloads_title),
+                subtitle = headerSubtitle(state, freeBytes),
+                backLabel = stringResource(R.string.downloads_close),
+                onBack = onClose,
             )
-
-            CatalogStatus(state)
-
-            if (state.firstRun.isNotEmpty() && state.installedRows.isEmpty()) {
-                SectionLabel(stringResource(R.string.downloads_first_run_title))
-                for (offer in state.firstRun) {
-                    FirstRunRow(
-                        offer = offer,
-                        preferUkrainian = preferUkrainian,
-                        onDownload = onDownload,
-                        onCancel = onCancel,
-                    )
-                }
-            }
-
-            if (state.query.isNotBlank() && state.catalogLoaded) {
-                SectionLabel(stringResource(R.string.downloads_search_results))
-                if (state.searchResults.isEmpty()) {
-                    BasicText(
-                        text = stringResource(R.string.downloads_search_empty),
-                        style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                    )
-                }
-                for (row in state.searchResults) {
-                    RegionRow(
-                        row = row,
-                        preferUkrainian = preferUkrainian,
-                        onOpen = onOpenRegion,
-                        onDownload = onDownload,
-                        onCancel = onCancel,
-                    )
-                }
-            } else {
-                if (state.installedRows.isNotEmpty()) {
-                    SectionLabel(stringResource(R.string.downloads_on_this_phone))
-                    for (row in state.installedRows) {
-                        RegionRow(
-                            row = row,
-                            preferUkrainian = preferUkrainian,
-                            onOpen = onOpenRegion,
-                            onDownload = onDownload,
-                            onCancel = onCancel,
-                        )
-                    }
-                }
-
-                if (state.availableRows.isNotEmpty()) {
-                    SectionLabel(stringResource(R.string.downloads_available))
-                    for (row in state.availableRows) {
-                        RegionRow(
-                            row = row,
-                            preferUkrainian = preferUkrainian,
-                            onOpen = onOpenRegion,
-                            onDownload = onDownload,
-                            onCancel = onCancel,
-                        )
-                    }
-                }
-            }
-        }
-        DownloadsActionBar(
-            state = state,
-            preferUkrainian = preferUkrainian,
-            onCloseSheet = onCloseSheet,
-            onDownload = onDownload,
-            onCancel = onCancel,
-            onRemove = onRemove,
-            onSearch = onSearch,
-            onUpdateAll = onUpdateAll,
-            onTokenSettings = onTokenSettings,
-        )
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun DownloadsBackButton(onClose: () -> Unit) {
-    val close = stringResource(R.string.downloads_close)
-    Box(
-        modifier =
-            Modifier
-                .sizeIn(minWidth = ACTION_MIN_HEIGHT_DP.dp, minHeight = ACTION_MIN_HEIGHT_DP.dp)
-                .clickable(role = Role.Button, onClick = onClose)
-                .semantics { contentDescription = close },
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(
-            text = BACK_GLYPH,
-            style = TextStyle(color = INK, fontSize = BACK_GLYPH_SP.sp),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
-    }
-}
-
-/**
- * The mini-map's key. Each swatch takes the paint the map uses for that state,
- * so the legend cannot claim a colour the map never draws.
- */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun MiniMapLegend() {
-    val colors = LocalShellColors.current
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(SPACED_DP.dp),
-    ) {
-        for (entry in miniMapLegend) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(SPACED_DP.dp),
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = SCREEN_PADDING_DP.dp),
+                verticalArrangement = Arrangement.spacedBy(GAP_DP.dp),
             ) {
-                val swatch =
-                    if (entry.labelKey == LEGEND_YOU) {
-                        CircleShape
-                    } else {
-                        RoundedCornerShape(LEGEND_SWATCH_CORNER_DP.dp)
+                if (state.query.isNotBlank()) {
+                    SearchResults(state, actions)
+                } else {
+                    if (!state.downloadsEnabled) {
+                        DownloadsSwitchRow(checked = false, onCheckedChange = onSetDownloadsEnabled)
                     }
-                Box(
-                    modifier =
-                        Modifier
-                            .size(LEGEND_SWATCH_DP.dp)
-                            .clip(swatch)
-                            .background(entry.paint.color(colors))
-                            .chipOutline(colors, swatch),
-                )
-                BasicText(
-                    text = legendLabel(entry.labelKey),
-                    style = TextStyle(color = MUTED, fontSize = LEGEND_FONT_SP.sp),
+                    Notices(state, onUseMobileDataNow, onToggleSettings)
+                    if (state.outlines.isNotEmpty()) {
+                        RegionsMiniMapCard(state = state, onTapRegion = onOpenRegion)
+                    }
+                    RegionLists(state, actions)
+                }
+            }
+            DownloadsActionBar(
+                state = state,
+                onSearch = onSearch,
+                onUpdateAll = onUpdateAll,
+                onToggleSettings = onToggleSettings,
+            )
+        }
+        val selected = state.selected
+        when {
+            showSettings -> {
+                DownloadSettingsSheet(
+                    state = state,
+                    onClose = onToggleSettings,
+                    onSaveServer = onSaveServer,
+                    onSetMobileData = onSetMobileData,
+                    onSetAutoUpdate = onSetAutoUpdate,
+                    onSetDownloadsEnabled = onSetDownloadsEnabled,
                 )
             }
-        }
-    }
-}
 
-@Composable
-private fun legendLabel(key: String): String =
-    when (key) {
-        LEGEND_ON_THIS_PHONE -> stringResource(R.string.downloads_on_this_phone)
-        LEGEND_UPDATING -> stringResource(R.string.downloads_legend_updating)
-        LEGEND_UPDATE_READY -> stringResource(R.string.downloads_legend_update_ready)
-        LEGEND_NEAR_YOU -> stringResource(R.string.downloads_near_you)
-        LEGEND_AVAILABLE -> stringResource(R.string.downloads_available)
-        LEGEND_YOU -> stringResource(R.string.downloads_legend_you)
-        else -> error("Unknown map legend label: $key")
-    }
-
-/**
- * The bar at the bottom: the open region's sheet, the "near you" suggestion,
- * the search field and the two screen-wide actions. It stays in place while the
- * list above it scrolls, and it is a sibling of that list so it never covers the
- * last catalogue row.
- */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun DownloadsActionBar(
-    state: DownloadsState,
-    preferUkrainian: Boolean,
-    onCloseSheet: () -> Unit,
-    onDownload: (String) -> Unit,
-    onCancel: (String) -> Unit,
-    onRemove: (String) -> Unit,
-    onSearch: (String) -> Unit,
-    onUpdateAll: () -> Unit,
-    onTokenSettings: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = SCREEN_PADDING_DP.dp, vertical = GAP_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(GAP_DP.dp),
-    ) {
-        val selected = state.selected
-        if (selected != null) {
-            // The sheet lists every part, so it scrolls inside its own height
-            // and leaves the search field in view.
-            Column(modifier = Modifier.heightIn(max = SHEET_MAX_HEIGHT_DP.dp).verticalScroll(rememberScrollState())) {
+            selected != null -> {
                 RegionSheet(
                     row = selected,
-                    preferUkrainian = preferUkrainian,
+                    actions = actions,
                     onClose = onCloseSheet,
-                    onDownload = onDownload,
-                    onCancel = onCancel,
                     onRemove = onRemove,
                 )
             }
         }
-        val nearMe = state.nearMe
-        if (nearMe != null && selected == null) {
-            NearMeCard(row = nearMe, preferUkrainian = preferUkrainian, onDownload = onDownload, onCancel = onCancel)
+    }
+}
+
+/** What every region row needs besides the row itself. */
+internal class RowActions(
+    private val state: DownloadsState,
+    val preferUkrainian: Boolean,
+    val onOpen: (String) -> Unit,
+    val onDownload: (String) -> Unit,
+    val onCancel: (String) -> Unit,
+) {
+    /** A transfer can start only while the privacy switch lets the app reach the server. */
+    val canDownload: Boolean get() = state.downloadsEnabled
+}
+
+/** The space left and how the maps stay current; the server's address lives in the settings. */
+@Composable
+private fun headerSubtitle(
+    state: DownloadsState,
+    freeBytes: Long?,
+): String {
+    val free = freeBytes?.let { stringResource(R.string.downloads_free_space, sizeText(it)) }
+    val updates =
+        when {
+            !state.downloadsEnabled -> null
+            !state.autoUpdate -> stringResource(R.string.downloads_updates_manual)
+            state.mobileDataPolicy == MobileDataPolicy.WIFI_ONLY -> stringResource(R.string.downloads_updates_wifi)
+            else -> stringResource(R.string.downloads_updates_any)
         }
-        SearchField(query = state.query, onSearch = onSearch)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
-        ) {
-            ActionButton(
-                text = stringResource(R.string.downloads_update_all),
-                onClick = onUpdateAll,
-                quiet = true,
-                modifier = Modifier.weight(1f),
-                enabled = state.downloadsEnabled,
-            )
-            ActionButton(
-                text = stringResource(R.string.downloads_token_settings),
-                onClick = onTokenSettings,
-                quiet = true,
-                modifier = Modifier.weight(1f),
-            )
+    return listOfNotNull(free, updates).joinToString(" · ")
+}
+
+/** The one-line messages above the lists, each beside the action that resolves it. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun Notices(
+    state: DownloadsState,
+    onUseMobileDataNow: () -> Unit,
+    onToggleSettings: () -> Unit,
+) {
+    CatalogStatus(state)
+    if (state.downloadsEnabled && state.catalogProblem?.kind in TOKEN_PROBLEMS) {
+        ActionButton(text = stringResource(R.string.downloads_token_settings), onClick = onToggleSettings, quiet = true)
+    }
+    if (state.waitingForWifi) {
+        ActionButton(text = stringResource(R.string.downloads_use_mobile_data_now), onClick = onUseMobileDataNow, quiet = true)
+    }
+    if (state.appliesAtNextStart) {
+        BodyText(stringResource(R.string.downloads_applies_at_next_start))
+    }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun SearchResults(
+    state: DownloadsState,
+    actions: RowActions,
+) {
+    if (state.searchResults.isNotEmpty()) {
+        SectionLabel(stringResource(R.string.downloads_search_results))
+        state.searchResults.forEach { row -> RegionRow(row, actions) }
+    } else if (state.catalogLoaded) {
+        BodyText(stringResource(R.string.downloads_search_empty))
+    } else {
+        // Without the list nobody knows whether the server has the region.
+        CatalogStatus(state)
+        if (!state.downloadsEnabled) {
+            BodyText(stringResource(R.string.downloads_failed_switch_off))
         }
     }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun RegionLists(
+    state: DownloadsState,
+    actions: RowActions,
+) {
+    state.nearMe?.let { row -> NearMeCard(row, actions) }
+    if (state.firstRun.isNotEmpty() && state.installedRows.isEmpty()) {
+        SectionLabel(stringResource(R.string.downloads_first_run_title))
+        state.firstRun.forEach { offer -> FirstRunRow(offer, actions) }
+    }
+    if (state.installedRows.isNotEmpty()) {
+        SectionLabel(
+            stringResource(R.string.downloads_section_count, stringResource(R.string.downloads_on_this_phone), state.installedRows.size),
+        )
+        state.installedRows.forEach { row -> RegionRow(row, actions) }
+    }
+    if (state.availableRows.isNotEmpty()) {
+        SectionLabel(
+            stringResource(R.string.downloads_section_count, stringResource(R.string.downloads_available), state.availableRows.size),
+        )
+        state.availableRows.forEach { row -> RegionRow(row, actions) }
+    }
+}
+
+/** The bar at the bottom: the region search and the two screen-wide actions. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun DownloadsActionBar(
+    state: DownloadsState,
+    onSearch: (String) -> Unit,
+    onUpdateAll: () -> Unit,
+    onToggleSettings: () -> Unit,
+) {
+    // The text is the user's own, so it lives here and goes out on every change.
+    var text by remember { mutableStateOf(state.query) }
+    ListBottomBar(
+        colors = LocalShellColors.current,
+        placeholder = stringResource(R.string.downloads_search_hint),
+        query = text,
+        onQueryChange = {
+            text = it
+            onSearch(it)
+        },
+        buttons =
+            listOf(
+                ListBarButton(
+                    icon = ShellIcons.Refresh,
+                    label = stringResource(R.string.downloads_update_all),
+                    enabled = state.downloadsEnabled,
+                    onClick = onUpdateAll,
+                ),
+                ListBarButton(
+                    icon = ShellIcons.Tune,
+                    label = stringResource(R.string.downloads_settings_title),
+                    onClick = onToggleSettings,
+                ),
+            ),
+        modifier = Modifier.padding(horizontal = BAR_MARGIN_DP.dp, vertical = GAP_DP.dp),
+    )
 }
 
 /** The oblast the phone is in, offered while it is not on the phone. */
@@ -433,97 +302,30 @@ private fun DownloadsActionBar(
 @Composable
 private fun NearMeCard(
     row: DownloadRow,
-    preferUkrainian: Boolean,
-    onDownload: (String) -> Unit,
-    onCancel: (String) -> Unit,
+    actions: RowActions,
 ) {
-    Card {
-        SectionLabel(stringResource(R.string.downloads_near_you))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SPACED_DP.dp)) {
-                BasicText(
-                    text = row.name(preferUkrainian) ?: row.region,
-                    style = TextStyle(color = INK, fontSize = ROW_TITLE_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
-                )
-                BasicText(
-                    text = sizeAndDate(row.bytes, row.dataDate),
-                    style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                )
-                row.transfer?.let { transfer -> TransferLine(transfer) }
-                row.problem
-                    ?.takeIf { it.kind != DownloadProblemKind.SWITCH_OFF }
-                    ?.let { problem -> ProblemLine(problem) }
-            }
-            if (row.transfer != null) {
-                ActionButton(
-                    text = stringResource(R.string.downloads_cancel),
-                    onClick = { onCancel(row.region) },
-                    quiet = true,
-                )
-            } else {
-                ActionButton(
-                    text = stringResource(R.string.downloads_download_short),
-                    onClick = { onDownload(row.region) },
-                )
-            }
-        }
+    val colors = LocalShellColors.current
+    Box(modifier = Modifier.fillMaxWidth().dashedOutline(colors, CARD_CORNER_DP.dp).padding(horizontal = GAP_DP.dp)) {
+        ListRow(
+            icon = ShellIcons.Locate,
+            tint = colors.accent,
+            title = regionTitle(row, actions.preferUkrainian),
+            detail = stringResource(R.string.downloads_you_are_here) + " · " + sizeText(row.bytes),
+            onClick = { actions.onOpen(row.region) },
+            body = { RowState(row) },
+            end = { RowEnd(row, actions) },
+        )
     }
-}
-
-/** The search field. The text is the user's own, so it lives here and goes out on every change. */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun SearchField(
-    query: String,
-    onSearch: (String) -> Unit,
-) {
-    var text by remember { mutableStateOf(query) }
-    val hint = stringResource(R.string.downloads_search_hint)
-    BasicTextField(
-        value = text,
-        onValueChange = {
-            text = it
-            onSearch(it)
-        },
-        singleLine = true,
-        textStyle = TextStyle(color = INK, fontSize = BODY_FONT_SP.sp),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = ACTION_MIN_HEIGHT_DP.dp)
-                .clip(RoundedCornerShape(CARD_CORNER_DP.dp))
-                .background(CARD)
-                .padding(CARD_PADDING_DP.dp)
-                .semantics { contentDescription = hint },
-        decorationBox = { innerTextField ->
-            Box {
-                if (text.isEmpty()) {
-                    BasicText(
-                        text = hint,
-                        style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                        // The field already carries the hint as its label.
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                }
-                innerTextField()
-            }
-        },
-    )
 }
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun FirstRunRow(
     offer: FirstRunOffer,
-    preferUkrainian: Boolean,
-    onDownload: (String) -> Unit,
-    onCancel: (String) -> Unit,
+    actions: RowActions,
 ) {
-    val name = offer.name(preferUkrainian) ?: offer.region
+    val colors = LocalShellColors.current
+    val name = offer.name(actions.preferUkrainian) ?: offer.region
     val title =
         when (offer.kind) {
             FirstRunOfferKind.WORLD -> stringResource(R.string.downloads_world_overview)
@@ -534,171 +336,151 @@ private fun FirstRunRow(
     val detail =
         when (offer.kind) {
             FirstRunOfferKind.WORLD -> stringResource(R.string.downloads_world_detail)
-            FirstRunOfferKind.REGION -> stringResource(R.string.downloads_region_detail)
+            FirstRunOfferKind.REGION -> stringResource(R.string.downloads_you_are_here)
             FirstRunOfferKind.ROUTING -> stringResource(R.string.downloads_routing_detail)
             FirstRunOfferKind.ELEVATION_30M -> stringResource(R.string.downloads_elevation_30m_detail)
         }
-    val action = offer.kind != FirstRunOfferKind.ROUTING
-    Card {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SPACED_DP.dp)) {
-                BasicText(
-                    text = title,
-                    style = TextStyle(color = INK, fontSize = ROW_TITLE_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
-                )
-                BasicText(text = detail, style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp))
-                if (offer.kind == FirstRunOfferKind.REGION && !offer.installed) {
-                    BasicText(
-                        text = stringResource(R.string.downloads_you_are_here),
-                        style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                    )
-                }
-                BasicText(
-                    text = stringResource(R.string.downloads_size_only, DownloadsFormat.size(offer.bytes)),
-                    style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                )
-                offer.transfer?.let { transfer -> TransferLine(transfer) }
-                // Labels only: the card keeps its one download or cancel action.
-                PartPills(DownloadsScreen.partPills(offer))
-                if (offer.installed) {
-                    BasicText(
-                        text = stringResource(R.string.downloads_on_this_phone),
-                        style = TextStyle(color = ACCENT, fontSize = BODY_FONT_SP.sp, fontWeight = FontWeight.Medium),
-                    )
-                }
-            }
+    val target = offer.downloadId ?: offer.region
+    ListRow(
+        icon = offerIcon(offer.kind),
+        tint = colors.accent,
+        title = title,
+        detail = detail,
+        body = {
+            BodyText(sizeText(offer.bytes))
+            offer.transfer?.let { transfer -> TransferLine(transfer) }
+            // Labels only: the row keeps its one download or cancel action.
+            PartPills(DownloadsScreen.partPills(offer))
+        },
+        end = {
             when {
-                offer.transfer != null -> {
-                    ActionButton(
-                        text = stringResource(R.string.downloads_cancel),
-                        onClick = { onCancel(offer.downloadId ?: offer.region) },
-                        quiet = true,
-                    )
-                }
+                offer.transfer != null -> CancelButton { actions.onCancel(target) }
 
-                action && !offer.installed -> {
-                    ActionButton(
-                        text = stringResource(R.string.downloads_download_short),
-                        onClick = { onDownload(offer.downloadId ?: offer.region) },
-                    )
-                }
+                offer.installed -> UpToDate(stringResource(R.string.downloads_on_this_phone))
+
+                // The routing part comes inside the region's own package.
+                offer.kind != FirstRunOfferKind.ROUTING -> DownloadButton(title, actions.canDownload) { actions.onDownload(target) }
             }
-        }
-    }
+        },
+    )
 }
 
+private fun offerIcon(kind: FirstRunOfferKind): ImageVector =
+    when (kind) {
+        FirstRunOfferKind.WORLD -> ShellIcons.Globe
+        FirstRunOfferKind.REGION -> ShellIcons.Locate
+        FirstRunOfferKind.ROUTING -> ShellIcons.Route
+        FirstRunOfferKind.ELEVATION_30M -> ShellIcons.Altitude
+    }
+
+/** One region. The whole row opens its sheet; the control at its end does the one likely thing. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun RegionRow(
     row: DownloadRow,
-    preferUkrainian: Boolean,
-    onOpen: (String) -> Unit,
-    onDownload: (String) -> Unit,
-    onCancel: (String) -> Unit,
+    actions: RowActions,
 ) {
-    Card(onClick = { onOpen(row.region) }) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SPACED_DP.dp)) {
-                BasicText(
-                    text = row.name(preferUkrainian) ?: row.region,
-                    style = TextStyle(color = INK, fontSize = ROW_TITLE_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
-                )
-                BasicText(
-                    text = sizeAndDate(row.bytes, row.dataDate),
-                    style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                )
-                row.transfer?.let { transfer -> TransferLine(transfer) }
-                row.problem
-                    ?.takeIf { it.kind != DownloadProblemKind.SWITCH_OFF }
-                    ?.let { problem -> ProblemLine(problem) }
-                if (row.status == DownloadRowStatus.INSTALLED) {
-                    BasicText(
-                        text = stringResource(R.string.downloads_up_to_date),
-                        style = TextStyle(color = ACCENT, fontSize = BODY_FONT_SP.sp),
-                    )
-                }
+    ListRow(
+        icon = rowIcon(row),
+        tint = rowTint(row),
+        title = regionTitle(row, actions.preferUkrainian),
+        detail = sizeAndDate(row.installedBytes ?: row.bytes, row.dataDate),
+        onClick = { actions.onOpen(row.region) },
+        body = {
+            RowState(row)
+            if (row.isInstalled) {
+                InstalledPartPills(row.parts)
             }
-            when {
-                row.transfer != null -> {
-                    ActionButton(
-                        text = stringResource(R.string.downloads_cancel),
-                        onClick = { onCancel(row.region) },
-                        quiet = true,
-                    )
-                }
-
-                row.status != DownloadRowStatus.INSTALLED -> {
-                    ActionButton(
-                        text = stringResource(R.string.downloads_download_short),
-                        onClick = { onDownload(row.region) },
-                    )
-                }
-            }
-        }
-    }
+        },
+        end = { RowEnd(row, actions) },
+    )
 }
 
-@Suppress("ktlint:standard:function-naming")
+/** The world package has one name everywhere, whatever the server's list calls it. */
 @Composable
-private fun RegionSheet(
+internal fun regionTitle(
     row: DownloadRow,
     preferUkrainian: Boolean,
-    onClose: () -> Unit,
-    onDownload: (String) -> Unit,
-    onCancel: (String) -> Unit,
-    onRemove: (String) -> Unit,
+): String =
+    if (row.kind == CatalogRegionKind.WORLD) {
+        stringResource(R.string.downloads_world_overview)
+    } else {
+        row.name(preferUkrainian) ?: row.region
+    }
+
+private fun rowIcon(row: DownloadRow): ImageVector =
+    when {
+        row.status == DownloadRowStatus.DOWNLOADING || row.status == DownloadRowStatus.UPDATE_AVAILABLE -> ShellIcons.Refresh
+        row.status == DownloadRowStatus.FAILED -> ShellIcons.Warning
+        row.kind == CatalogRegionKind.WORLD -> ShellIcons.Globe
+        row.status == DownloadRowStatus.INSTALLED -> ShellIcons.Check
+        else -> ShellIcons.Download
+    }
+
+@Composable
+private fun rowTint(row: DownloadRow): Color {
+    val colors = LocalShellColors.current
+    return when (row.status) {
+        DownloadRowStatus.INSTALLED -> colors.accent
+        DownloadRowStatus.DOWNLOADING -> colors.profiles.walk
+        DownloadRowStatus.UPDATE_AVAILABLE, DownloadRowStatus.FAILED -> colors.amberIcon
+        DownloadRowStatus.AVAILABLE -> colors.muted
+    }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+internal fun RowState(row: DownloadRow) {
+    row.transfer?.let { transfer -> TransferLine(transfer) }
+    row.problem
+        ?.takeIf { it.kind != DownloadProblemKind.SWITCH_OFF }
+        ?.let { problem -> ProblemLine(problem) }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun RowEnd(
+    row: DownloadRow,
+    actions: RowActions,
 ) {
-    Card {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SPACED_DP.dp)) {
-                BasicText(
-                    text = row.name(preferUkrainian) ?: row.region,
-                    style = TextStyle(color = INK, fontSize = ROW_TITLE_FONT_SP.sp, fontWeight = FontWeight.Bold),
-                )
-                BasicText(
-                    text = sizeAndDate(row.bytes, row.dataDate),
-                    style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                )
-            }
-            ActionButton(text = stringResource(R.string.downloads_close), onClick = onClose, quiet = true)
+    val download = { actions.onDownload(row.region) }
+    when {
+        row.transfer != null -> {
+            CancelButton { actions.onCancel(row.region) }
         }
-        Spacer(modifier = Modifier.height(GAP_DP.dp))
-        SectionLabel(stringResource(R.string.downloads_parts_title))
-        for (part in row.parts) {
-            PartRow(part, installable = row.isInstalled, onDownload = onDownload, onCancel = onCancel)
+
+        // A pack the loaded list does not carry has nothing to compare with.
+        !row.offered -> {
+            Unit
         }
-        for (notice in DownloadsScreen.licenceNotices(row)) {
-            BasicText(text = notice, style = TextStyle(color = MUTED, fontSize = LABEL_FONT_SP.sp))
-        }
-        Spacer(modifier = Modifier.height(GAP_DP.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp)) {
-            if (row.isInstalled && row.transfer == null) {
-                ActionButton(
-                    text = stringResource(R.string.downloads_remove_region),
-                    onClick = { onRemove(row.region) },
-                    destructive = true,
-                )
-            }
-            if (row.transfer != null) {
-                ActionButton(
-                    text = stringResource(R.string.downloads_cancel),
-                    onClick = { onCancel(row.region) },
-                    quiet = true,
-                )
-            } else {
-                ActionButton(
-                    text = stringResource(R.string.downloads_download, DownloadsFormat.size(row.bytes)),
-                    onClick = { onDownload(row.region) },
-                )
+
+        else -> {
+            when (row.status) {
+                DownloadRowStatus.INSTALLED -> {
+                    UpToDate(stringResource(R.string.downloads_up_to_date))
+                }
+
+                DownloadRowStatus.UPDATE_AVAILABLE -> {
+                    ActionButton(
+                        text = stringResource(R.string.downloads_update),
+                        onClick = download,
+                        quiet = true,
+                        enabled = actions.canDownload,
+                    )
+                }
+
+                DownloadRowStatus.FAILED -> {
+                    ActionButton(
+                        text = stringResource(R.string.downloads_retry),
+                        onClick = download,
+                        quiet = true,
+                        enabled = actions.canDownload,
+                    )
+                }
+
+                DownloadRowStatus.AVAILABLE, DownloadRowStatus.DOWNLOADING -> {
+                    DownloadButton(regionTitle(row, actions.preferUkrainian), actions.canDownload, download)
+                }
             }
         }
     }
@@ -706,125 +488,84 @@ private fun RegionSheet(
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun PartRow(
-    part: DownloadPartRow,
-    installable: Boolean,
-    onDownload: (String) -> Unit,
-    onCancel: (String) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column {
-            BasicText(
-                text = partLabel(part.kind),
-                style = TextStyle(color = INK, fontSize = BODY_FONT_SP.sp),
-            )
-            BasicText(
-                text = DownloadsFormat.size(part.bytes),
-                style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-            )
-        }
-        if (part.installed) {
-            BasicText(
-                text = stringResource(R.string.downloads_on_this_phone),
-                style = TextStyle(color = ACCENT, fontSize = BODY_FONT_SP.sp),
-            )
-        }
-        val downloadId = part.downloadId
-        if (downloadId != null && !part.installed) {
-            val transfer = part.transfer
-            if (transfer != null) {
-                ActionButton(
-                    text = stringResource(R.string.downloads_cancel),
-                    onClick = { onCancel(downloadId) },
-                    quiet = true,
-                )
-            } else if (installable) {
-                ActionButton(
-                    text = stringResource(R.string.downloads_download_short),
-                    onClick = { onDownload(downloadId) },
-                )
-            }
-        }
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun TransferLine(transfer: DownloadTransfer) {
-    when (transfer.state) {
-        DownloadTransferState.WAITING -> {
-            BasicText(
-                text = stringResource(R.string.downloads_waiting),
-                style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-            )
-        }
-
-        DownloadTransferState.WAITING_FOR_WIFI -> {
-            BasicText(
-                text = stringResource(R.string.downloads_waiting_for_wifi),
-                style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-            )
-        }
-
-        DownloadTransferState.VERIFYING -> {
-            BasicText(
-                text = stringResource(R.string.downloads_verifying),
-                style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-            )
-        }
-
-        DownloadTransferState.DOWNLOADING -> {
-            val percent = DownloadsFormat.progressPercent(transfer.bytesDone, transfer.bytesTotal)
-            BasicText(
-                text =
-                    if (percent == null) {
-                        stringResource(R.string.downloads_downloading_unknown)
-                    } else {
-                        stringResource(R.string.downloads_downloading, percent)
-                    },
-                style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-            )
-            if (percent != null) {
-                TransferBar(percent)
-            }
-        }
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun TransferBar(percent: Int) {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(PROGRESS_BAR_DP.dp)
-                .clip(RoundedCornerShape(PROGRESS_BAR_DP.dp))
-                .background(BORDER)
-                .semantics {
-                    progressBarRangeInfo = ProgressBarRangeInfo(percent.coerceIn(0, 100) / 100f, 0f..1f)
-                },
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth(percent.coerceIn(0, 100) / 100f)
-                    .height(PROGRESS_BAR_DP.dp)
-                    .background(ACCENT),
-        )
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun ProblemLine(problem: DownloadProblem) {
-    BasicText(
-        text = problemText(problem),
-        style = TextStyle(color = DANGER, fontSize = BODY_FONT_SP.sp, fontWeight = FontWeight.Medium),
+private fun CancelButton(onClick: () -> Unit) {
+    ListIconButton(
+        colors = LocalShellColors.current,
+        icon = ShellIcons.Close,
+        label = stringResource(R.string.downloads_cancel),
+        onClick = onClick,
     )
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun DownloadButton(
+    name: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = LocalShellColors.current
+    ListIconButton(
+        colors = colors,
+        icon = ShellIcons.Download,
+        label = stringResource(R.string.downloads_download, name),
+        enabled = enabled,
+        tint = colors.accent,
+        onClick = onClick,
+    )
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun UpToDate(text: String) {
+    BasicText(
+        text = text,
+        style = TextStyle(color = LocalShellColors.current.accent, fontSize = BODY_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+        modifier = Modifier.widthIn(max = STATUS_MAX_WIDTH_DP.dp),
+    )
+}
+
+/**
+ * A list row: an icon in a tinted circle, the name over one quiet line, what
+ * [body] adds below them, and the control at the [end].
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+internal fun ListRow(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    detail: String,
+    onClick: (() -> Unit)? = null,
+    body: @Composable () -> Unit = {},
+    end: @Composable () -> Unit = {},
+) {
+    val row = Modifier.fillMaxWidth().clip(RoundedCornerShape(ROW_CORNER_DP.dp))
+    Row(
+        modifier =
+            (if (onClick == null) row else row.clickable(role = Role.Button, onClick = onClick))
+                .padding(vertical = GAP_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconCircle(icon, tint)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TEXT_GAP_DP.dp)) {
+            BasicText(
+                text = title,
+                style =
+                    TextStyle(
+                        color = LocalShellColors.current.ink,
+                        fontSize = ROW_TITLE_FONT_SP.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+            )
+            if (detail.isNotEmpty()) {
+                BodyText(detail)
+            }
+            body()
+        }
+        end()
+    }
 }
 
 @Suppress("ktlint:standard:function-naming")
@@ -837,259 +578,48 @@ private fun CatalogStatus(state: DownloadsState) {
         } else {
             stringResource(key)
         }
+    val colors = LocalShellColors.current
     val color =
         when (key) {
-            R.string.downloads_empty, R.string.downloads_catalog_offline, R.string.downloads_no_connection -> MUTED
-            else -> DANGER
+            R.string.downloads_empty, R.string.downloads_catalog_offline, R.string.downloads_no_connection -> colors.muted
+            else -> colors.danger
         }
     BasicText(text = text, style = TextStyle(color = color, fontSize = BODY_FONT_SP.sp))
 }
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun SectionLabel(text: String) {
+internal fun SectionLabel(text: String) {
     BasicText(
-        text = text,
-        style = TextStyle(color = MUTED, fontSize = LABEL_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+        text = text.uppercase(),
+        style =
+            TextStyle(
+                color = LocalShellColors.current.muted,
+                fontSize = LABEL_FONT_SP.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = LABEL_SPACING_SP.sp,
+            ),
+        modifier = Modifier.padding(top = GAP_DP.dp).semantics { heading() },
     )
 }
 
+/** The optional parts an installed region has or could still get; the row's sheet adds one. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun Card(
-    onClick: (() -> Unit)? = null,
-    content: @Composable () -> Unit,
-) {
-    val base =
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(CARD_CORNER_DP.dp))
-            .background(CARD)
-    val target =
-        if (onClick == null) {
-            base
-        } else {
-            base.heightIn(min = ACTION_MIN_HEIGHT_DP.dp).clickable(role = Role.Button, onClick = onClick)
-        }
-    Column(
-        modifier = target.padding(CARD_PADDING_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(SPACED_DP.dp),
-    ) {
-        content()
+private fun InstalledPartPills(parts: List<DownloadPartRow>) {
+    val optional = parts.filter { it.kind == CatalogPartKind.ROUTING || it.kind == CatalogPartKind.ELEVATION_30M }
+    if (optional.isEmpty()) {
+        return
     }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun ActionButton(
-    text: String,
-    onClick: () -> Unit,
-    quiet: Boolean = false,
-    destructive: Boolean = false,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val shape = RoundedCornerShape(CARD_CORNER_DP.dp)
-    val background =
-        when {
-            !enabled || quiet -> SOFT
-            destructive -> LocalShellColors.current.dangerSoft
-            else -> ACCENT
-        }
-    val ink =
-        when {
-            !enabled -> MUTED
-            destructive -> DANGER
-            quiet -> INK
-            else -> LocalShellColors.current.onAccent
-        }
-    Box(
-        modifier =
-            modifier
-                .heightIn(min = ACTION_MIN_HEIGHT_DP.dp)
-                .widthIn(min = ACTION_MIN_HEIGHT_DP.dp)
-                .clip(shape)
-                .background(background, shape)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = CARD_PADDING_DP.dp, vertical = GAP_DP.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(
-            text = text,
-            style = TextStyle(color = ink, fontSize = ACTION_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
-        )
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun DownloadsSwitchRow(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    SettingsSwitch(
-        label = stringResource(R.string.downloads_switch_label),
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-    ) {
-        BasicText(
-            text = stringResource(if (checked) R.string.downloads_switch_on else R.string.downloads_switch_off),
-            style = TextStyle(color = if (checked) ACCENT else MUTED, fontSize = BODY_FONT_SP.sp, fontWeight = FontWeight.Medium),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
-        BasicText(
-            text = stringResource(R.string.downloads_server_sees),
-            style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-        )
-    }
-}
-
-/** The whole row is the target. The track reflects the stored setting. */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun SettingsSwitch(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    details: @Composable () -> Unit = {},
-) {
-    val shape = RoundedCornerShape(CARD_CORNER_DP.dp)
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = SWITCH_ROW_HEIGHT_DP.dp)
-                .clip(shape)
-                .background(CARD)
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-                .padding(CARD_PADDING_DP.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SPACED_DP.dp)) {
-            BasicText(
-                text = label,
-                style = TextStyle(color = INK, fontSize = ROW_TITLE_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
-            )
-            details()
-        }
-        DownloadsSwitchTrack(checked = checked)
-    }
-}
-
-/** The round 9 switch track: accent when on, outlined soft when off. */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun DownloadsSwitchTrack(checked: Boolean) {
-    val shape = RoundedCornerShape((SWITCH_TRACK_HEIGHT_DP / 2).dp)
-    Box(
-        modifier =
-            Modifier
-                .size(SWITCH_TRACK_WIDTH_DP.dp, SWITCH_TRACK_HEIGHT_DP.dp)
-                .clip(shape)
-                .background(if (checked) ACCENT else SOFT, shape)
-                .switchOutline(LocalShellColors.current, checked, shape),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
-                    .padding(SWITCH_INSET_DP.dp)
-                    .size(SWITCH_KNOB_DP.dp)
-                    .clip(CircleShape)
-                    .background(if (checked) LocalShellColors.current.onAccent else LocalShellColors.current.offSwitchKnob),
-        )
-    }
-}
-
-/** Download preferences and the one-off override for a transfer waiting for Wi-Fi. */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun MobileDataCard(
-    state: DownloadsState,
-    onSetMobileData: (Boolean) -> Unit,
-    onUseMobileDataNow: () -> Unit,
-    onSetAutoUpdate: (Boolean) -> Unit,
-) {
-    val wifiOnly = state.mobileDataPolicy == MobileDataPolicy.WIFI_ONLY
-    Card {
-        SettingsSwitch(
-            label = stringResource(R.string.downloads_mobile_data_wifi_only),
-            checked = wifiOnly,
-            onCheckedChange = { onSetMobileData(!it) },
-        )
-        SettingsSwitch(
-            label = stringResource(R.string.downloads_auto_update),
-            checked = state.autoUpdate,
-            onCheckedChange = onSetAutoUpdate,
-        )
-        if (state.waitingForWifi) {
-            ActionButton(
-                text = stringResource(R.string.downloads_use_mobile_data_now),
-                onClick = onUseMobileDataNow,
+    PillRow {
+        for (part in optional) {
+            val label = partLabel(part.kind)
+            Pill(
+                text = if (part.bytes > 0L) "$label · ${sizeText(part.bytes)}" else label,
+                icon = if (part.installed) ShellIcons.Check else ShellIcons.Plus,
+                active = part.installed,
             )
         }
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun ServerForm(
-    serverUrl: String,
-    onSave: (String, String) -> Unit,
-) {
-    var url by remember(serverUrl) { mutableStateOf(serverUrl) }
-    var token by remember { mutableStateOf("") }
-    Card {
-        SectionLabel(stringResource(R.string.downloads_server_address))
-        BasicTextField(
-            value = url,
-            onValueChange = { url = it },
-            singleLine = true,
-            textStyle = TextStyle(color = INK, fontSize = BODY_FONT_SP.sp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ACTION_MIN_HEIGHT_DP.dp)
-                    .clip(RoundedCornerShape(CARD_CORNER_DP.dp))
-                    .background(SURFACE)
-                    .fieldOutline(LocalShellColors.current, RoundedCornerShape(CARD_CORNER_DP.dp))
-                    .padding(CARD_PADDING_DP.dp),
-        )
-        SectionLabel(stringResource(R.string.downloads_token_field))
-        BasicTextField(
-            value = token,
-            onValueChange = { token = it },
-            singleLine = true,
-            textStyle = TextStyle(color = INK, fontSize = BODY_FONT_SP.sp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ACTION_MIN_HEIGHT_DP.dp)
-                    .clip(RoundedCornerShape(CARD_CORNER_DP.dp))
-                    .background(SURFACE)
-                    .fieldOutline(LocalShellColors.current, RoundedCornerShape(CARD_CORNER_DP.dp))
-                    .padding(CARD_PADDING_DP.dp),
-            decorationBox = { innerTextField ->
-                Box {
-                    if (token.isEmpty()) {
-                        BasicText(
-                            text = stringResource(R.string.downloads_token_placeholder),
-                            style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-                        )
-                    }
-                    innerTextField()
-                }
-            },
-        )
-        BasicText(
-            text = stringResource(R.string.downloads_server_sees),
-            style = TextStyle(color = MUTED, fontSize = BODY_FONT_SP.sp),
-        )
-        ActionButton(
-            text = stringResource(R.string.downloads_save),
-            onClick = { onSave(url, token) },
-        )
     }
 }
 
@@ -1100,64 +630,31 @@ private fun PartPills(kinds: List<CatalogPartKind>) {
     if (kinds.isEmpty()) {
         return
     }
-    val shape = RoundedCornerShape((PILL_HEIGHT_DP / 2).dp)
+    PillRow { kinds.forEach { kind -> Pill(text = partLabel(kind)) } }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun PillRow(content: @Composable () -> Unit) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(SPACED_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(SPACED_DP.dp),
-    ) {
-        for (kind in kinds) {
-            Box(
-                modifier =
-                    Modifier
-                        .height(PILL_HEIGHT_DP.dp)
-                        .clip(shape)
-                        .background(SOFT)
-                        .padding(horizontal = GAP_DP.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText(
-                    text = partLabel(kind),
-                    style = TextStyle(color = MUTED, fontSize = PILL_FONT_SP.sp, fontWeight = FontWeight.Medium),
-                )
-            }
-        }
-    }
+        horizontalArrangement = Arrangement.spacedBy(PILL_GAP_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(PILL_GAP_DP.dp),
+    ) { content() }
 }
 
-@Composable
-private fun partLabel(kind: CatalogPartKind): String =
-    when (kind) {
-        CatalogPartKind.MAP -> stringResource(R.string.downloads_part_map)
-        CatalogPartKind.CONTOURS -> stringResource(R.string.downloads_part_contours)
-        CatalogPartKind.SEARCH -> stringResource(R.string.downloads_part_search)
-        CatalogPartKind.ELEVATION -> stringResource(R.string.downloads_part_elevation)
-        CatalogPartKind.ROUTING -> stringResource(R.string.downloads_part_routing)
-        CatalogPartKind.ELEVATION_30M -> stringResource(R.string.downloads_part_elevation_30m)
-        CatalogPartKind.OTHER -> stringResource(R.string.downloads_part_other)
-    }
+private val TOKEN_PROBLEMS = setOf(DownloadProblemKind.TOKEN_REQUIRED, DownloadProblemKind.TOKEN_REJECTED)
 
-@Composable
-private fun problemText(problem: DownloadProblem): String {
-    val key = DownloadsProblemText.key(problem.kind)
-    return if (problem.kind == DownloadProblemKind.SERVER) {
-        stringResource(key, problem.status.toString())
-    } else {
-        stringResource(key)
-    }
-}
-
-@Composable
-private fun sizeAndDate(
-    bytes: Long,
-    isoDate: String?,
-): String {
-    val date = DownloadsFormat.dataDate(isoDate, LocalConfiguration.current.locales[0])
-    return if (date == null) {
-        stringResource(R.string.downloads_size_only, DownloadsFormat.size(bytes))
-    } else {
-        stringResource(R.string.downloads_size_and_date, DownloadsFormat.size(bytes), date)
-    }
-}
-
+internal const val SCREEN_PADDING_DP = 16
+internal const val GAP_DP = 8
+internal const val CARD_CORNER_DP = 16
+internal const val BODY_FONT_SP = 13
+internal const val ROW_TITLE_FONT_SP = 15
 private const val MAX_WIDTH_DP = 720
-private const val SPACED_DP = 4
+private const val BAR_MARGIN_DP = 12
+private const val ROW_CORNER_DP = 12
+private const val ROW_GAP_DP = 12
+private const val TEXT_GAP_DP = 2
+private const val PILL_GAP_DP = 6
+private const val LABEL_FONT_SP = 12
+private const val LABEL_SPACING_SP = 0.5f
+private const val STATUS_MAX_WIDTH_DP = 120

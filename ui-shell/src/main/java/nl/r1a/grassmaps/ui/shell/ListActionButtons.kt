@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import nl.r1a.grassmaps.plugin.ui.api.ListChromeMetrics
 
 private const val UNDO_MESSAGE_MAX_LINES = 2
 private const val CORNER_DP = 14

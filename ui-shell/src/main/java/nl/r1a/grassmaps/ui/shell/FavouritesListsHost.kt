@@ -30,6 +30,7 @@ import nl.r1a.grassmaps.plugin.api.model.FavouriteSort
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
+import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
 
 /**
  * The Saved screen (T-0213, round 8 `x-saved`, round 9 `k-saved`). The plugin

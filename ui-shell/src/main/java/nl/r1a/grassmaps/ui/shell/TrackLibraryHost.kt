@@ -66,6 +66,9 @@ import nl.r1a.grassmaps.plugin.api.model.RichTextStyle
 import nl.r1a.grassmaps.plugin.api.model.TrackLibraryState
 import nl.r1a.grassmaps.plugin.api.model.TrackSort
 import nl.r1a.grassmaps.plugin.api.service.Strings
+import nl.r1a.grassmaps.plugin.ui.api.ListBarButton
+import nl.r1a.grassmaps.plugin.ui.api.ListBottomBar
+import nl.r1a.grassmaps.plugin.ui.api.ListIconButton
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
@@ -74,6 +77,7 @@ import nl.r1a.grassmaps.plugin.ui.api.chipOutline
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
 import nl.r1a.grassmaps.plugin.ui.api.inkOn
+import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
 import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
 import nl.r1a.grassmaps.plugin.ui.api.shellColors
 import nl.r1a.grassmaps.plugin.ui.api.switchOutline
@@ -396,7 +400,7 @@ private fun Header(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundIconButton(colors = shell, icon = ShellIcons.ChevronLeft, label = content.close, filled = false, onClick = onClose)
+        ListIconButton(colors = shell, icon = ShellIcons.ChevronLeft, label = content.close, filled = false, onClick = onClose)
         Column(modifier = Modifier.weight(WEIGHT_ONE)) {
             Line(text = selectionTitle ?: content.title, colors = colors, bold = true, size = TITLE_FONT_SP)
             Line(text = content.subtitle, colors = colors, secondary = true)
@@ -736,7 +740,7 @@ private fun SelectionBar(
                 .padding(SELECTION_BAR_PADDING_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundIconButton(colors = shell, icon = ShellIcons.Close, label = content.close, onClick = onClose)
+        ListIconButton(colors = shell, icon = ShellIcons.Close, label = content.close, onClick = onClose)
         FlowRow(
             modifier = Modifier.weight(WEIGHT_ONE),
             horizontalArrangement = Arrangement.SpaceEvenly,

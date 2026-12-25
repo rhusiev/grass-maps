@@ -5,6 +5,7 @@ import nl.r1a.grassmaps.plugin.api.model.DownloadPartRow
 import nl.r1a.grassmaps.plugin.api.model.DownloadRowStatus
 import nl.r1a.grassmaps.plugin.api.model.FirstRunOffer
 import nl.r1a.grassmaps.plugin.api.model.FirstRunOfferKind
+import nl.r1a.grassmaps.plugin.ui.api.DarkShellColors
 import nl.r1a.grassmaps.plugin.ui.api.LightShellColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -26,43 +27,31 @@ class DownloadsLegendAndPillsTest {
         assertEquals(
             listOf(
                 LEGEND_ON_THIS_PHONE to MiniMapPaint.INSTALLED,
-                LEGEND_UPDATING to MiniMapPaint.PENDING,
-                LEGEND_UPDATE_READY to MiniMapPaint.PENDING,
-                LEGEND_NEAR_YOU to MiniMapPaint.SELECTED,
+                LEGEND_UPDATING to MiniMapPaint.UPDATING,
+                LEGEND_UPDATE_READY to MiniMapPaint.UPDATE_READY,
+                LEGEND_NEAR_YOU to MiniMapPaint.NEAR_YOU,
                 LEGEND_AVAILABLE to MiniMapPaint.AVAILABLE,
-                LEGEND_YOU to MiniMapPaint.SELECTED,
             ),
             miniMapLegend.map { it.labelKey to it.paint },
         )
     }
 
-    /**
-     * The mini-map has no separate fix marker: its region fills and the one
-     * selected outline are the only colours it paints. Both position labels
-     * take that outline, and updating and update ready take the one pending
-     * tint. The legend uses those exact values rather than the prototype's.
-     */
+    /** The key takes its swatches from the paints the map fills with, and no two states look alike. */
     @Test
     fun legendColoursAreTheOnesTheMapPaints() {
-        val colors = LightShellColors
-
-        assertEquals(colors.accent.copy(alpha = 0.55f), fillFor(DownloadRowStatus.INSTALLED, colors))
-        assertEquals(colors.accent.copy(alpha = 0.3f), fillFor(DownloadRowStatus.DOWNLOADING, colors))
-        assertEquals(colors.accent.copy(alpha = 0.3f), fillFor(DownloadRowStatus.UPDATE_AVAILABLE, colors))
-        assertEquals(colors.line, fillFor(DownloadRowStatus.AVAILABLE, colors))
-        assertEquals(colors.danger.copy(alpha = 0.3f), fillFor(DownloadRowStatus.FAILED, colors))
-
-        assertEquals(MiniMapPaint.INSTALLED.color(colors), fillFor(DownloadRowStatus.INSTALLED, colors))
-        assertEquals(MiniMapPaint.PENDING.color(colors), fillFor(DownloadRowStatus.DOWNLOADING, colors))
-        assertEquals(MiniMapPaint.PENDING.color(colors), fillFor(DownloadRowStatus.UPDATE_AVAILABLE, colors))
-        assertEquals(MiniMapPaint.AVAILABLE.color(colors), fillFor(DownloadRowStatus.AVAILABLE, colors))
-        assertEquals(MiniMapPaint.SELECTED.color(colors), colors.ink)
+        for (colors in listOf(LightShellColors, DarkShellColors)) {
+            assertEquals(MiniMapPaint.INSTALLED.color(colors), fillFor(DownloadRowStatus.INSTALLED, colors))
+            assertEquals(MiniMapPaint.UPDATING.color(colors), fillFor(DownloadRowStatus.DOWNLOADING, colors))
+            assertEquals(MiniMapPaint.UPDATE_READY.color(colors), fillFor(DownloadRowStatus.UPDATE_AVAILABLE, colors))
+            assertEquals(MiniMapPaint.AVAILABLE.color(colors), fillFor(DownloadRowStatus.AVAILABLE, colors))
+            assertEquals(miniMapLegend.size, miniMapLegend.map { it.paint.color(colors) }.toSet().size)
+        }
     }
 
     @Test
-    fun theSixLegendLabelsAreTranslatedInBothBundles() {
+    fun theLegendLabelsAreTranslatedInBothBundles() {
         val keys = miniMapLegend.map { it.labelKey }.toSet()
-        assertEquals(6, keys.size)
+        assertEquals(5, keys.size)
 
         for (path in listOf(ENGLISH, UKRAINIAN)) {
             val bundle = resources(path)
@@ -78,7 +67,6 @@ class DownloadsLegendAndPillsTest {
         assertEquals("Update ready", english.getValue(LEGEND_UPDATE_READY))
         assertEquals("Near you", english.getValue(LEGEND_NEAR_YOU))
         assertEquals("Available", english.getValue(LEGEND_AVAILABLE))
-        assertEquals("You", english.getValue(LEGEND_YOU))
 
         val ukrainian = resources(UKRAINIAN)
         assertEquals("На цьому телефоні", ukrainian.getValue(LEGEND_ON_THIS_PHONE))
@@ -86,7 +74,6 @@ class DownloadsLegendAndPillsTest {
         assertEquals("Готове до оновлення", ukrainian.getValue(LEGEND_UPDATE_READY))
         assertEquals("Поруч із вами", ukrainian.getValue(LEGEND_NEAR_YOU))
         assertEquals("Доступні", ukrainian.getValue(LEGEND_AVAILABLE))
-        assertEquals("Ви", ukrainian.getValue(LEGEND_YOU))
     }
 
     @Test

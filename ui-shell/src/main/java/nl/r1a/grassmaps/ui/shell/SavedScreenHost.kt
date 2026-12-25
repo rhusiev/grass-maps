@@ -41,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSort
 import nl.r1a.grassmaps.plugin.api.service.Strings
+import nl.r1a.grassmaps.plugin.ui.api.ListBarButton
+import nl.r1a.grassmaps.plugin.ui.api.ListBottomBar
+import nl.r1a.grassmaps.plugin.ui.api.ListChromeMetrics
+import nl.r1a.grassmaps.plugin.ui.api.ListIconButton
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
@@ -729,7 +733,7 @@ private fun IconButton(
     filled: Boolean = true,
     tint: Color? = null,
 ) {
-    RoundIconButton(
+    ListIconButton(
         colors = LocalShellColors.current,
         icon = icon,
         label = label,

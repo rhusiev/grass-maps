@@ -4,6 +4,7 @@ import nl.r1a.grassmaps.plugin.api.model.CatalogAddon
 import nl.r1a.grassmaps.plugin.api.model.CatalogPart
 import nl.r1a.grassmaps.plugin.api.model.CatalogPartKind
 import nl.r1a.grassmaps.plugin.api.model.CatalogRegion
+import nl.r1a.grassmaps.plugin.api.model.CatalogRegionKind
 import nl.r1a.grassmaps.plugin.api.model.DownloadPartRow
 import nl.r1a.grassmaps.plugin.api.model.DownloadRow
 import nl.r1a.grassmaps.plugin.api.model.DownloadRowStatus
@@ -50,6 +51,9 @@ object DownloadsScreen {
             CatalogPartKind.ELEVATION_30M,
         )
 
+    /** The id of the world overview package. */
+    private const val WORLD_REGION = "world"
+
     private val APOSTROPHES = Regex("[\u0027\u2019\u02BC\u2018`]")
     private val WHITESPACE = Regex("\\s+")
 
@@ -68,7 +72,8 @@ object DownloadsScreen {
         downloadsEnabled: Boolean = false,
     ): DownloadsState {
         val catalog = data.catalog
-        val rows = catalog?.regions.orEmpty().map { entry -> row(data, entry) }
+        val listed = catalog?.regions.orEmpty().map { entry -> row(data, entry) }
+        val rows = unlistedPacks(data, listed) + listed
         val selected = selectedRegion?.let { id -> rows.firstOrNull { it.region == id } }
         val detected = detectedRegion?.takeIf { id -> rows.any { it.region == id } }
         val firstRun = firstRun(data, detected)
@@ -102,6 +107,41 @@ object DownloadsScreen {
             searchResults = search(rows, query),
             nearMe = nearMe(rows, detected, offered),
         )
+    }
+
+    /**
+     * The packs on the phone the server's list does not name. Without a
+     * connection there is no list at all, and the maps on the phone are what
+     * the user has then, so they never depend on it.
+     */
+    private fun unlistedPacks(
+        data: DownloadsData,
+        listed: List<DownloadRow>,
+    ): List<DownloadRow> {
+        val known = listed.map { it.region }.toSet()
+        return data.installed
+            .filterNot { it.region in known }
+            .sortedByDescending { it.region == WORLD_REGION }
+            .map { pack ->
+                val name = OblastNames.of(pack.region)
+                DownloadRow(
+                    region = pack.region,
+                    nameEn = name?.en,
+                    nameUk = name?.uk,
+                    kind = if (pack.region == WORLD_REGION) CatalogRegionKind.WORLD else CatalogRegionKind.REGION,
+                    version = pack.version,
+                    dataDate = pack.dataDate,
+                    bytes = pack.bytes,
+                    // The pack states its parts but not the size of each one.
+                    parts = pack.parts.map { kind -> DownloadPartRow(kind = kind, version = pack.version, bytes = 0L, installed = true) },
+                    installedVersion = pack.version,
+                    installedBytes = pack.bytes,
+                    status = DownloadRowStatus.INSTALLED,
+                    transfer = data.transfer(pack.region),
+                    problem = data.problem(pack.region),
+                    offered = false,
+                )
+            }
     }
 
     /**

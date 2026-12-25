@@ -8,6 +8,8 @@ import java.io.File
 
 /** Local copy and Compose wiring checks. The module's JVM suite does not render Compose. */
 class DownloadsReviewStatesTest {
+    private val sheets = File("src/main/java/nl/r1a/grassmaps/plugins/downloads/ui/DownloadsSheets.kt").readText()
+    private val parts = File("src/main/java/nl/r1a/grassmaps/plugins/downloads/ui/DownloadsParts.kt").readText()
     private val screen = File("src/main/java/nl/r1a/grassmaps/plugins/downloads/ui/DownloadsScreenContent.kt").readText()
 
     @Test
@@ -36,9 +38,10 @@ class DownloadsReviewStatesTest {
 
     @Test
     fun anUnloadedCatalogIsNotAnEmptySearchResult() {
-        val search = screen.substringAfter("if (state.query.isNotBlank() && state.catalogLoaded) {").substringBefore("            } else {")
-        assertTrue(search.contains("if (state.searchResults.isEmpty())"))
-        assertTrue(search.contains("R.string.downloads_search_empty"))
+        val search = screen.substringAfter("private fun SearchResults(").substringBefore("\n}")
+        val empty = search.substringAfter("else if (state.catalogLoaded) {").substringBefore("} else {")
+        assertTrue(empty.contains("R.string.downloads_search_empty"))
+        assertEquals(2, search.split("R.string.downloads_search_empty").size)
         assertEquals("No connection. Connect to load regions", label("values", "downloads_catalog_offline"))
         assertEquals(
             "Немає з’єднання. Підключіться, щоб завантажити список областей",
@@ -47,25 +50,22 @@ class DownloadsReviewStatesTest {
     }
 
     @Test
-    fun settingsShowCheckedSwitchesAndUpdateAllRequiresDownloadsOn() {
-        val settings = screen.substringAfter("private fun MobileDataCard(").substringBefore("\n}")
+    fun settingsShowCheckedSwitches() {
+        val settings = sheets.substringAfter("private fun UpdateSwitches(").substringBefore("\n}")
         assertTrue(settings.contains("checked = wifiOnly"))
         assertTrue(settings.contains("checked = state.autoUpdate"))
         assertTrue(settings.contains("onCheckedChange = { onSetMobileData(!it) }"))
         assertTrue(settings.contains("onCheckedChange = onSetAutoUpdate"))
-        val updateAll = screen.substringAfter("text = stringResource(R.string.downloads_update_all)").substringBefore("\n            )")
-        assertTrue(updateAll.contains("enabled = state.downloadsEnabled"))
-        assertTrue(screen.contains(".clickable(enabled = enabled, role = Role.Button, onClick = onClick)"))
     }
 
     @Test
-    fun theBackButtonAndSwitchRowsHaveAnExplicitMinimumTouchSize() {
-        val back = screen.substringAfter("private fun DownloadsBackButton(").substringBefore("\n}")
-        assertTrue(back.contains("sizeIn(minWidth = ACTION_MIN_HEIGHT_DP.dp, minHeight = ACTION_MIN_HEIGHT_DP.dp)"))
-        assertTrue(back.contains(".clickable(role = Role.Button, onClick = onClose)"))
-        val track = screen.substringAfter("private fun SettingsSwitch(").substringBefore("\n}")
-        assertTrue(track.contains("heightIn(min = SWITCH_ROW_HEIGHT_DP.dp)"))
-        assertTrue(track.contains(".toggleable(value = checked, role = Role.Switch"))
+    fun theButtonsAndSwitchRowsHaveAnExplicitMinimumTouchSize() {
+        assertTrue(parts.contains("const val ACTION_MIN_HEIGHT_DP = 48"))
+        val switch = parts.substringAfter("internal fun SettingsSwitch(").substringBefore("\n}")
+        assertTrue(switch.contains("heightIn(min = ACTION_MIN_HEIGHT_DP.dp)"))
+        assertTrue(switch.contains(".toggleable(value = checked, role = Role.Switch"))
+        val button = parts.substringAfter("internal fun ActionButton(").substringBefore("\n}")
+        assertTrue(button.contains("heightIn(min = ACTION_MIN_HEIGHT_DP.dp)"))
     }
 
     private fun label(

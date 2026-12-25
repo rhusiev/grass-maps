@@ -199,6 +199,87 @@ object ShellIcons {
             }
         }
 
+    val Download =
+        icon("download") {
+            stroked {
+                moveTo(12f, 4f)
+                lineTo(12f, 15f)
+                moveTo(7f, 10.5f)
+                lineTo(12f, 15.5f)
+                lineTo(17f, 10.5f)
+                moveTo(5f, 20f)
+                lineTo(19f, 20f)
+            }
+        }
+
+    val Refresh =
+        icon("refresh") {
+            stroked {
+                moveTo(19.5f, 12f)
+                arcToRelative(7.5f, 7.5f, 0f, true, true, -2.2f, -5.3f)
+                moveTo(19.5f, 4.5f)
+                lineTo(19.5f, 8.5f)
+                lineTo(15.5f, 8.5f)
+            }
+        }
+
+    val Trash =
+        icon("trash") {
+            stroked {
+                moveTo(4.5f, 6.5f)
+                lineTo(19.5f, 6.5f)
+                moveTo(9.5f, 6.5f)
+                lineTo(9.5f, 4.5f)
+                lineTo(14.5f, 4.5f)
+                lineTo(14.5f, 6.5f)
+                moveTo(6.5f, 6.5f)
+                lineTo(7.5f, 20f)
+                lineTo(16.5f, 20f)
+                lineTo(17.5f, 6.5f)
+            }
+        }
+
+    val Wifi =
+        icon("wifi") {
+            stroked {
+                moveTo(2.5f, 9f)
+                arcToRelative(14f, 14f, 0f, false, true, 19f, 0f)
+                moveTo(5.5f, 12.5f)
+                arcToRelative(9.5f, 9.5f, 0f, false, true, 13f, 0f)
+                moveTo(8.6f, 16f)
+                arcToRelative(5f, 5f, 0f, false, true, 6.8f, 0f)
+            }
+            filled { circle(12f, 19f, 1.2f) }
+        }
+
+    val Server =
+        icon("server") {
+            stroked {
+                moveTo(5f, 4f)
+                lineTo(19f, 4f)
+                lineTo(20.5f, 5.5f)
+                lineTo(20.5f, 9.5f)
+                lineTo(19f, 11f)
+                lineTo(5f, 11f)
+                lineTo(3.5f, 9.5f)
+                lineTo(3.5f, 5.5f)
+                close()
+                moveTo(5f, 13f)
+                lineTo(19f, 13f)
+                lineTo(20.5f, 14.5f)
+                lineTo(20.5f, 18.5f)
+                lineTo(19f, 20f)
+                lineTo(5f, 20f)
+                lineTo(3.5f, 18.5f)
+                lineTo(3.5f, 14.5f)
+                close()
+            }
+            filled {
+                circle(7.5f, 7.5f, 1.2f)
+                circle(7.5f, 16.5f, 1.2f)
+            }
+        }
+
     val Bell =
         icon("bell") {
             stroked {

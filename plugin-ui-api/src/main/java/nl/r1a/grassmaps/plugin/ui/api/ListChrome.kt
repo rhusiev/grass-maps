@@ -1,9 +1,10 @@
-package nl.r1a.grassmaps.ui.shell
+package nl.r1a.grassmaps.plugin.ui.api
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -25,18 +26,50 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import nl.r1a.grassmaps.plugin.ui.api.ShellColors
-import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
-import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
-import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
+
+/**
+ * The header of a full list screen (canon `.hdr`): the back chevron, the title
+ * and one quiet line below it. It is read more than pressed, so it keeps no
+ * other control. Place it at the full screen width: it owns its side padding,
+ * and the chevron's 48 dp target starts at the screen edge.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+fun ListScreenHeader(
+    colors: ShellColors,
+    title: String,
+    subtitle: String?,
+    backLabel: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(end = HEADER_END_DP.dp, top = HEADER_PADDING_DP.dp, bottom = HEADER_PADDING_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ListIconButton(colors = colors, icon = ShellIcons.ChevronLeft, label = backLabel, filled = false, onClick = onBack)
+        Column(modifier = Modifier.weight(ListChromeMetrics.WEIGHT_ONE)) {
+            BasicText(
+                text = title,
+                style = TextStyle(color = colors.ink, fontSize = HEADER_TITLE_SP.sp, fontWeight = FontWeight.Bold),
+                modifier = Modifier.semantics { heading() },
+            )
+            if (!subtitle.isNullOrEmpty()) {
+                BasicText(text = subtitle, style = TextStyle(color = colors.muted, fontSize = HEADER_SUBTITLE_SP.sp))
+            }
+        }
+    }
+}
 
 /** One round action of a list screen's bottom bar. */
-internal class ListBarButton(
+class ListBarButton(
     val icon: ImageVector,
     val label: String,
     val enabled: Boolean = true,
@@ -51,7 +84,7 @@ internal class ListBarButton(
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-internal fun ListBottomBar(
+fun ListBottomBar(
     colors: ShellColors,
     placeholder: String,
     query: String,
@@ -82,7 +115,7 @@ internal fun ListBottomBar(
             modifier =
                 Modifier
                     .weight(ListChromeMetrics.WEIGHT_ONE)
-                    .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
+                    .heightIn(min = ListChromeMetrics.TAP_TARGET_DP.dp)
                     .semantics { contentDescription = placeholder },
             decorationBox = { field ->
                 Row(
@@ -107,7 +140,7 @@ internal fun ListBottomBar(
             Box(modifier = Modifier.width(1.dp).heightIn(min = DIVIDER_DP.dp).background(colors.line))
         }
         buttons.forEach { button ->
-            RoundIconButton(
+            ListIconButton(
                 colors = colors,
                 icon = button.icon,
                 label = button.label,
@@ -121,7 +154,7 @@ internal fun ListBottomBar(
 /** A 48 dp round icon control with its spoken label; the glyph is decoration. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-internal fun RoundIconButton(
+fun ListIconButton(
     colors: ShellColors,
     icon: ImageVector,
     label: String,
@@ -133,7 +166,7 @@ internal fun RoundIconButton(
     Box(
         modifier =
             Modifier
-                .size(MapControlMetrics.TAP_TARGET_DP.dp)
+                .size(ListChromeMetrics.TAP_TARGET_DP.dp)
                 .background(if (filled) colors.soft else Color.Transparent, CircleShape)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = label },
@@ -148,16 +181,21 @@ internal fun RoundIconButton(
 }
 
 /** A full list screen's background: white on light, the dark map tone on dark (round 9 `k-saved`). */
-internal fun listScreenBackground(colors: ShellColors): Color = if (colors.dark) colors.map else colors.surface
+fun listScreenBackground(colors: ShellColors): Color = if (colors.dark) colors.map else colors.surface
 
 /** Chrome metrics shared by the list bottom bar and the Saved rows. */
-internal object ListChromeMetrics {
+object ListChromeMetrics {
+    const val TAP_TARGET_DP = 48
     const val ICON_DP = 22
     const val LABEL_FONT_SP = 16
     const val WEIGHT_ONE = 1f
     const val DISABLED_ALPHA = 0.5f
 }
 
+private const val HEADER_TITLE_SP = 21
+private const val HEADER_SUBTITLE_SP = 13
+private const val HEADER_PADDING_DP = 6
+private const val HEADER_END_DP = 16
 private const val GAP_DP = 8
 private const val SEARCH_INSET_DP = 8
 private const val BAR_PADDING_DP = 5

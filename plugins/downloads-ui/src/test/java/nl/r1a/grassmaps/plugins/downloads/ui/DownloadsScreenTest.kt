@@ -56,6 +56,41 @@ class DownloadsScreenTest {
         assertTrue(lviv.parts.none { it.installed })
     }
 
+    /** The maps on the phone are what a user without a connection has, so they are listed without the server. */
+    @Test
+    fun theMapsOnThePhoneAreListedWithoutTheServersList() {
+        val packs =
+            listOf(
+                InstalledPack(region = CatalogFixture.LVIV, version = "2026-12-25-1", bytes = 5, parts = listOf(CatalogPartKind.MAP)),
+                InstalledPack(region = "world", version = "2026-12-13", bytes = 7),
+            )
+        val state = DownloadsScreen.state(DownloadsData(installed = packs), selectedRegion = CatalogFixture.LVIV)
+
+        assertEquals(listOf("world", CatalogFixture.LVIV), state.installedRows.map { it.region })
+        assertTrue(state.availableRows.isEmpty())
+        val lviv = state.selected
+        assertEquals("Львівська область", lviv?.nameUk)
+        assertEquals(5L, lviv?.installedBytes)
+        assertEquals(DownloadRowStatus.INSTALLED, lviv?.status)
+        assertEquals("nothing says the pack is current", false, lviv?.offered)
+        assertTrue(
+            lviv
+                ?.parts
+                .orEmpty()
+                .single()
+                .installed,
+        )
+    }
+
+    @Test
+    fun aPackTheServerDoesNotListStaysOnTheListOnce() {
+        val packs = listOf(InstalledPack(region = CatalogFixture.LVIV, version = "x"), InstalledPack(region = "pl-14", version = "y"))
+        val state = DownloadsScreen.state(DownloadsData(catalog = CatalogTestData.real(), installed = packs))
+
+        assertEquals(listOf("pl-14", CatalogFixture.LVIV), state.installedRows.map { it.region })
+        assertEquals(listOf(false, true), state.installedRows.map { it.offered })
+    }
+
     @Test
     fun aRegionWithDemPartsShowsTheCopernicusTextsAndTheWorldDoesNot() {
         val data = DownloadsData(catalog = CatalogTestData.withWorld(), serverUrl = SERVER)

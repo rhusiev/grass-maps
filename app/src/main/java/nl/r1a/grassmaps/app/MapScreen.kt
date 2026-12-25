@@ -386,7 +386,13 @@ private const val SHEET_CHEVRON_GLYPH_DP = 24
 private const val BAR_INSET_DP = 6
 private const val BAR_SLOT_GAP_DP = 8
 private const val BAR_SEARCH_GAP_DP = 8
-private const val BAR_SEARCH_MIN_WIDTH_DP = 104
+private const val BAR_SEARCH_WIDTH_DP = 104
+
+/** The narrowest slot a short label still reads in; below it only the icon stays. */
+private const val BAR_SEARCH_LABEL_MIN_WIDTH_DP = 84
+
+/** The narrowest screen on which the bar's full search slot leaves room for every other control. */
+private const val BAR_FULL_SCREEN_WIDTH_DP = 406
 private const val BAR_SEARCH_FONT_SP = 16
 private const val DIVIDER_WIDTH_DP = 1
 private const val DIVIDER_HEIGHT_DP = 28
@@ -3581,6 +3587,7 @@ private fun MapBottomBar(
     val colors = LocalShellColors.current
     val shape = RoundedCornerShape((MAP_BOTTOM_BAR_HEIGHT_DP / 2).dp)
     val fill = if (inSheet) colors.soft else colors.glass
+    val searchSlot = searchSlotWidthDp(LocalConfiguration.current.screenWidthDp)
     Row(
         modifier =
             modifier
@@ -3598,24 +3605,27 @@ private fun MapBottomBar(
             modifier =
                 Modifier
                     .heightIn(min = SEARCH_COLLAPSED_MIN_HEIGHT_DP.dp)
-                    .width(BAR_SEARCH_MIN_WIDTH_DP.dp)
+                    .width(searchSlot.dp)
                     .clickable(role = Role.Button, onClick = onOpenSearch)
                     .semantics { contentDescription = searchLabel },
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (searchSlot > SHEET_CHEVRON_TARGET_DP) Arrangement.Start else Arrangement.Center,
         ) {
             ShellIcon(ShellIcons.Search, colors.ink, Modifier.size(SHEET_CHEVRON_GLYPH_DP.dp))
             // The bounded slot cut "Search places" to "Search …" at every font
             // scale. The short label shows, the full one is spoken, and the word
             // shrinks to its slot instead of being cut at a large font scale.
-            FittedLabel(
-                text = searchText,
-                style = TextStyle(color = colors.ink, fontSize = BAR_SEARCH_FONT_SP.sp),
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .padding(start = BAR_SEARCH_GAP_DP.dp)
-                        .clearAndSetSemantics {},
-            )
+            if (searchSlot > SHEET_CHEVRON_TARGET_DP) {
+                FittedLabel(
+                    text = searchText,
+                    style = TextStyle(color = colors.ink, fontSize = BAR_SEARCH_FONT_SP.sp),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(start = BAR_SEARCH_GAP_DP.dp)
+                            .clearAndSetSemantics {},
+                )
+            }
         }
         // Divider between the search field and the profile cluster.
         Spacer(
@@ -3639,6 +3649,14 @@ private fun MapBottomBar(
         )
     }
 }
+
+/**
+ * The width of the bar's search control on a screen of [screenWidthDp]. The
+ * other controls keep their 48 dp targets, so search gives up what is missing.
+ */
+internal fun searchSlotWidthDp(screenWidthDp: Int): Int =
+    (BAR_SEARCH_WIDTH_DP - (BAR_FULL_SCREEN_WIDTH_DP - screenWidthDp).coerceAtLeast(0))
+        .takeIf { it >= BAR_SEARCH_LABEL_MIN_WIDTH_DP } ?: SHEET_CHEVRON_TARGET_DP
 
 /** The chevron at the right end of the map's bottom bar. It opens the widgets
  * and Saved sheet, and points down to close it while the sheet is [open]. The

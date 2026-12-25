@@ -34,9 +34,17 @@ class MapBarChevronFitTest {
     }
 
     @Test
-    fun theBarChildrenFitTheCanonicalWidthWithoutOverflow() {
-        val content = CANONICAL_WIDTH_DP - 2 * (intConstant(map, "BAR_PADDING_DP") + intConstant(map, "BAR_INSET_DP"))
-        val search = intConstant(map, "BAR_SEARCH_MIN_WIDTH_DP")
+    fun theBarChildrenFitEveryPhoneWidthWithoutOverflow() {
+        for (width in listOf(360, 375, 384, 393, 405, CANONICAL_WIDTH_DP, 480)) {
+            assertTheBarFits(width)
+        }
+        assertEquals("the canonical phone keeps the label", 104, searchSlotWidthDp(CANONICAL_WIDTH_DP))
+        assertEquals("the smallest phone keeps a full target", 48, searchSlotWidthDp(360))
+    }
+
+    private fun assertTheBarFits(width: Int) {
+        val content = width - 2 * (intConstant(map, "BAR_PADDING_DP") + intConstant(map, "BAR_INSET_DP"))
+        val search = searchSlotWidthDp(width)
         val divider = intConstant(map, "DIVIDER_WIDTH_DP")
         val slotGap = intConstant(map, "BAR_SLOT_GAP_DP")
         val chevron = intConstant(map, "SHEET_CHEVRON_TARGET_DP")
@@ -50,7 +58,7 @@ class MapBarChevronFitTest {
                 intConstant(switch, "DOT_GAP_DP") * (PINNED_DOTS + 1)
 
         assertTrue(
-            "the profile cluster needs $profile dp but only $profileRoom dp is left at $CANONICAL_WIDTH_DP dp",
+            "the profile cluster needs $profile dp but only $profileRoom dp is left at $width dp",
             profile <= profileRoom,
         )
         assertTrue(
@@ -59,7 +67,7 @@ class MapBarChevronFitTest {
         )
         assertTrue(
             "the Search control can still grow past its slot and squeeze the chevron",
-            bar.contains(".width(BAR_SEARCH_MIN_WIDTH_DP.dp)") && !bar.contains(".widthIn(min = BAR_SEARCH_MIN_WIDTH_DP.dp)"),
+            bar.contains(".width(searchSlot.dp)") && !bar.contains(".widthIn(min = searchSlot.dp)"),
         )
         assertTrue(
             "the Search label can overflow its bounded slot: it must fit the slot's width",

@@ -169,6 +169,22 @@ class PuckMotionTest {
     }
 
     @Test
+    fun theCourseShowsOnlyWhileTheUserMovesAndTheFixIsFresh() {
+        fun course(
+            speed: Double?,
+            nowWallMillis: Long = 2_000L,
+        ): Double? {
+            val moving = fix(latitude = LATITUDE, timeMillis = 1_000L, speed = speed).copy(bearingDegrees = 90.0)
+            return puckDisplay(moving, nowWallMillis).courseDegrees
+        }
+
+        assertEquals(90.0, course(speed = 1.2)!!, EPSILON)
+        assertNull("a standing user has no course", course(speed = 0.1))
+        assertNull("no speed says nothing about moving", course(speed = null))
+        assertNull("an old course may be wrong by now", course(speed = 1.2, nowWallMillis = 20_000L))
+    }
+
+    @Test
     fun theAccuracyRadiusGrowsWithPoorAccuracyAndShrinksWithZoom() {
         val wide = PuckGeometry.accuracyRadiusDp(100.0, LATITUDE, ZOOM)
         val narrow = PuckGeometry.accuracyRadiusDp(100.0, LATITUDE, ZOOM + 2.0)

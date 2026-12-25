@@ -102,6 +102,9 @@ internal class MapHostState(
     /** Replaced when the app language changes, because the session outlives that change. */
     val ageLabel = mutableStateOf(ageLabel)
 
+    /** Whether the map under the marker is dark, so the age text stays readable on it. */
+    val dark = mutableStateOf(false)
+
     /** True once the engine reports the base style loaded. */
     val styleReady = mutableStateOf(false)
 
@@ -505,6 +508,7 @@ fun rememberMapSurface(
     initialCamera: Camera,
     sourceResolver: (SourceId) -> String?,
     ageLabel: PuckAgeFormatter = PuckAgeFormatter.None,
+    dark: Boolean = false,
     appTiles: Map<SourceId, MapTileSource> = emptyMap(),
     labels: StateFlow<LabelOptions>,
 ): MapSurface {
@@ -514,7 +518,10 @@ fun rememberMapSurface(
                 it.labels.value = labels.value
             }
         }
-    SideEffect { session.ageLabel.value = ageLabel }
+    SideEffect {
+        session.ageLabel.value = ageLabel
+        session.dark.value = dark
+    }
     LaunchedEffect(session, labels) { labels.collect { session.labels.value = it } }
     val state =
         rememberMapState(

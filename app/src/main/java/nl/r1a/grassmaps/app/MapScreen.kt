@@ -795,6 +795,7 @@ private fun MapScreenContent(
                 initialCamera = loaded.sources.camera,
                 sourceResolver = { loaded.sources.uri(it) },
                 ageLabel = ageLabel,
+                dark = mapDark,
                 appTiles = loaded.sources.tileSources,
                 labels = container.mapLabelSettings.options,
             )

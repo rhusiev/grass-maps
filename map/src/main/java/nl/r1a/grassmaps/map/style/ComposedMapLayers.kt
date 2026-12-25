@@ -245,7 +245,7 @@ private fun MarkerLayerSlot(
             }
         }
     key(session.styleGeneration.value, styleReady) {
-        LocationPuckLayer(puck, accuracyRadius, session.ageLabel.value)
+        LocationPuckLayer(puck, accuracyRadius, session.ageLabel.value, session.dark.value)
     }
 }
 
@@ -424,9 +424,10 @@ private fun RouteEnd(
 }
 
 /**
- * The own-position puck. It is a GeoJSON point source with three layers: an
- * accuracy circle when the fix is poor, a filled dot for a fresh fix, and a
- * grey ring with age text for a stale one. The source is re-keyed each frame
+ * The own-position puck. It is a GeoJSON point source with four layers: an
+ * accuracy circle when the fix is poor, a filled dot for a fresh fix with an
+ * arrow beside it on the way the user is moving, and a grey ring with age text
+ * above it for a stale one. The source is re-keyed each frame
  * while the puck animates, which is the pattern maplibre-compose 0.20 supports
  * for a moving feature.
  *
@@ -439,6 +440,7 @@ private fun LocationPuckLayer(
     display: PuckDisplay?,
     accuracyRadius: Dp,
     ageLabel: PuckAgeFormatter,
+    dark: Boolean,
 ) {
     if (display == null) return
     val source = rememberGeoJsonSource(GeoJsonData.JsonString(display.fix.toFeatureCollection()))
@@ -458,6 +460,23 @@ private fun LocationPuckLayer(
         strokeColor = const(if (display.isStale) PUCK_STALE_COLOR else PUCK_STROKE_COLOR),
         strokeWidth = const(PUCK_STROKE_WIDTH_DP.dp),
     )
+    display.courseDegrees?.let { course ->
+        SymbolLayer(
+            id = PUCK_COURSE_LAYER_ID,
+            source = source,
+            iconImage = const(ROUTE_ARROW_ICON).cast(),
+            iconSize = const(PUCK_COURSE_SIZE),
+            iconColor = const(PUCK_COLOR),
+            iconHaloColor = const(PUCK_STROKE_COLOR),
+            iconHaloWidth = const(ROUTE_ARROW_HALO_DP.dp),
+            iconRotate = const(course.toFloat()),
+            iconRotationAlignment = const(IconRotationAlignment.Map),
+            // The offset turns with the icon, so the arrow stays ahead of the dot.
+            iconOffset = const(DpOffset(0.dp, -PUCK_COURSE_OFFSET_DP.dp)),
+            iconAllowOverlap = const(true),
+            iconIgnorePlacement = const(true),
+        )
+    }
     SymbolLayer(
         id = PUCK_AGE_LAYER_ID,
         source = source,
@@ -465,8 +484,9 @@ private fun LocationPuckLayer(
         textFont = const(listOf(PUCK_FONT)),
         textSize = const(PUCK_AGE_TEXT_SIZE.sp),
         textAnchor = const(SymbolAnchor.Bottom),
-        textColor = const(PUCK_AGE_TEXT_COLOR),
-        textHaloColor = const(PUCK_AGE_HALO_COLOR),
+        textOffset = textOffset(0.em, PUCK_AGE_OFFSET_EM.em),
+        textColor = const(if (dark) PUCK_AGE_HALO_COLOR else PUCK_AGE_TEXT_COLOR),
+        textHaloColor = const(if (dark) PUCK_AGE_TEXT_COLOR else PUCK_AGE_HALO_COLOR),
         textHaloWidth = const(PUCK_AGE_HALO_WIDTH_DP.dp),
     )
 }
@@ -491,6 +511,7 @@ private fun LocationFix.toFeatureCollection(): String =
 
 private const val PUCK_LAYER_ID = "core.location.puck"
 private const val PUCK_AGE_LAYER_ID = "core.location.puck.age"
+private const val PUCK_COURSE_LAYER_ID = "core.location.puck.course"
 private const val ACCURACY_LAYER_ID = "core.location.accuracy"
 
 // The accuracy circle radius is derived from zoom and latitude. Bucketing both
@@ -503,6 +524,13 @@ private const val PUCK_STALE_RADIUS_DP = 9
 private const val PUCK_STROKE_WIDTH_DP = 2
 private const val PUCK_AGE_TEXT_SIZE = 11
 private const val PUCK_AGE_HALO_WIDTH_DP = 2
+
+// Lifts the text clear of the ring, whose radius is just under one line.
+private const val PUCK_AGE_OFFSET_EM = -1.1
+private const val PUCK_COURSE_SIZE = 0.45f
+
+// In the icon's own cell, before PUCK_COURSE_SIZE scales it.
+private const val PUCK_COURSE_OFFSET_DP = 34
 private const val ACCURACY_STROKE_WIDTH_DP = 1
 private val PUCK_COLOR = Color(0xFF1E88E5)
 private val PUCK_STROKE_COLOR = Color.White

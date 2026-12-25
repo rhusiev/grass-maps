@@ -30,6 +30,9 @@ internal object PuckTuning {
     /** A fix older than this shows as a grey ring with its age. */
     const val STALE_AFTER_MILLIS: Long = 10_000L
 
+    /** Below this speed a course is noise: GPS turns it at random while the user stands. */
+    const val MIN_COURSE_SPEED_MPS: Double = 0.5
+
     /** Above this radius the accuracy circle is drawn. */
     const val POOR_ACCURACY_METERS: Double = 30.0
 
@@ -43,6 +46,8 @@ internal data class PuckDisplay(
     val ageMillis: Long,
     val isStale: Boolean,
     val showAccuracy: Boolean,
+    /** The way the user is moving, clockwise from north; null while they stand or it is not known. */
+    val courseDegrees: Double? = null,
 )
 
 /** Resolves the age label; the app supplies the localized text. */
@@ -65,6 +70,10 @@ internal fun puckDisplay(
         ageMillis = age,
         isStale = age >= PuckTuning.STALE_AFTER_MILLIS,
         showAccuracy = fix.accuracyMeters > PuckTuning.POOR_ACCURACY_METERS,
+        courseDegrees =
+            fix.bearingDegrees?.takeIf {
+                age < PuckTuning.STALE_AFTER_MILLIS && (fix.speedMetersPerSecond ?: 0.0) >= PuckTuning.MIN_COURSE_SPEED_MPS
+            },
     )
 }
 

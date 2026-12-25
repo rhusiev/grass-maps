@@ -52,6 +52,15 @@ class DownloadsSearchAndNearMeTest {
     }
 
     @Test
+    fun nearMeIsEmptyWhileTheOblastOnThePhoneHasAnUpdate() {
+        val older = InstalledPack(CatalogFixture.LVIV, "2020-01-01", parts = listOf(CatalogPartKind.MAP))
+
+        val state = DownloadsScreen.state(data.copy(installed = listOf(older)), detectedRegion = CatalogFixture.LVIV)
+
+        assertNull(state.nearMe)
+    }
+
+    @Test
     fun nearMeIsEmptyWhileTheFirstRunOfferAlreadyNamesTheOblast() {
         val withWorld = data.copy(catalog = CatalogTestData.withWorld())
 

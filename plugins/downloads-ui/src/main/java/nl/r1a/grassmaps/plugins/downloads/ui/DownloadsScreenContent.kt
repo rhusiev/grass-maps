@@ -315,11 +315,7 @@ private fun NearMeCard(
             icon = ShellIcons.Locate,
             tint = colors.accent,
             title = regionTitle(row, actions.preferUkrainian),
-            detail =
-                stringResource(R.string.downloads_you_are_here).let { here ->
-                    // The Update button states the size itself.
-                    if (row.status == DownloadRowStatus.UPDATE_AVAILABLE) here else here + " · " + sizeText(row.bytes)
-                },
+            detail = stringResource(R.string.downloads_you_are_here) + " · " + sizeText(row.bytes),
             onClick = { actions.onOpen(row.region) },
             body = { RowState(row) },
             end = { RowEnd(row, actions) },

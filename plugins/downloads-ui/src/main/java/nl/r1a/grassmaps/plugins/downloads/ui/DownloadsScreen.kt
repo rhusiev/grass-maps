@@ -148,8 +148,7 @@ object DownloadsScreen {
         rows: List<DownloadRow>,
         detected: String?,
         offered: Set<String>,
-    ): DownloadRow? =
-        rows.firstOrNull { it.region == detected && it.region !in offered }?.takeIf { it.status != DownloadRowStatus.INSTALLED }
+    ): DownloadRow? = rows.firstOrNull { it.region == detected && it.region !in offered }?.takeIf { it.installedVersion == null }
 
     /**
      * The rows whose Ukrainian name, English name or id contains [query], in

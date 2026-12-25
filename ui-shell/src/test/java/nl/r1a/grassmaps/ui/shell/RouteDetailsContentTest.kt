@@ -52,7 +52,7 @@ class RouteDetailsContentTest {
     }
 
     @Test
-    fun aSelectedRangeUpdatesTheHeaderFromTheChartsSamples() {
+    fun aSelectedRangeShowsTheEnginesClimbAndTheSteepestDrawnStep() {
         val state =
             ROUTE_STATE.copy(
                 selection =
@@ -67,10 +67,23 @@ class RouteDetailsContentTest {
 
         val summary = routeElevationSummary(state, strings(ENGLISH))
 
-        assertEquals("↑62 m", summary?.up)
-        assertNull(summary?.down)
-        assertEquals("steepest 7%", summary?.steepest)
-        assertEquals("↑62 m · steepest 7%", summary?.text)
+        assertEquals("↑1 m  ↓2 m · steepest 7%", summary?.text)
+    }
+
+    @Test
+    fun withoutASelectionTheHeaderShowsTheRouteSheetsClimb() {
+        val total =
+            ElevationChartRangeStats(
+                range = ElevationChartRange(startMeters = 0.0, endMeters = 1_200.0),
+                distanceMeters = 1_200.0,
+                ascentMeters = 40.0,
+                descentMeters = 5.0,
+                averageGradePercent = 3.0,
+            )
+
+        val summary = routeElevationSummary(ROUTE_STATE, strings(ENGLISH), total = total)
+
+        assertEquals("↑40 m  ↓5 m · steepest 7%", summary?.text)
     }
 
     @Test

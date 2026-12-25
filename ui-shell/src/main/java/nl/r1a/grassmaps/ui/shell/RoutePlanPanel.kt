@@ -63,6 +63,7 @@ import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.unit.UnitText
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartAxis
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartRange
+import nl.r1a.grassmaps.plugin.ui.api.ElevationChartRangeStats
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartState
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.RouteTurnStep
@@ -154,6 +155,7 @@ fun RoutePlanPanel(
     preferUkrainian: Boolean = false,
     warnings: List<RouteWarningRow> = emptyList(),
     chart: ElevationChartState = ElevationChartState(),
+    rangeStats: (ElevationChartRange) -> ElevationChartRangeStats? = { elevationRangeStats(chart, it) },
     onChartAxis: (ElevationChartAxis) -> Unit = {},
     times: Map<Int, RoutePreviewTime> = emptyMap(),
     alternativeAscentMeters: Map<Int, Double> = emptyMap(),
@@ -278,7 +280,14 @@ fun RoutePlanPanel(
 
                 RoutePlanSection.Chart -> {
                     if (chart.isDrawable) {
-                        RouteChartSection(chart = chart, strings = strings, dark = dark, units = units, onChartAxis = onChartAxis)
+                        RouteChartSection(
+                            chart = chart,
+                            rangeStats = rangeStats,
+                            strings = strings,
+                            dark = dark,
+                            units = units,
+                            onChartAxis = onChartAxis,
+                        )
                     }
                 }
 
@@ -409,6 +418,7 @@ private fun RouteAlternativesSection(
 @Composable
 private fun RouteChartSection(
     chart: ElevationChartState,
+    rangeStats: (ElevationChartRange) -> ElevationChartRangeStats?,
     strings: Strings,
     dark: Boolean,
     units: UnitSystem,
@@ -417,9 +427,13 @@ private fun RouteChartSection(
     var selectedRange by remember(chart) { mutableStateOf<ElevationChartRange?>(null) }
     val detailsChart =
         remember(chart, selectedRange) {
-            chart.copy(selection = selectedRange?.let { elevationRangeStats(chart, it) })
+            chart.copy(selection = selectedRange?.let(rangeStats))
         }
-    val detailsSummary = remember(detailsChart, strings, units) { routeElevationSummary(detailsChart, strings, units = units)?.text }
+    val total = remember(chart) { rangeStats(ElevationChartRange(0.0, Double.MAX_VALUE)) }
+    val detailsSummary =
+        remember(detailsChart, total, strings, units) {
+            routeElevationSummary(detailsChart, strings, units = units, total = total)?.text
+        }
     ElevationChart(
         state = detailsChart,
         strings = strings,

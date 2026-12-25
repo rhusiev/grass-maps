@@ -20,6 +20,9 @@ internal object RegionHighlightStyle {
     const val FILL_OPACITY: Float = 0.18f
     val lineColour: Color = Color(NavigationScreenColors.GREEN)
     val lineWidth: Dp = 2.dp
+
+    /** From here on the map itself shows that the region is there, and a tint would only change its colours. */
+    const val MAX_ZOOM: Float = 9f
 }
 
 /**

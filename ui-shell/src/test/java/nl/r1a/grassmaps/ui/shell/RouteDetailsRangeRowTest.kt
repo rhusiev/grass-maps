@@ -25,11 +25,11 @@ class RouteDetailsRangeRowTest {
 
         assertTrue(
             "an absent range must not become a whole-track selection",
-            "selectedRange?.let { elevationRangeStats(chart, it) }" in panel,
+            "selectedRange?.let(rangeStats)" in panel,
         )
         assertFalse(
             "the old whole-track fallback would keep a band after Clear",
-            "elevationRangeStats(chart, selectedRange)" in panel,
+            "elevationRangeStats(chart, selectedRange)" in panel || "rangeStats(selectedRange)" in panel,
         )
         assertTrue("Clear resets the local range", "onClearRange = { selectedRange = null }" in panel)
     }

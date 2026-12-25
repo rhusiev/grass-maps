@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -313,7 +315,11 @@ private fun NearMeCard(
             icon = ShellIcons.Locate,
             tint = colors.accent,
             title = regionTitle(row, actions.preferUkrainian),
-            detail = stringResource(R.string.downloads_you_are_here) + " · " + sizeText(row.bytes),
+            detail =
+                stringResource(R.string.downloads_you_are_here).let { here ->
+                    // The Update button states the size itself.
+                    if (row.status == DownloadRowStatus.UPDATE_AVAILABLE) here else here + " · " + sizeText(row.bytes)
+                },
             onClick = { actions.onOpen(row.region) },
             body = { RowState(row) },
             end = { RowEnd(row, actions) },
@@ -477,9 +483,12 @@ private fun RowEnd(
                 }
 
                 DownloadRowStatus.UPDATE_AVAILABLE -> {
+                    val size = sizeText(row.bytes)
+                    val name = stringResource(R.string.downloads_update_named, regionTitle(row, actions.preferUkrainian), size)
                     ActionButton(
-                        text = stringResource(R.string.downloads_update),
+                        text = stringResource(R.string.downloads_update_size, size),
                         onClick = download,
+                        modifier = Modifier.semantics { contentDescription = name },
                         quiet = true,
                         enabled = actions.canDownload,
                     )

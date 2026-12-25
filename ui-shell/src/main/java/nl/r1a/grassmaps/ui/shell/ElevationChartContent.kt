@@ -302,16 +302,17 @@ data class RouteElevationSummary(
 }
 
 /**
- * The header for [state]. A selection only bounds the samples it reads; the
- * gain, the loss and the steepest step all come from the same engine samples the
- * chart drew, so the header cannot disagree with the line or use a net average
- * grade where the design asks for the steepest one.
+ * The header for [state]. The gain and the loss are those of the selection, else
+ * of [total], the engine's own filtered sums that the route sheet shows too.
+ * Without either they are summed from the drawn samples. The steepest step is
+ * always read from those samples, not a net average grade.
  */
 fun routeElevationSummary(
     state: ElevationChartState,
     strings: Strings,
     locale: Locale = Locale.getDefault(),
     units: UnitSystem = UnitSystem.Metric,
+    total: ElevationChartRangeStats? = null,
 ): RouteElevationSummary? {
     val points = state.points
     if (points.size < MINIMUM_POINTS) {
@@ -321,12 +322,13 @@ fun routeElevationSummary(
     val start = range?.startMeters ?: points.first().distanceMeters
     val end = range?.endMeters ?: points.last().distanceMeters
     val gains = elevationGains(state, start, end) ?: return null
+    val stats = state.selection ?: total
     val up =
-        gains.ascentMeters.takeIf { it.isFinite() && it > 0.0 }?.let { metres ->
+        (stats?.ascentMeters ?: gains.ascentMeters).takeIf { it.isFinite() && it >= SHOWN_CHANGE_METERS }?.let { metres ->
             UnitText.elevationLabel(metres, units, strings, UP_KEY, UP_FEET_KEY)
         }
     val down =
-        gains.descentMeters.takeIf { it.isFinite() && it > 0.0 }?.let { metres ->
+        (stats?.descentMeters ?: gains.descentMeters).takeIf { it.isFinite() && it >= SHOWN_CHANGE_METERS }?.let { metres ->
             UnitText.elevationLabel(metres, units, strings, DOWN_KEY, DOWN_FEET_KEY)
         }
     val steepest =
@@ -904,6 +906,8 @@ internal fun durationLabel(
     }
 }
 
+/** A smaller climb or drop would read "0 m". */
+private const val SHOWN_CHANGE_METERS = 0.5
 private const val CHART_TITLE_KEY = "elevation_chart_title"
 private const val AXIS_DISTANCE_KEY = "elevation_chart_axis_distance"
 private const val AXIS_DURATION_KEY = "elevation_chart_axis_duration"

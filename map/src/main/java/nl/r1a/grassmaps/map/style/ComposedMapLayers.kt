@@ -157,12 +157,14 @@ private fun RegionHighlightSlot(regions: List<RegionOutline>) {
     FillLayer(
         id = RegionHighlightStyle.FILL_LAYER_ID,
         source = source,
+        maxZoom = RegionHighlightStyle.MAX_ZOOM,
         color = const(RegionHighlightStyle.fillColour),
         opacity = const(RegionHighlightStyle.FILL_OPACITY),
     )
     LineLayer(
         id = RegionHighlightStyle.LINE_LAYER_ID,
         source = source,
+        maxZoom = RegionHighlightStyle.MAX_ZOOM,
         color = const(RegionHighlightStyle.lineColour),
         opacity = const(1f),
         width = const(RegionHighlightStyle.lineWidth),
@@ -472,8 +474,6 @@ private fun RouteEnd(
  * above it for a stale one. The source is re-keyed each frame
  * while the puck animates, which is the pattern maplibre-compose 0.20 supports
  * for a moving feature.
- *
- * A map gesture does not stop following yet; T-0106 owns the camera-mode button.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable

@@ -1,5 +1,7 @@
 package nl.r1a.grassmaps.app
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import nl.r1a.grassmaps.plugin.api.contract.CancellationHandle
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.model.BoundingBox
@@ -96,18 +98,21 @@ internal suspend fun AppContainer.showSavedPlaceCard(place: SavedPlaceRow) {
     val stored = savedPlaceCard(place) ?: return
     val point = place.position ?: return
     PlaceCardSession.show(stored)
-    val lookup =
-        SavedPlaceLookup(
-            sections = {
-                startSearchIndexes()
-                searchIndexes.state.value.indexes
-                    .map { it.name }
-            },
-            pois = { section, box, limit -> places.pois(section, box, emptySet(), limit, CancellationHandle.None) },
-        )
-    val record = lookup.find(place.name, point) ?: return
-    val index = placeCardAccess().card(record.section, record.placeId)
+    val index =
+        withContext(Dispatchers.IO) {
+            savedPlaceLookup().find(place.name, point)?.let { placeCardAccess().card(it.section, it.placeId) }
+        }
     if (index is Outcome.Success && PlaceCardSession.card.value === stored) {
         PlaceCardSession.show(stored.withIndexFacts(index.value, placeTitle(null, index.value.kind, strings)))
     }
 }
+
+private fun AppContainer.savedPlaceLookup(): SavedPlaceLookup =
+    SavedPlaceLookup(
+        sections = {
+            startSearchIndexes()
+            searchIndexes.state.value.indexes
+                .map { it.name }
+        },
+        pois = { section, box, limit -> places.pois(section, box, emptySet(), limit, CancellationHandle.None) },
+    )

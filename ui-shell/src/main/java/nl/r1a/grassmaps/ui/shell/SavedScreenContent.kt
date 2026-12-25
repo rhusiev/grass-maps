@@ -468,4 +468,4 @@ internal const val SAVED_MOVE_TO_KEY = "saved_screen_move_to"
 internal const val SAVED_DELETE_KEY = "saved_screen_delete"
 
 /** The canon shows a few place rows and folds the rest into a "more" line. */
-private const val SAVED_PLACE_PREVIEW = 2
+private const val SAVED_PLACE_PREVIEW = 3

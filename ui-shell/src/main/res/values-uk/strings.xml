@@ -776,7 +776,7 @@
     <string name="map_layout_button_zoom_out">Віддалити</string>
     <string name="map_layout_button_compass">Компас</string>
     <string name="map_layout_button_follow">Стежити</string>
-    <string name="map_layout_button_route_planner">Планувальник маршруту</string>
+    <string name="map_layout_button_route_planner">Маршрут</string>
     <string name="map_layout_button_saved">Збережене</string>
     <string name="map_layout_button_tracks">Треки</string>
     <string name="map_layout_saved_label">★</string>

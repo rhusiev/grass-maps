@@ -147,7 +147,7 @@ internal fun SavedScreenSection(
                         )
                     }
                     if (expanded) {
-                        val showAll = content.searching || group.name == allPlacesGroup
+                        val showAll = content.searching || group.name == onlyGroup || group.name == allPlacesGroup
                         val places = if (showAll) group.places + group.remaining else group.places
                         places.forEach { place -> SavedPlace(place, group.color, rowActions) }
                         if (!showAll) {

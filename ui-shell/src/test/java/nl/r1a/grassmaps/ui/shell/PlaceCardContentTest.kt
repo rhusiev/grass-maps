@@ -63,6 +63,26 @@ class PlaceCardContentTest {
     }
 
     @Test
+    fun codedAttributesReadAsWordsAndFreeTextStaysAsWritten() {
+        val cuisine = "osm_places.attribute_cuisine"
+        val ukrainian = TestStringCatalog.read("../plugins/osm-places/src/main/res/values-uk/strings.xml").resolver()
+        val shown = { key: String, raw: String ->
+            placeCardContent(PlaceCard(name = "X", kind = "cafe", attributes = listOf(entry(key, PlaceCardValue.Text(raw)))), ukrainian)
+                .attributes
+                .single()
+                .value
+        }
+
+        assertEquals("Сніданки, торти, кава", shown(cuisine, "breakfast;cake; coffee_shop"))
+        assertEquals("one name for two codes shows once", "Кава", shown(cuisine, "coffee_shop;coffee"))
+        assertEquals("Піца, beef tongue", shown(cuisine, "pizza;beef_tongue"))
+        assertEquals("Wi-Fi", shown("osm_places.attribute_internet_access", "wlan"))
+        assertEquals("десерти, Піца", shown(cuisine, "десерти;Піца"))
+        assertEquals("monobank", shown(Keys.ATTRIBUTE_BRAND, "monobank"))
+        assertEquals("ТзОВ \"Кава_1\"", shown(Keys.ATTRIBUTE_BRAND, "ТзОВ \"Кава_1\""))
+    }
+
+    @Test
     fun aKnownKindIsNamedInTheActiveLanguage() {
         val kind = { path: String, card: PlaceCard -> placeCardContent(card, TestStringCatalog.read(path).resolver()).kind }
         val english = "src/main/res/values/strings.xml"

@@ -23,7 +23,7 @@ class SavedScreenContentTest {
     fun hiddenGroupsChangeVisibilityAndTheOnMapCount() {
         val content = savedScreenContent(sampleState(), english, COMMANDS, hiddenGroups = setOf("Coffee"))
 
-        assertEquals("6 places in 3 groups", content.subtitle)
+        assertEquals("7 places in 3 groups", content.subtitle)
         assertEquals("2 of 3 on the map", content.onMapSummary)
         assertEquals(
             listOf(true, false, true),
@@ -32,7 +32,7 @@ class SavedScreenContentTest {
         assertTrue(content.groups.all { it.canToggleVisibility })
         assertEquals("Hide Home & work on the map", content.groups[0].visibilityLabel)
         assertEquals("Show Coffee on the map", content.groups[1].visibilityLabel)
-        assertEquals("3 places · off the map", content.groups[1].summary)
+        assertEquals("4 places · off the map", content.groups[1].summary)
         assertEquals("1 place · on the map", content.groups[2].summary)
     }
 
@@ -41,11 +41,11 @@ class SavedScreenContentTest {
         val content = savedScreenContent(sampleState(), ukrainian, COMMANDS, hiddenGroups = setOf("Coffee"))
 
         assertEquals("Збережене", content.title)
-        assertEquals("6 місць у 3 групах", content.subtitle)
+        assertEquals("7 місць у 3 групах", content.subtitle)
         assertEquals("2 з 3 на мапі", content.onMapSummary)
         assertEquals("Приховати Home & work на мапі", content.groups[0].visibilityLabel)
         assertEquals("Показати Coffee на мапі", content.groups[1].visibilityLabel)
-        assertEquals("3 місця · не на мапі", content.groups[1].summary)
+        assertEquals("4 місця · не на мапі", content.groups[1].summary)
     }
 
     /** Round 9: one group read "у 1 група", and the Tracks tab carried the word for routes. */
@@ -113,7 +113,7 @@ class SavedScreenContentTest {
             listOf(SavedBarAction.SEARCH, SavedBarAction.SORT, SavedBarAction.ADD),
             tracks.actions.map { it.action },
         )
-        assertEquals("Search 6 saved places", tracks.actions.first().label)
+        assertEquals("Search 7 saved places", tracks.actions.first().label)
 
         val withMap = savedScreenContent(state, english, COMMANDS.copy(map = true))
         assertEquals(
@@ -147,12 +147,12 @@ class SavedScreenContentTest {
                 .detail,
         )
         assertEquals(
-            listOf("Coffee 1", "Coffee 2"),
+            listOf("Coffee 1", "Coffee 2", "Coffee 3"),
             content.groups[1].places.map { it.name },
         )
         assertEquals("1 more in Coffee", content.groups[1].moreLabel)
         assertEquals(1, content.groups[1].more)
-        assertEquals(listOf("Coffee 3"), content.groups[1].remaining.map { it.name })
+        assertEquals(listOf("Coffee 4"), content.groups[1].remaining.map { it.name })
         assertNull(content.groups[0].moreLabel)
     }
 
@@ -217,7 +217,7 @@ class SavedScreenContentTest {
             lists =
                 listOf(
                     FavouriteListSummary("Home & work", "#5AA0EF", "home", pointCount = 2),
-                    FavouriteListSummary("Coffee", "#D48865", "cafe", pointCount = 3),
+                    FavouriteListSummary("Coffee", "#D48865", "cafe", pointCount = 4),
                     FavouriteListSummary("Parks", "#3FBF6A", "park", pointCount = 1),
                 ),
             points =
@@ -227,6 +227,7 @@ class SavedScreenContentTest {
                     FavouritePointSummary("three", "Coffee 1", "Coffee"),
                     FavouritePointSummary("four", "Coffee 2", "Coffee"),
                     FavouritePointSummary("five", "Coffee 3", "Coffee"),
+                    FavouritePointSummary("seven", "Coffee 4", "Coffee"),
                     FavouritePointSummary("six", "Square", "Parks"),
                 ),
         )

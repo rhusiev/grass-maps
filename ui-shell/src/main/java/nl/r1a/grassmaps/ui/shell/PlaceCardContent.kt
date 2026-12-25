@@ -223,7 +223,7 @@ fun placeCardContent(
         iconKey = if (card.saved) SearchCategoryIconKey.Pin else searchCategoryIconKey(card.kind),
         contacts = card.contacts.rows(strings),
         accessibility = card.accessibility.rows(strings),
-        attributes = card.attributes.rows(strings),
+        attributes = card.attributes.withCodesInWords(strings).rows(strings),
         coordinates = card.coordinates.rows(strings),
         shortcuts = card.shortcuts.shortcutRows(strings),
         saved = saved,
@@ -295,6 +295,40 @@ private fun PlaceCardValue.text(strings: Strings): String? =
         is PlaceCardValue.Label -> strings.resolve(key).nonBlank()
     }
 
+/** The attribute rows with their OSM codes in words; other text stays as the mapper wrote it. */
+private fun List<PlaceCardEntry>.withCodesInWords(strings: Strings): List<PlaceCardEntry> =
+    map { entry ->
+        val value = entry.value
+        if (value is PlaceCardValue.Text) {
+            entry.copy(value = PlaceCardValue.Text(codesInWords(value.text, entry.labelKey, strings)))
+        } else {
+            entry
+        }
+    }
+
+/**
+ * OSM's coded values in words: "coffee_shop;pizza" reads "Coffee, pizza". The
+ * names are string resources found by convention, `<labelKey>.<code>`; a code
+ * without one only loses its underscores. A brand or an operator is free text:
+ * when a value is not all codes, only its separators change.
+ */
+private fun codesInWords(
+    raw: String,
+    labelKey: String,
+    strings: Strings,
+): String {
+    val codes = raw.split(';').map { it.trim() }.filter { it.isNotEmpty() }
+    if (!codes.all { OSM_CODE.matches(it) }) return codes.joinToString(", ")
+    val words =
+        codes
+            .map { code ->
+                val key = "$labelKey.$code"
+                if (strings.contains(key)) strings.resolve(key) else code.replace('_', ' ')
+            }.distinct()
+    if (words == codes) return words.joinToString(", ")
+    return words.joinToString(", ").replaceFirstChar { it.uppercase() }
+}
+
 private fun String?.nonBlank(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 
 /** The shell-owned chrome label for the raw opening-hours string. */
@@ -317,6 +351,9 @@ private val OSM_DAY = Regex("""\b(Mo|Tu|We|Th|Fr|Sa|Su)\b""")
 private val OSM_HOLIDAY = Regex("""\bPH\b""")
 private val OSM_CLOSED = Regex("""\b(off|closed)\b""")
 private val RULE_BREAK = Regex("""\s*;\s*""")
+
+/** The shape of a coded OSM value; free text has capitals, spaces or other letters. */
+private val OSM_CODE = Regex("[a-z0-9_]+")
 
 /** The primary action pinned to the bottom of the sheet. */
 internal const val ROUTE_ACTION_LABEL = "place_card_route"

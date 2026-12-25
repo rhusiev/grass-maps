@@ -5,6 +5,7 @@
     <string name="map_raster_panel_title">Online map</string>
     <string name="map_raster_sends">Satellite and other maps. The server sees which area you look at</string>
     <string name="map_raster_satellite">Satellite %1$d</string>
+    <string name="map_raster_satellite_detail">Shows forests, fields and rivers. Too coarse for streets</string>
     <string name="map_raster_custom">Custom</string>
     <string name="map_raster_opacity">Opacity</string>
     <string name="map_raster_custom_hint">Tile URL template</string>

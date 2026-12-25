@@ -121,6 +121,9 @@ fun RasterLayerPanel(
             )
             if (customChosen) {
                 CustomSource(source, onCustomSource)
+            } else if (source.id == RasterPresets.EOX_2016_ID || source.id == RasterPresets.EOX_2018_ID) {
+                // One dot is 10 m, so a street is a gray blur that looks like a failed load.
+                PanelText(stringResource(R.string.map_raster_satellite_detail), colors.muted)
             }
             TransparencyControl(percent = percent, onTransparencyChange = onTransparencyChange)
             source.licence?.let { LicenceLines(it) }

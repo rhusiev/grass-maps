@@ -5,6 +5,7 @@
     <string name="map_raster_panel_title">Онлайн-мапа</string>
     <string name="map_raster_sends">Супутник та інші мапи. Сервер бачить, яку ділянку ви переглядаєте</string>
     <string name="map_raster_satellite">Супутник %1$d</string>
+    <string name="map_raster_satellite_detail">Видно ліси, поля й річки. Для вулиць знімки загрубі</string>
     <string name="map_raster_custom">Власне</string>
     <string name="map_raster_opacity">Непрозорість</string>
     <string name="map_raster_custom_hint">Шаблон URL тайлів</string>

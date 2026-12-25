@@ -599,13 +599,20 @@ class NavigationSession(
             route.instructions
                 .filter { it.distanceAlongRouteMeters > alongMeters + INSTRUCTION_LOOKAHEAD_METERS }
                 .minByOrNull { it.distanceAlongRouteMeters }
-        val text = snapshot?.nextInstruction?.takeIf { it.isNotBlank() } ?: upcoming?.text ?: return null
+        // The core can still name the step just begun, 1 m away, while the
+        // panel counts to the turn after it. The route's own list serves both.
+        if (upcoming != null) {
+            return NavigationInstruction(
+                text = upcoming.text,
+                streetName = upcoming.streetName,
+                distanceToInstructionMeters = upcoming.distanceAlongRouteMeters - alongMeters,
+            )
+        }
+        val text = snapshot?.nextInstruction?.takeIf { it.isNotBlank() } ?: return null
         return NavigationInstruction(
             text = text,
-            streetName = upcoming?.streetName,
-            distanceToInstructionMeters =
-                snapshot?.distanceToNextInstructionMeters
-                    ?: upcoming?.let { it.distanceAlongRouteMeters - alongMeters },
+            streetName = null,
+            distanceToInstructionMeters = snapshot.distanceToNextInstructionMeters,
         )
     }
 

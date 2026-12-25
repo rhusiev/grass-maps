@@ -2,6 +2,7 @@ package nl.r1a.grassmaps.ui.shell
 
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
+import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.unit.UnitText
 import java.util.Locale
@@ -11,23 +12,33 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The straight-line distance and the walking-time estimate in the place card
- * subtitle (T-0612). Both come from local arithmetic: opening a card never
- * calls the router. [walkText] says the time is an estimate because the
- * distance is straight-line and the pace is fixed.
+ * The straight-line distance and the travel-time estimate on the place card
+ * (T-0612). Both come from local arithmetic: opening a card never calls the
+ * router. [timeText] is marked as an estimate, because the distance is
+ * straight-line and the pace is fixed; it is null for a trip of over
+ * [MAX_SECONDS], where such an estimate says nothing useful.
  */
 data class PlaceCardEta(
     val distanceText: String,
-    val walkText: String,
+    val timeText: String?,
 ) {
     companion object {
         /** IUGG mean Earth radius, metres - the same value `:map` uses. */
         const val EARTH_RADIUS_METERS: Double = 6_371_000.0
 
-        /** A steady walking pace for the estimate only, metres per second (4.5 km/h). */
-        const val WALKING_SPEED_METERS_PER_SECOND: Double = 1.25
+        /** The longest trip that gets a time: six hours, a chosen limit. */
+        const val MAX_SECONDS: Double = 21_600.0
     }
 }
+
+/** A steady pace for the estimate only, metres per second: 4.5, 4 and 15 km/h, and 40 km/h by car. */
+private fun RouteProfile.estimateMetersPerSecond(): Double =
+    when (this) {
+        RouteProfile.Walk -> 1.25
+        RouteProfile.Hike -> 1.11
+        RouteProfile.Bike -> 4.17
+        RouteProfile.Car -> 11.1
+    }
 
 /**
  * The great-circle distance from [origin] to [destination], in metres.
@@ -50,7 +61,7 @@ internal fun greatCircleMeters(
 }
 
 /**
- * The estimate for one place, or null when either end of the walk is unknown.
+ * The estimate for one place, or null when either end of the trip is unknown.
  *
  * Distance and duration go through the app's one formatter each: [UnitText]
  * for the length and [durationText] for the minutes. A missing position yields
@@ -59,6 +70,7 @@ internal fun greatCircleMeters(
 internal fun placeCardEta(
     origin: GeoPoint?,
     destination: GeoPoint?,
+    profile: RouteProfile,
     units: UnitSystem,
     strings: Strings,
     locale: Locale = Locale.getDefault(),
@@ -67,28 +79,14 @@ internal fun placeCardEta(
         return null
     }
     val meters = greatCircleMeters(origin, destination)
-    val seconds = meters / PlaceCardEta.WALKING_SPEED_METERS_PER_SECOND
+    val seconds = meters / profile.estimateMetersPerSecond()
     return PlaceCardEta(
         distanceText = UnitText.distance(meters, units, strings, locale),
-        walkText = strings.resolve(PLACE_CARD_WALK_ESTIMATE, listOf(durationText(seconds, strings))),
+        timeText =
+            seconds
+                .takeIf { it <= PlaceCardEta.MAX_SECONDS }
+                ?.let { strings.resolve(PLACE_CARD_TIME_ESTIMATE, listOf(durationText(it, strings))) },
     )
 }
 
-/** The kind-only subtitle when the walk is unknown, else kind, distance and estimate. */
-internal fun placeCardSubtitle(
-    kind: String?,
-    origin: GeoPoint?,
-    destination: GeoPoint?,
-    units: UnitSystem,
-    strings: Strings,
-    locale: Locale = Locale.getDefault(),
-): String? {
-    val eta = placeCardEta(origin, destination, units, strings, locale)
-    return listOfNotNull(kind, eta?.distanceText, eta?.walkText)
-        .joinToString(SUBTITLE_SEPARATOR)
-        .takeIf { it.isNotEmpty() }
-}
-
-internal const val PLACE_CARD_WALK_ESTIMATE = "place_card_walk_estimate"
-
-private const val SUBTITLE_SEPARATOR = " · "
+internal const val PLACE_CARD_TIME_ESTIMATE = "place_card_time_estimate"

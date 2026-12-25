@@ -430,6 +430,90 @@ object ShellIcons {
             stroked { circle(12f, 10f, 2.3f) }
         }
 
+    val Phone =
+        icon("phone") {
+            stroked {
+                moveTo(6.5f, 3.5f)
+                horizontalLineToRelative(3f)
+                lineToRelative(1.5f, 4.5f)
+                lineToRelative(-2f, 1.5f)
+                arcToRelative(11f, 11f, 0f, false, false, 5.5f, 5.5f)
+                lineToRelative(1.5f, -2f)
+                lineToRelative(4.5f, 1.5f)
+                verticalLineToRelative(3f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                arcTo(16f, 16f, 0f, false, true, 4.5f, 5.5f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                close()
+            }
+        }
+
+    val Mail =
+        icon("mail") {
+            stroked {
+                moveTo(4f, 6f)
+                lineTo(20f, 6f)
+                lineTo(20f, 18.5f)
+                lineTo(4f, 18.5f)
+                close()
+                moveTo(4f, 7f)
+                lineTo(12f, 13f)
+                lineTo(20f, 7f)
+            }
+        }
+
+    val Wheelchair =
+        icon("wheelchair") {
+            filled { circle(10f, 4.5f, 1.8f) }
+            stroked {
+                moveTo(10f, 7.5f)
+                verticalLineToRelative(6f)
+                horizontalLineToRelative(6f)
+                lineToRelative(2.5f, 5f)
+                moveTo(10f, 10.5f)
+                horizontalLineToRelative(5f)
+                moveTo(7f, 11.5f)
+                arcToRelative(5.5f, 5.5f, 0f, true, false, 7.7f, 6.5f)
+            }
+        }
+
+    val Tag =
+        icon("tag") {
+            stroked {
+                moveTo(3.5f, 12.5f)
+                verticalLineToRelative(-8f)
+                horizontalLineToRelative(8f)
+                lineToRelative(9f, 9f)
+                lineToRelative(-8f, 8f)
+                close()
+            }
+            stroked { circle(8f, 9f, 1.4f) }
+        }
+
+    val Copy =
+        icon("copy") {
+            stroked {
+                moveTo(10.5f, 8.5f)
+                horizontalLineToRelative(7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(7f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineToRelative(-7f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                verticalLineToRelative(-7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                close()
+                moveTo(15.5f, 8.5f)
+                verticalLineToRelative(-2f)
+                arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
+                horizontalLineToRelative(-7f)
+                arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
+                verticalLineToRelative(7f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                horizontalLineToRelative(2f)
+            }
+        }
+
     val Tilt3d =
         icon("tilt3d") {
             stroked {

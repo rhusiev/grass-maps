@@ -224,13 +224,17 @@ fun searchDistanceMeters(
  * The canon's one metadata line: a human-readable brand, then the address. An
  * exact index kind is a machine tag such as `amenity=cafe`, so it never appears
  * here; the header already names the category in plain words. Any machine tag
- * is dropped rather than printed, so no raw `=` key reaches the screen. Null
+ * is dropped rather than printed, so no raw `=` key reaches the screen. A chain
+ * store often has its brand as its name, so a part that repeats the name is
+ * dropped too. Null
  * when neither field carries a human-readable value, so the screen never draws
  * an empty line.
  */
 fun searchResultMetadata(row: SearchResultRow): String? =
     listOfNotNull(row.brand, row.address)
-        .filter { it.isNotBlank() && !it.contains(MACHINE_TAG_SEPARATOR) }
+        .flatMap { it.split(METADATA_SEPARATOR) }
+        .filter { it.isNotBlank() && !it.contains(MACHINE_TAG_SEPARATOR) && !it.equals(row.name.trim(), ignoreCase = true) }
+        .distinctBy { it.lowercase() }
         .joinToString(METADATA_SEPARATOR)
         .takeIf { it.isNotBlank() }
 

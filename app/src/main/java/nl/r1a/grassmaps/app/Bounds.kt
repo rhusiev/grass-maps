@@ -63,5 +63,25 @@ internal fun centerAboveSheet(
     )
 }
 
+/**
+ * The zoom that shows an opened place in its surroundings. A map that already
+ * shows streets keeps its zoom; a wider one comes in, less for a whole
+ * settlement than for a building.
+ */
+internal fun placeZoom(
+    current: Double,
+    kind: String?,
+): Double {
+    val settlement = kind?.startsWith("place=") == true
+    return when {
+        settlement -> current.coerceAtLeast(SETTLEMENT_ZOOM)
+        current < STREETS_ZOOM -> PLACE_ZOOM
+        else -> current
+    }
+}
+
+private const val SETTLEMENT_ZOOM = 12.0
+private const val STREETS_ZOOM = 14.0
+private const val PLACE_ZOOM = 16.0
 private const val MIN_COS = 0.01
 private const val MAX_LONGITUDE = 180.0

@@ -95,7 +95,8 @@ private val SEARCH_EXPANDED_ANCHOR: Alignment = Alignment.BottomCenter
  * Markers draw under the field and use [SearchMarkerProjection], which is the
  * map's own Web-Mercator model. [camera] and [viewport] are the live map
  * values, and [anchorOffset] is the same position offset the map host was given,
- * so a puck that sits off-centre keeps its markers under it.
+ * so a puck that sits off-centre keeps its markers under it. [openedPlace] gets
+ * no marker, because its own [PlacePin] stands there.
  *
  * [cardModifier] adds edge padding to the field and the list; the app gives the
  * open list a top anchor and the closed field bottom-bar padding.
@@ -131,6 +132,7 @@ fun SearchScreenHost(
     camera: Camera,
     viewport: IntSize,
     anchorOffset: ScreenOffset,
+    openedPlace: GeoPoint? = null,
     onQueryChange: (String) -> Unit,
     onSelect: (String) -> Unit,
     onSubmit: (String) -> Unit,
@@ -198,7 +200,7 @@ fun SearchScreenHost(
     val focusRequester = remember { FocusRequester() }
 
     Box(modifier = modifier.fillMaxSize()) {
-        content.markers.forEach { marker ->
+        content.markers.filter { it.position != openedPlace }.forEach { marker ->
             SearchMarkerDot(
                 marker = marker,
                 camera = camera,
@@ -656,7 +658,7 @@ private fun SearchResultRowContent(
                 style = TextStyle(color = colors.ink, fontSize = ROW_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
             )
             // A coordinate row has no kind or address; its detail is the only text.
-            val place = searchResultMetadata(row) ?: row.detail
+            val place = searchResultMetadata(row) ?: row.detail?.takeUnless { it.equals(title, ignoreCase = true) }
             val parts = listOfNotNull(place, onlineBadge.takeIf { row.online })
             val line =
                 buildAnnotatedString {
@@ -794,7 +796,7 @@ private fun searchCountPlural(kind: String?): Int =
     }
 
 /** The drawn shell glyph for a derived category, with the pin as the fallback. */
-private fun SearchCategoryIconKey.icon(): ImageVector =
+internal fun SearchCategoryIconKey.icon(): ImageVector =
     when (this) {
         SearchCategoryIconKey.Pin -> ShellIcons.Pin
         SearchCategoryIconKey.Water -> ShellIcons.Drop
@@ -806,7 +808,7 @@ private fun SearchCategoryIconKey.icon(): ImageVector =
     }
 
 /** The category colour from the palette; kinds without one stay neutral. */
-private fun SearchCategoryIconKey.tint(colors: ShellColors): Color =
+internal fun SearchCategoryIconKey.tint(colors: ShellColors): Color =
     when (this) {
         SearchCategoryIconKey.Pin, SearchCategoryIconKey.Water, SearchCategoryIconKey.Park -> colors.accent
         SearchCategoryIconKey.Street, SearchCategoryIconKey.Address -> colors.muted
@@ -815,7 +817,7 @@ private fun SearchCategoryIconKey.tint(colors: ShellColors): Color =
     }
 
 /** A marker lies on the map in either theme, so it keeps the light palette's fill under its white glyph. */
-private fun SearchCategoryIconKey.markerFill(): Color = tint(LightShellColors)
+internal fun SearchCategoryIconKey.markerFill(): Color = tint(LightShellColors)
 
 private fun secondaryStyle(colors: ShellColors): TextStyle = TextStyle(color = colors.muted, fontSize = DETAIL_FONT_SP.sp)
 

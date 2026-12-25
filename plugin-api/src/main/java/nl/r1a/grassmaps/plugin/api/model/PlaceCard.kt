@@ -1,5 +1,7 @@
 package nl.r1a.grassmaps.plugin.api.model
 
+import java.time.LocalTime
+
 /**
  * The card content behind one place (T-0208), already mapped from the place's
  * raw OSM tags.
@@ -40,6 +42,12 @@ data class PlaceCard(
      * store a copy. A provider leaves this false.
      */
     val saved: Boolean = false,
+    /**
+     * When [openingState] next changes, on the place's own clock: the closing
+     * time of an open place, the opening time of a closed one. Null when that
+     * is over a day away, or when the state is unknown.
+     */
+    val openingChangesAt: LocalTime? = null,
 ) {
     /** True when the card has no field or action to draw at all. */
     val isEmpty: Boolean

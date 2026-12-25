@@ -17,36 +17,39 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.scrollIndicator
 import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
 
@@ -56,7 +59,7 @@ private const val SHEET_PADDING_DP = 16
 private const val SHEET_CONTENT_MAX_FRACTION = 0.5f
 const val SHEET_SECTION_GAP_DP = 10
 private const val HANDLE_TOP_DP = 9
-private const val HANDLE_BOTTOM_DP = 10
+private const val HANDLE_BOTTOM_DP = 2
 private const val HANDLE_WIDTH_DP = 36
 private const val HANDLE_HEIGHT_DP = 4
 private const val HANDLE_RADIUS_DP = 2
@@ -66,8 +69,8 @@ private const val HANDLE_RADIUS_DP = 2
 // target overlaps the padding of the first row instead of stacking above it.
 private const val DISMISS_HANDLE_LAYOUT_DP = HANDLE_TOP_DP + HANDLE_HEIGHT_DP
 private const val CLOSE_SIZE_DP = 48
-private const val CLOSE_FONT_SP = 20
-private const val CLOSE_GLYPH = "×"
+private const val ROUND_BUTTON_DISC_DP = 34
+private const val ROUND_BUTTON_ICON_DP = 17
 private const val DISMISS_DRAG_DP = 56
 private val DEFAULT_CHROME_HEIGHT =
     (HANDLE_TOP_DP + HANDLE_HEIGHT_DP + HANDLE_BOTTOM_DP + CLOSE_SIZE_DP + SHEET_SECTION_GAP_DP * 2).dp
@@ -165,8 +168,7 @@ private fun SheetDismissHandle(
 /**
  * The close control a sheet shares with its own header.
  *
- * It is a full 48 dp target, and the label is the only thing a screen reader
- * reads: the glyph is decoration.
+ * It is a full 48 dp target around the canon's soft disc.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -175,21 +177,37 @@ fun SheetCloseButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalShellColors.current
+    RoundIconButton(icon = ShellIcons.Close, label = label, tint = LocalShellColors.current.muted, modifier = modifier, onClick = onClick)
+}
+
+/**
+ * A quiet round icon button: a soft disc in a 48 dp target. [label] is the
+ * only thing a screen reader reads.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+internal fun RoundIconButton(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Box(
         modifier =
             modifier
-                .height(CLOSE_SIZE_DP.dp)
-                .width(CLOSE_SIZE_DP.dp)
+                .size(CLOSE_SIZE_DP.dp)
+                .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(
-            text = CLOSE_GLYPH,
-            style = TextStyle(color = colors.ink, fontSize = CLOSE_FONT_SP.sp),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        Box(
+            modifier = Modifier.size(ROUND_BUTTON_DISC_DP.dp).background(LocalShellColors.current.soft, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            ShellIcon(icon = icon, tint = tint, modifier = Modifier.size(ROUND_BUTTON_ICON_DP.dp))
+        }
     }
 }
 

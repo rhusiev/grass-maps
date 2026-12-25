@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.dp
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.PlaceCard
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
+import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,7 +35,7 @@ class PlaceCardActionRowDesignTest {
         assertTrue("the actions must share one Row", tiles.contains("Row("))
         assertTrue("each tile must take an equal share of the row", tiles.contains("Modifier.weight(1f)"))
 
-        val tile = host.substringAfter("private fun Tile(").substringBefore("private fun Line(")
+        val tile = host.substringAfter("private fun Tile(").substringBefore("// ShellIcons has no")
         assertFalse("a tile still fills the sheet width", tile.contains("fillMaxWidth()"))
         assertTrue("a tile is still a clickable target", tile.contains("role = Role.Button"))
         assertTrue("the tile lost its icon", tile.contains("ShellIcon("))
@@ -42,9 +43,9 @@ class PlaceCardActionRowDesignTest {
     }
 
     @Test
-    fun everyTileIsA48DpTarget() {
-        assertEquals("48", Regex("""const val TILE_TARGET_DP = (\d+)""").find(host)?.groupValues?.get(1))
-        val tile = host.substringAfter("private fun Tile(").substringBefore("private fun Line(")
+    fun everyTileHasTheCanonsHeight() {
+        assertEquals("58", Regex("""const val TILE_TARGET_DP = (\d+)""").find(host)?.groupValues?.get(1))
+        val tile = host.substringAfter("private fun Tile(").substringBefore("// ShellIcons has no")
         assertTrue("the tile lost its minimum height", tile.contains(".heightIn(min = TILE_TARGET_DP.dp)"))
     }
 
@@ -53,43 +54,29 @@ class PlaceCardActionRowDesignTest {
         assertEquals(152.dp, tileLabelSlot(328.dp, 2))
         assertEquals(96.dp, tileLabelSlot(328.dp, 3))
 
-        val tiles = host.substringAfter("private fun Tiles(").substringBefore("private fun Line(")
+        val tiles = host.substringAfter("private fun Tiles(").substringBefore("// ShellIcons has no")
         assertTrue("the labels no longer share one fitted size", tiles.contains("fitFontSp("))
         assertTrue("a tile label wraps inside its word", tiles.contains("softWrap = false"))
     }
 
     @Test
     fun aLongNameLeavesTheCloseButtonItsWidth() {
-        val header = host.substringAfter("private fun CardHeader(").substringBefore("private fun Section(")
+        val header = host.substringAfter("private fun CardHeader(").substringBefore("private fun KindLine(")
         val name = header.substringBefore("SheetCloseButton(")
         assertTrue("the name takes the close button's width", name.contains("Modifier.weight(1f)"))
         assertTrue("a very long name grows without a bound", name.contains("maxLines = TITLE_MAX_LINES"))
     }
 
     @Test
-    fun theRouteAndCopyLabelsStayWholeAtALargeFontScale() {
-        val route = host.substringAfter("invokePlaceCardPrimary(").substringBefore("content.address?.let")
+    fun theRouteLabelStaysWholeAtALargeFontScale() {
+        val route = host.substringAfter("private fun RouteButton(").substringBefore("private fun Tiles(")
         assertTrue("the Route label wraps", route.contains("FittedLabel("))
-        assertTrue("the Route label touches the button's edges", route.contains("padding(horizontal = ACTION_PADDING_DP.dp)"))
-
-        val copy = host.substringAfter("private fun CopyButton(").substringBefore("private fun Tiles(")
-        assertTrue("the Copy target lost its minimum", copy.contains(".sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp"))
-        assertFalse("a fixed box cuts the Copy label", copy.contains(".size("))
-        assertTrue("the Copy label wraps", copy.contains("FittedLabel("))
-        assertTrue("a long Copy label squeezes the coordinate", copy.contains("coerceAtMost(maxLabelWidth)"))
-        assertEquals("a long Copy label squeezes the coordinate", 88.dp, copyTargetWidth(140.dp))
-        assertEquals("a short Copy label shrinks its target", 48.dp, copyTargetWidth(20.dp))
+        assertTrue("the Route label touches the button's edges", route.contains("padding(horizontal = ROUTE_PADDING_DP.dp)"))
     }
 
     @Test
-    fun coordinatesGoUnderTheirLabelsWhenANumberDoesNotFit() {
-        val numbers = listOf(136.dp, 177.dp, 150.dp)
-        val ukrainianCopy = copyTargetWidth(140.dp)
-
-        assertTrue("a 360 dp screen breaks the number", coordinatesStack(328.dp, ukrainianCopy, numbers))
-        assertFalse("a 411 dp screen has room beside the label", coordinatesStack(379.dp, ukrainianCopy, numbers))
-        assertTrue("a later row breaks its number", coordinatesStack(328.dp, 0.dp, listOf(136.dp, 200.dp)))
-        assertFalse("Copy narrows a row it is not in", coordinatesStack(328.dp, ukrainianCopy, listOf(100.dp, 190.dp)))
+    fun theMapStaysClearBehindTheCard() {
+        assertTrue("the card dims the place it shows", host.contains("backdrop = SheetBackdrop.Clear"))
     }
 
     @Test
@@ -99,25 +86,25 @@ class PlaceCardActionRowDesignTest {
 
         assertEquals("Save", english.resolve("place_card_save", emptyList()))
         assertEquals("Share", english.resolve("place_card_share", emptyList()))
-        assertEquals("Open", english.resolve("place_card_open_action", emptyList()))
+        assertEquals("Open in…", english.resolve("place_card_open_action", emptyList()))
         assertEquals("Зберегти", ukrainian.resolve("place_card_save", emptyList()))
         assertEquals("Поділитися", ukrainian.resolve("place_card_share", emptyList()))
-        assertEquals("Відкрити", ukrainian.resolve("place_card_open_action", emptyList()))
+        assertEquals("Відкрити в…", ukrainian.resolve("place_card_open_action", emptyList()))
     }
 
     @Test
-    fun theRouteLabelUsesTheStraightLineWalkEstimateInBothLanguages() {
+    fun theRouteLabelUsesTheStraightLineEstimateInBothLanguages() {
         val card = PlaceCard(name = "cafe", position = GeoPoint(0.01, 0.0))
         val origin = GeoPoint(0.0, 0.0)
 
         val english = strings(ENGLISH, ENGLISH_APP)
-        val englishSheet = placeCardSheet(placeCardContent(card, english), english, origin, UnitSystem.Metric, Locale.US)
-        assertEquals("Route · estimated 15 min on foot", englishSheet.routeLabel)
+        val englishSheet = placeCardSheet(placeCardContent(card, english), english, origin, UnitSystem.Metric, RouteProfile.Walk, Locale.US)
+        assertEquals("Route · ≈ 15 min", englishSheet.routeLabel)
 
         val ukrainian = strings(UKRAINIAN, UKRAINIAN_APP)
         val ukrainianSheet =
-            placeCardSheet(placeCardContent(card, ukrainian), ukrainian, origin, UnitSystem.Metric, Locale.US)
-        assertEquals("Маршрут · орієнтовно 15 хв пішки", ukrainianSheet.routeLabel)
+            placeCardSheet(placeCardContent(card, ukrainian), ukrainian, origin, UnitSystem.Metric, RouteProfile.Walk, Locale.US)
+        assertEquals("Маршрут · ≈ 15 хв", ukrainianSheet.routeLabel)
     }
 
     @Test
@@ -146,7 +133,7 @@ class PlaceCardActionRowDesignTest {
         assertEquals(1, saves)
         assertNull(effect(PlaceCardTileAction.Saved))
         assertNotNull(effect(PlaceCardTileAction.Share))
-        val tile = host.substringAfter("private fun Tile(").substringBefore("private fun Line(")
+        val tile = host.substringAfter("private fun Tile(").substringBefore("// ShellIcons has no")
         val inert = tile.substringAfter("if (onClick == null) {").substringBefore("} else {")
         assertFalse("the saved state still looks or acts like a button", inert.contains("background(") || inert.contains("clickable("))
     }

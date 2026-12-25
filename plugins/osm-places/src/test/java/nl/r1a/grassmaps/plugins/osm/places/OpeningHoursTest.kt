@@ -194,6 +194,27 @@ class OpeningHoursTest {
         assertTrue(PlaceOpeningState.UNKNOWN in PlaceOpeningState.entries)
     }
 
+    @Test
+    fun theNextChangeIsTheClosingOrOpeningTime() {
+        // Kyiv is UTC+2 on these days; 2026-03-27 is a Friday.
+        assertEquals("18:00", change("Mo-Fr 09:00-18:00", "2026-03-24T08:00:30Z"))
+        assertEquals("09:00", change("Mo-Fr 09:00-18:00", "2026-03-24T18:00:00Z"))
+        assertEquals("the lunch break closes first", "13:00", change("Mo-Fr 09:00-13:00,14:00-18:00", "2026-03-24T08:00:00Z"))
+        assertEquals("02:00", change("Mo-Su 18:00-02:00", "2026-03-24T20:00:00Z"))
+        assertEquals("a weekend away is not shown", null, change("Mo-Fr 09:00-18:00", "2026-03-27T17:00:00Z"))
+        assertEquals("a place that never closes", null, change("24/7", "2026-03-24T08:00:00Z"))
+    }
+
+    private fun change(
+        value: String,
+        instant: String,
+    ): String? =
+        OpeningHoursValue
+            .parse(value)
+            ?.nextChange(at(instant))
+            ?.toLocalTime()
+            ?.toString()
+
     private fun state(
         value: String,
         instant: String,

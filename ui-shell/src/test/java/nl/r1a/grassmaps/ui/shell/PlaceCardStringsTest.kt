@@ -30,10 +30,6 @@ class PlaceCardStringsTest {
 
         val CHROME_KEYS =
             setOf(
-                "place_card_contact",
-                "place_card_accessibility",
-                "place_card_details",
-                "place_card_coordinates",
                 "place_card_opening_hours",
                 "place_card_opening_state",
                 "place_card_open",
@@ -45,8 +41,15 @@ class PlaceCardStringsTest {
                 "place_card_save",
                 "place_card_share",
                 "place_card_open_action",
-                "place_card_copy",
-                "place_card_walk_estimate",
+                "place_card_time_estimate",
+                "place_card_closes",
+                "place_card_opens",
+                "place_card_hours_all_day",
+                "place_card_hours_daily",
+                "place_card_hours_holidays",
+                "place_card_hours_off",
+                "place_card_coordinate_next",
+                "place_card_labelled",
                 "place_card_note",
                 "saved_screen_place_actions",
                 "favourites_lists_close",

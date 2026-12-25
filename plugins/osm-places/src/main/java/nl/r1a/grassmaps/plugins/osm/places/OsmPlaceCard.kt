@@ -101,18 +101,33 @@ class OsmPlaceCard(
                     kind ?: details.place.kind
                         .trim()
                         .takeIf { it.isNotEmpty() },
-                address =
-                    details.place.address
-                        ?.trim()
-                        ?.takeIf { it.isNotEmpty() },
+                address = addressOf(details),
                 openingHours = openingHours,
                 openingState =
                     openingHours?.let { OpeningHoursValue.stateAt(it, now()) },
+                openingChangesAt =
+                    openingHours?.let { OpeningHoursValue.parse(it)?.nextChange(now())?.toLocalTime() },
                 contacts = contacts.values.toList(),
                 accessibility = accessibility.values.toList(),
                 attributes = attributes.values.toList(),
             ),
         )
+    }
+
+    /**
+     * The street and house number from the place's own tags, before the locality
+     * the index gives every place. A house's name already is its street and
+     * number, so it keeps the locality alone.
+     */
+    private fun addressOf(details: PlaceDetails): String? {
+        val tag = { key: String -> details.tags[key]?.trim()?.takeIf { it.isNotEmpty() } }
+        val street = tag("addr:street")?.takeUnless { details.place.name.contains(it) }
+        val house = street?.let { tag("addr:housenumber") }
+        val locality =
+            details.place.address
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+        return listOfNotNull(street, house, locality).joinToString(", ").takeIf { it.isNotEmpty() }
     }
 
     private fun contactEntry(

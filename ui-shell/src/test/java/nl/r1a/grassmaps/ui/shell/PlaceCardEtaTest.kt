@@ -2,6 +2,7 @@ package nl.r1a.grassmaps.ui.shell
 
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
+import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.unit.UnitStrings
 import org.junit.Assert.assertEquals
@@ -15,41 +16,44 @@ import java.util.Locale
  * wording are resolved outside the private composable.
  */
 class PlaceCardEtaTest {
+    private val strings =
+        MapStrings(
+            mapOf(
+                UnitStrings.DISTANCE_KILOMETRES to "%1\$s km",
+                "route_preview_minutes" to "%1\$s min",
+                "route_preview_hours_minutes" to "%1\$s h %2\$s min",
+                PLACE_CARD_TIME_ESTIMATE to "≈ %1\$s",
+            ),
+        )
+
     @Test
-    fun distanceAndWalkEstimateFollowTheStraightLineAndTheNamedPace() {
+    fun distanceAndTimeFollowTheStraightLineAndTheProfilesPace() {
         val origin = GeoPoint(0.0, 0.0)
         val destination = GeoPoint(0.01, 0.0)
-        val strings =
-            MapStrings(
-                mapOf(
-                    UnitStrings.DISTANCE_KILOMETRES to "%1\$s km",
-                    "route_preview_minutes" to "%1\$s min",
-                    PLACE_CARD_WALK_ESTIMATE to "estimated %1\$s on foot",
-                ),
-            )
 
         // 0.01 degrees of latitude at the equator on the IUGG mean radius.
         assertEquals(1_111.949, greatCircleMeters(origin, destination), 0.01)
 
-        val eta = placeCardEta(origin, destination, UnitSystem.Metric, strings, Locale.US)
-
-        assertEquals("1.1 km", eta?.distanceText)
-        assertEquals("estimated 15 min on foot", eta?.walkText)
-        assertEquals(
-            "cafe · 1.1 km · estimated 15 min on foot",
-            placeCardSubtitle("cafe", origin, destination, UnitSystem.Metric, strings, Locale.US),
-        )
+        val eta = { profile: RouteProfile -> placeCardEta(origin, destination, profile, UnitSystem.Metric, strings, Locale.US) }
+        assertEquals(PlaceCardEta("1.1 km", "≈ 15 min"), eta(RouteProfile.Walk))
+        assertEquals(PlaceCardEta("1.1 km", "≈ 17 min"), eta(RouteProfile.Hike))
+        assertEquals(PlaceCardEta("1.1 km", "≈ 5 min"), eta(RouteProfile.Bike))
     }
 
     @Test
-    fun withoutAPositionTheSubtitleStaysKindOnlyAndNoEstimateIsShown() {
-        val strings = MapStrings(emptyMap())
+    fun aFarPlaceKeepsItsDistanceButGetsNoTime() {
+        val eta = placeCardEta(GeoPoint(49.84, 24.03), GeoPoint(48.62, 24.55), RouteProfile.Walk, UnitSystem.Metric, strings, Locale.US)
+
+        assertEquals("140 km", eta?.distanceText?.replace(Regex("\\.\\d+"), ""))
+        assertNull(eta?.timeText)
+    }
+
+    @Test
+    fun withoutAPositionThereIsNoEstimate() {
         val destination = GeoPoint(49.82, 24.02)
 
-        assertNull(placeCardEta(null, destination, UnitSystem.Metric, strings, Locale.US))
-        assertNull(placeCardEta(GeoPoint(49.8, 24.0), null, UnitSystem.Metric, strings, Locale.US))
-        assertEquals("cafe", placeCardSubtitle("cafe", null, null, UnitSystem.Metric, strings, Locale.US))
-        assertEquals("cafe", placeCardSubtitle("cafe", null, destination, UnitSystem.Metric, strings, Locale.US))
+        assertNull(placeCardEta(null, destination, RouteProfile.Walk, UnitSystem.Metric, strings, Locale.US))
+        assertNull(placeCardEta(GeoPoint(49.8, 24.0), null, RouteProfile.Walk, UnitSystem.Metric, strings, Locale.US))
     }
 
     private class MapStrings(

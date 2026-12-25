@@ -9,7 +9,11 @@ import nl.r1a.grassmaps.plugin.api.model.PlaceCardShortcut
 import nl.r1a.grassmaps.plugin.api.model.PlaceCardValue
 import nl.r1a.grassmaps.plugin.api.model.PlaceOpeningState
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
+import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
+import java.time.DayOfWeek
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 /**
@@ -34,6 +38,12 @@ data class PlaceCardContent(
     val position: GeoPoint? = null,
     val openingHours: PlaceCardRow?,
     val openingState: PlaceCardRow?,
+    /** "closes 22:00" or "opens 08:00", or null when the next change is unknown or far away. */
+    val openingChange: String? = null,
+    /** Whether the place is open now; null when its hours do not say. */
+    val open: Boolean? = null,
+    /** The glyph and colour the place has in the search list and on the map. */
+    val iconKey: SearchCategoryIconKey = SearchCategoryIconKey.Pin,
     val contacts: List<PlaceCardRow>,
     val accessibility: List<PlaceCardRow>,
     val attributes: List<PlaceCardRow>,
@@ -95,13 +105,13 @@ data class PlaceCardTile(
 /**
  * The sheet structure the host draws, resolved here so a JVM test can check it
  * without a Compose renderer (T-0612). The host lays out every part from this
- * value: the anchor, the handle, the pinned action, the tile row and the copy
- * action that sits beside the decimal coordinate row.
+ * value: the anchor, the handle, the distance and time, the pinned action, the
+ * tile row and the copy action that sits beside the coordinate row.
  */
 data class PlaceCardSheet(
     val anchor: SheetAnchor,
     val hasHandle: Boolean,
-    val subtitle: String?,
+    val eta: PlaceCardEta?,
     val coordinates: List<PlaceCardRow>,
     val shortcuts: List<PlaceCardShortcutRow>,
     val tiles: List<PlaceCardTile>,
@@ -117,9 +127,10 @@ fun placeCardSheet(
     strings: Strings,
     origin: GeoPoint? = null,
     units: UnitSystem = UnitSystem.Metric,
+    profile: RouteProfile = RouteProfile.Walk,
     locale: Locale = Locale.getDefault(),
 ): PlaceCardSheet {
-    val eta = placeCardEta(origin, content.position, units, strings, locale)
+    val eta = placeCardEta(origin, content.position, profile, units, strings, locale)
     val shortcutLink = { action: PlaceCardAction ->
         content.shortcuts.firstOrNull { it.link.action == action }?.link
     }
@@ -142,19 +153,15 @@ fun placeCardSheet(
     return PlaceCardSheet(
         anchor = SheetAnchor.Bottom,
         hasHandle = true,
-        subtitle =
-            placeCardSubtitle(content.kind, origin, content.position, units, strings, locale),
+        eta = eta,
         coordinates = content.coordinates,
         shortcuts = content.shortcuts,
         tiles = tiles,
         copyLink = shortcutLink(PlaceCardAction.COPY_COORDINATES),
         saveLabel = strings.resolve(SAVE_ACTION_LABEL),
         routeLabel =
-            if (eta == null) {
-                strings.resolve(ROUTE_ACTION_LABEL)
-            } else {
-                strings.resolve(PLACE_CARD_ROUTE_ETA, listOf(eta.walkText))
-            },
+            eta?.timeText?.let { strings.resolve(PLACE_CARD_ROUTE_ETA, listOf(it)) }
+                ?: strings.resolve(ROUTE_ACTION_LABEL),
         primaryAction = PlaceCardPrimaryAction.Route,
     )
 }
@@ -184,6 +191,7 @@ fun placeCardContent(
     card: PlaceCard,
     strings: Strings,
     saved: Boolean = card.saved,
+    locale: Locale = Locale.getDefault(),
 ): PlaceCardContent {
     // A card opened from the library carries the user's own group here, not an OSM kind.
     val kind = card.kind.nonBlank()?.let { kind -> if (card.saved) kind else placeKindLabel(kind, strings) }
@@ -196,7 +204,7 @@ fun placeCardContent(
         address = card.address.nonBlank(),
         openingHours =
             card.openingHours.nonBlank()?.let { hours ->
-                PlaceCardRow(label = strings.resolve(OPENING_HOURS_LABEL), value = hours)
+                PlaceCardRow(label = strings.resolve(OPENING_HOURS_LABEL), value = openingHoursText(hours, strings, locale))
             },
         openingState =
             card.openingState?.let { state ->
@@ -204,6 +212,15 @@ fun placeCardContent(
                 val value = strings.resolve(openingStateKey(state)).nonBlank()
                 if (label == null || value == null) null else PlaceCardRow(label = label, value = value)
             },
+        openingChange = openingChange(card, strings, locale),
+        open =
+            when (card.openingState) {
+                PlaceOpeningState.OPEN -> true
+                PlaceOpeningState.CLOSED -> false
+                PlaceOpeningState.UNKNOWN, null -> null
+            },
+        // A saved card's kind is the user's group, which has no category.
+        iconKey = if (card.saved) SearchCategoryIconKey.Pin else searchCategoryIconKey(card.kind),
         contacts = card.contacts.rows(strings),
         accessibility = card.accessibility.rows(strings),
         attributes = card.attributes.rows(strings),
@@ -211,6 +228,47 @@ fun placeCardContent(
         shortcuts = card.shortcuts.shortcutRows(strings),
         saved = saved,
     )
+}
+
+private fun openingChange(
+    card: PlaceCard,
+    strings: Strings,
+    locale: Locale,
+): String? {
+    val key =
+        when (card.openingState) {
+            PlaceOpeningState.OPEN -> OPENING_CLOSES
+            PlaceOpeningState.CLOSED -> OPENING_OPENS
+            PlaceOpeningState.UNKNOWN, null -> return null
+        }
+    val time = card.openingChangesAt ?: return null
+    return strings.resolve(key, listOf(time.format(DateTimeFormatter.ofPattern(CLOCK_PATTERN, locale))))
+}
+
+/**
+ * OSM's opening hours in words: its two-letter days become the language's own,
+ * a value for the whole week reads "daily", and each rule is separated by a
+ * comma. Anything else in the value stays as the mapper wrote it.
+ */
+internal fun openingHoursText(
+    raw: String,
+    strings: Strings,
+    locale: Locale,
+): String {
+    if (raw.trim() == ALL_DAY) {
+        return strings.resolve(OPENING_ALL_DAY)
+    }
+    // Quoted text is a comment, so no word in it is a day.
+    val rules = raw.substringBefore('"')
+    val worded =
+        rules
+            .replace(WHOLE_WEEK) { strings.resolve(OPENING_DAILY) }
+            .replace(OSM_DAY) { match ->
+                DayOfWeek.of(OSM_DAYS.indexOf(match.value) + 1).getDisplayName(TextStyle.SHORT, locale)
+            }.replace(OSM_HOLIDAY) { strings.resolve(OPENING_HOLIDAYS) }
+            .replace(OSM_CLOSED) { strings.resolve(OPENING_OFF) }
+            .replace(RULE_BREAK, ", ")
+    return worded + raw.substring(rules.length)
 }
 
 private fun List<PlaceCardEntry>.rows(strings: Strings): List<PlaceCardRow> =
@@ -245,8 +303,20 @@ internal const val OPENING_HOURS_LABEL = "place_card_opening_hours"
 /** The shell-owned chrome label for the open state. */
 internal const val OPENING_STATE_LABEL = "place_card_opening_state"
 
-/** The shell-owned chrome label above the coordinate rows. */
-internal const val COORDINATES_TITLE = "place_card_coordinates"
+private const val OPENING_CLOSES = "place_card_closes"
+private const val OPENING_OPENS = "place_card_opens"
+private const val OPENING_ALL_DAY = "place_card_hours_all_day"
+private const val OPENING_DAILY = "place_card_hours_daily"
+private const val OPENING_HOLIDAYS = "place_card_hours_holidays"
+private const val OPENING_OFF = "place_card_hours_off"
+private const val CLOCK_PATTERN = "HH:mm"
+private const val ALL_DAY = "24/7"
+private val OSM_DAYS = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+private val WHOLE_WEEK = Regex("""\bMo-Su\b""")
+private val OSM_DAY = Regex("""\b(Mo|Tu|We|Th|Fr|Sa|Su)\b""")
+private val OSM_HOLIDAY = Regex("""\bPH\b""")
+private val OSM_CLOSED = Regex("""\b(off|closed)\b""")
+private val RULE_BREAK = Regex("""\s*;\s*""")
 
 /** The primary action pinned to the bottom of the sheet. */
 internal const val ROUTE_ACTION_LABEL = "place_card_route"
@@ -263,10 +333,7 @@ internal const val SHARE_ACTION_LABEL = "place_card_share"
 /** The open-in tile beside Save and Share. */
 internal const val OPEN_ACTION_LABEL = "place_card_open_action"
 
-/** The label of the copy action beside the decimal coordinate row. */
-internal const val COPY_ACTION_LABEL = "place_card_copy"
-
-/** The pinned Route label, timed from the same straight-line estimate as the subtitle. */
+/** The pinned Route label, timed from the same straight-line estimate as the line under the name. */
 internal const val PLACE_CARD_ROUTE_ETA = "place_card_route_eta"
 
 /** The i18n key for one open state. */

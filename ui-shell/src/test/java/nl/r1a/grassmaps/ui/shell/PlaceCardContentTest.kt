@@ -12,6 +12,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalTime
+import java.util.Locale
 
 /**
  * The shell drops an absent field instead of drawing an empty row (T-0208).
@@ -47,7 +49,7 @@ class PlaceCardContentTest {
         assertEquals("Кав'ярня Левада", content.name)
         assertEquals("Cafe", content.kind)
         assertEquals("вул. Стрийська 45", content.address)
-        assertEquals(PlaceCardRow("Opening hours", "Mo-Su 08:00-22:00"), content.openingHours)
+        assertEquals(PlaceCardRow("Opening hours", "daily 08:00-22:00"), content.openingHours)
         assertEquals(PlaceCardRow("Status", "Open now"), content.openingState)
         assertEquals(
             listOf(
@@ -132,10 +134,11 @@ class PlaceCardContentTest {
                 placeCardContent(
                     PlaceCard(openingHours = "Mo-Fr 09:00-18:00", openingState = state),
                     MapStrings(RESOLVED),
+                    locale = Locale.US,
                 )
 
             assertEquals(PlaceCardRow("Status", label), content.openingState)
-            assertEquals(PlaceCardRow("Opening hours", "Mo-Fr 09:00-18:00"), content.openingHours)
+            assertEquals(PlaceCardRow("Opening hours", "Mon-Fri 09:00-18:00"), content.openingHours)
         }
     }
 
@@ -145,10 +148,48 @@ class PlaceCardContentTest {
             placeCardContent(
                 PlaceCard(openingHours = "Mo-Fr 09:00-18:00"),
                 MapStrings(RESOLVED),
+                locale = Locale.US,
             )
 
-        assertEquals(PlaceCardRow("Opening hours", "Mo-Fr 09:00-18:00"), content.openingHours)
+        assertEquals(PlaceCardRow("Opening hours", "Mon-Fri 09:00-18:00"), content.openingHours)
         assertNull(content.openingState)
+    }
+
+    @Test
+    fun theOpeningLineNamesTheNextChangeInTheActiveLanguage() {
+        val line = { path: String, state: PlaceOpeningState ->
+            placeCardContent(
+                PlaceCard(openingHours = "Mo-Su 08:00-22:00", openingState = state, openingChangesAt = LocalTime.of(8, 0)),
+                TestStringCatalog.read(path).resolver(),
+                locale = Locale.US,
+            ).openingChange
+        }
+
+        assertEquals("closes 08:00", line(ENGLISH, PlaceOpeningState.OPEN))
+        assertEquals("opens 08:00", line(ENGLISH, PlaceOpeningState.CLOSED))
+        assertEquals("відчиняється о 08:00", line(UKRAINIAN, PlaceOpeningState.CLOSED))
+        assertNull(line(ENGLISH, PlaceOpeningState.UNKNOWN))
+    }
+
+    @Test
+    fun openingHoursReadAsWordsAndKeepWhatTheyCannotName() {
+        val strings = TestStringCatalog.read(ENGLISH).resolver()
+        val text = { raw: String -> openingHoursText(raw, strings, Locale.US) }
+
+        assertEquals("open 24 hours", text("24/7"))
+        assertEquals("daily 08:00-22:00", text("Mo-Su 08:00-22:00"))
+        assertEquals("Mon-Fri 09:00-18:00, Sat 10:00-15:00, Sun closed", text("Mo-Fr 09:00-18:00; Sa 10:00-15:00; Su off"))
+        assertEquals("Mon 09:00-12:00 \"Mo is by phone\"", text("Mo 09:00-12:00 \"Mo is by phone\""))
+        assertEquals("sunrise-sunset", text("sunrise-sunset"))
+    }
+
+    @Test
+    fun copyTakesTheNotationOnScreen() {
+        val link = PlaceCardLink(PlaceCardAction.COPY_COORDINATES, "49.82174, 24.02391")
+        val rows = listOf(PlaceCardRow("Decimal degrees", "49.821740, 24.023910"), PlaceCardRow("DMS", "49°49'18.26\"N"))
+
+        assertEquals(link, copiedNotation(link, rows, 0))
+        assertEquals("49°49'18.26\"N", copiedNotation(link, rows, 1).target)
     }
 
     @Test
@@ -245,7 +286,7 @@ class PlaceCardContentTest {
         assertEquals(PlaceCardPrimaryAction.Route, sheet.primaryAction)
         assertEquals("Route", sheet.routeLabel)
         assertEquals("Save", sheet.saveLabel)
-        assertEquals("Cafe", sheet.subtitle)
+        assertNull("a card without a position claims a distance", sheet.eta)
         assertEquals(3, sheet.coordinates.size)
         assertTrue(sheet.shortcuts.any { it.label == "Share place" })
         assertTrue(sheet.shortcuts.any { it.label == "Open in another app" })
@@ -332,6 +373,8 @@ class PlaceCardContentTest {
     }
 
     private companion object {
+        const val ENGLISH = "src/main/res/values/strings.xml"
+        const val UKRAINIAN = "src/main/res/values-uk/strings.xml"
         val RESOLVED =
             mapOf(
                 "place_card_opening_hours" to "Opening hours",
@@ -339,13 +382,12 @@ class PlaceCardContentTest {
                 "place_card_open" to "Open now",
                 "place_card_closed" to "Closed now",
                 "place_card_unknown" to "Hours unknown",
-                "place_card_coordinates" to "Coordinates",
+                "place_card_hours_daily" to "daily",
                 "place_card_route" to "Route",
                 "place_card_route_eta" to "Route · %1\$s",
                 "place_card_save" to "Save",
                 "place_card_share" to "Share",
                 "place_card_open_action" to "Open",
-                "place_card_copy" to "Copy",
                 "share.coordinate_decimal" to "Decimal degrees",
                 "share.coordinate_dms" to "DMS",
                 "share.coordinate_ddm" to "DDM",

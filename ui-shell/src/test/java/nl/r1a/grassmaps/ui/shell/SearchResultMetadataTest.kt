@@ -84,6 +84,17 @@ class SearchResultMetadataTest {
     }
 
     @Test
+    fun theMetadataLineDoesNotRepeatTheName() {
+        val row = { name: String, address: String?, brand: String? ->
+            searchResultView(listOf(hit("a", name, address = address, brand = brand))).rows.single()
+        }
+
+        assertEquals("Львів", searchResultMetadata(row("Аптека Доброго Дня", "Львів", "Аптека доброго дня")))
+        assertEquals("Львів", searchResultMetadata(row("Anri-Pharm", "Anri-Pharm · Львів", null)))
+        assertNull(searchResultMetadata(row("АТБ", null, "АТБ")))
+    }
+
+    @Test
     fun theMetadataLineOmitsTheMachineTagAndKeepsTheAddress() {
         val row = searchResultView(listOf(hit("a", "Аптека", address = "Львів"))).rows.single()
 

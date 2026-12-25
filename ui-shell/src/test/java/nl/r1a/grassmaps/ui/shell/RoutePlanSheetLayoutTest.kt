@@ -196,8 +196,8 @@ class RoutePlanSheetLayoutTest {
      */
     @Test
     fun theSheetBoundCountsThePlannersHeaderAndBar() {
-        assertEquals(167.dp, sheetChromeHeight(header = 48.dp, footer = 50.dp))
-        assertEquals(107.dp, sheetChromeHeight(header = 48.dp, footer = 0.dp))
+        assertEquals(159.dp, sheetChromeHeight(header = 48.dp, footer = 50.dp))
+        assertEquals(99.dp, sheetChromeHeight(header = 48.dp, footer = 0.dp))
         assertTrue(
             "the planner does not pass its own header and bar to the sheet bound",
             Regex("""chromeHeight =\s*sheetChromeHeight\(\s*header = CONTROL_TARGET_DP\.dp""").containsMatchIn(panel()),
@@ -210,7 +210,7 @@ class RoutePlanSheetLayoutTest {
         val withFooter = sheetChromeHeight(header = 48.dp, footer = 50.dp)
 
         assertEquals(10.dp, withFooter - withoutFooter - 50.dp)
-        assertEquals(107.dp, withoutFooter)
+        assertEquals(99.dp, withoutFooter)
         assertTrue(
             "the planner still reserves a gap for an empty bar",
             "footer = if (layout.bar.isEmpty()) 0.dp else BAR_BUTTON_HEIGHT_DP.dp" in panel(),

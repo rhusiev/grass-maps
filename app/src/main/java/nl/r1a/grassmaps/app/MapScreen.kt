@@ -62,6 +62,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.boundsInRoot
@@ -160,6 +161,7 @@ import nl.r1a.grassmaps.plugin.api.model.FavouritePointSummary
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSort
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
+import nl.r1a.grassmaps.plugin.api.model.PlaceCard
 import nl.r1a.grassmaps.plugin.api.model.ProfileId
 import nl.r1a.grassmaps.plugin.api.model.ProfilesState
 import nl.r1a.grassmaps.plugin.api.model.RouteHistoryEntry
@@ -267,6 +269,7 @@ import nl.r1a.grassmaps.ui.shell.NavigationAnnouncement
 import nl.r1a.grassmaps.ui.shell.NavigationScreenHost
 import nl.r1a.grassmaps.ui.shell.NavigationSheet
 import nl.r1a.grassmaps.ui.shell.PlaceCardHost
+import nl.r1a.grassmaps.ui.shell.PlacePin
 import nl.r1a.grassmaps.ui.shell.RelationAnalysisPanel
 import nl.r1a.grassmaps.ui.shell.RoutePlanPanel
 import nl.r1a.grassmaps.ui.shell.RoutePlanSheetView
@@ -1499,17 +1502,21 @@ private fun MapContent(
         }
     }
     val mapPans = remember { MutableStateFlow(0) }
-    // An opened saved place is drawn above its own card, and following stops
+    // An opened place is drawn above its own card, and following stops
     // first, so the next fix does not pull the map back to the user.
-    LaunchedEffect(placeCard, surface.host) {
-        val point = placeCard?.takeIf { it.saved }?.position ?: return@LaunchedEffect
+    LaunchedEffect(placeCard?.position, surface.host) {
+        val card = placeCard ?: return@LaunchedEffect
+        val point = card.position ?: return@LaunchedEffect
         container.cameraModes.free().onFailure { error -> Log.w(TAG, "following not stopped: $error") }
         fitAfterSheetSettles(
             insets = snapshotFlow { bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0 },
             camera = surface.host.camera,
             movement = mapPans,
         ) { sheetPx ->
-            centerOnSaved(surface, centerAboveSheet(surface.host.camera.value, point, with(density) { sheetPx.toDp().value }))
+            val camera = surface.host.camera.value
+            val zoom = placeZoom(camera.zoom, card.kind.takeUnless { card.saved })
+            val center = centerAboveSheet(camera.copy(zoom = zoom), point, with(density) { sheetPx.toDp().value })
+            centerOnSaved(surface, center, zoom)
         }
     }
     // T-0612: one Save path and one Start path. The planner sheet and the
@@ -2086,6 +2093,7 @@ private fun MapContent(
                 onExpandedChange = { searchExpanded = it },
                 viewport = viewport,
                 anchorOffset = screenOffset,
+                openedPlace = placeCard?.position,
                 onQueryChange = { text ->
                     searchSequence[0] += 1
                     val sequence = searchSequence[0]
@@ -2118,7 +2126,8 @@ private fun MapContent(
                         // The other results stay on the map under the card.
                         searchExpanded = false
                         scope.launch {
-                            if (hit != null) {
+                            // An opened card moves the map itself.
+                            if (hit != null && hit.isCoordinate) {
                                 surface.host.animateCamera(CameraUpdate(center = hit.position)).onFailure { error ->
                                     Log.w(TAG, "search result camera move failed: $error")
                                 }
@@ -2216,14 +2225,17 @@ private fun MapContent(
         }
         if (!navigationActive) {
             BackHandler(enabled = placeCard != null) { PlaceCardSession.hide() }
+            placeCard?.let { MapPlacePin(surface, it, viewport, screenOffset) }
             PlaceCardHost(
                 card = placeCard,
                 strings = strings,
+                profile = activeProfile.routeProfile,
+                modeIcon = routeProfilePainter(activeProfile.routeProfile),
                 saved = rememberPlaceCardSaved(container, placeCard),
                 topReserve = placeCardReserve,
-                // The camera sits on an opened saved place, so without a fix its
-                // distance would read zero: that card then shows no distance.
-                origin = lastFix?.position ?: cameraNow().center.takeUnless { placeCard?.saved == true },
+                // The camera sits on the opened place, so without a fix the
+                // card shows no distance.
+                origin = lastFix?.position,
                 units = units,
                 onClose = { PlaceCardSession.hide() },
                 onAction = { link ->
@@ -2530,15 +2542,7 @@ private fun MapContent(
                         )
                     }
                 },
-                modeIcon = { mode ->
-                    painterResource(
-                        when (mode) {
-                            RouteProfile.Bike -> ProfileIcons.drawable.ic_profile_bike
-                            RouteProfile.Hike -> ProfileIcons.drawable.ic_profile_hike
-                            RouteProfile.Walk, RouteProfile.Car -> ProfileIcons.drawable.ic_profile_walk
-                        },
-                    )
-                },
+                modeIcon = { mode -> routeProfilePainter(mode) },
                 // The planner follows the active profile, so the chip and the
                 // map's own profile bar are one switch.
                 onSelectMode = { mode -> container.activeProfile.activate(BuiltInProfiles.idOf(mode)) },
@@ -3322,12 +3326,37 @@ private fun MapContent(
     }
 }
 
+/** The glyph of [profile], the same one the map's profile bar shows. */
+@Composable
+private fun routeProfilePainter(profile: RouteProfile): Painter =
+    painterResource(
+        when (profile) {
+            RouteProfile.Bike -> ProfileIcons.drawable.ic_profile_bike
+            RouteProfile.Hike -> ProfileIcons.drawable.ic_profile_hike
+            RouteProfile.Walk, RouteProfile.Car -> ProfileIcons.drawable.ic_profile_walk
+        },
+    )
+
+/** The opened place's pin. It collects the camera itself, so a camera frame redraws only the pin. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun MapPlacePin(
+    surface: MapSurface,
+    card: PlaceCard,
+    viewport: IntSize,
+    anchorOffset: ScreenOffset,
+) {
+    val camera by surface.host.camera.collectAsState()
+    PlacePin(card = card, camera = camera, viewport = viewport, anchorOffset = anchorOffset)
+}
+
 private suspend fun centerOnSaved(
     surface: MapSurface,
     point: GeoPoint,
+    zoom: Double? = null,
 ) {
     surface.host
-        .animateCamera(CameraUpdate(center = point))
+        .animateCamera(CameraUpdate(center = point, zoom = zoom))
         .onFailure { error -> Log.w(TAG, "show saved item on map failed: $error") }
 }
 
@@ -3618,6 +3647,7 @@ private fun SearchOverlay(
     onExpandedChange: (Boolean) -> Unit,
     viewport: IntSize,
     anchorOffset: ScreenOffset,
+    openedPlace: GeoPoint?,
     onQueryChange: (String) -> Unit,
     onSelect: (String) -> Unit,
     onSubmit: (String) -> Unit,
@@ -3647,6 +3677,7 @@ private fun SearchOverlay(
         camera = camera,
         viewport = viewport,
         anchorOffset = anchorOffset,
+        openedPlace = openedPlace,
         onQueryChange = onQueryChange,
         onSelect = onSelect,
         onSubmit = onSubmit,

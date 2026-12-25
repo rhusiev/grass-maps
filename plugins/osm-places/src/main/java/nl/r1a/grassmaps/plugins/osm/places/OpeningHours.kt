@@ -7,6 +7,7 @@ import java.time.Month
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import java.time.zone.ZoneRulesException
 
 /**
@@ -31,6 +32,23 @@ class OpeningHoursValue private constructor(
             }
         }
         return PlaceOpeningState.UNKNOWN
+    }
+
+    /**
+     * The first minute after [time] with another state, or null when the state
+     * holds for a whole day or is unknown on either side of the change.
+     */
+    fun nextChange(time: ZonedDateTime): ZonedDateTime? {
+        val start = time.withZoneSameInstant(KYIV).truncatedTo(ChronoUnit.MINUTES)
+        val now = stateAt(start)
+        if (now == PlaceOpeningState.UNKNOWN) {
+            return null
+        }
+        return (1L..MINUTES_PER_DAY)
+            .asSequence()
+            .map(start::plusMinutes)
+            .firstOrNull { stateAt(it) != now }
+            ?.takeIf { stateAt(it) != PlaceOpeningState.UNKNOWN }
     }
 
     companion object {

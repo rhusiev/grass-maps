@@ -1,13 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="place_card_contact">Контакти</string>
-    <string name="place_card_accessibility">Доступність</string>
-    <string name="place_card_details">Подробиці</string>
-    <string name="place_card_coordinates">Координати</string>
     <string name="place_card_opening_hours">Години роботи</string>
     <string name="place_card_opening_state">Стан</string>
-    <string name="place_card_open">Зараз відчинено</string>
-    <string name="place_card_closed">Зараз зачинено</string>
+    <string name="place_card_open">Відчинено</string>
+    <string name="place_card_closed">Зачинено</string>
     <string name="place_card_unknown">Години невідомі</string>
     <string name="place_card_close">Закрити картку місця</string>
     <string name="place_card_pane_title">Деталі місця</string>
@@ -16,10 +12,17 @@
     <string name="place_card_save">Зберегти</string>
     <string name="place_card_saved">Збережено</string>
     <string name="place_card_share">Поділитися</string>
-    <string name="place_card_open_action">Відкрити</string>
-    <string name="place_card_copy">Копіювати</string>
+    <string name="place_card_open_action">Відкрити в…</string>
+    <string name="place_card_time_estimate">≈ %1$s</string>
+    <string name="place_card_closes">до %1$s</string>
+    <string name="place_card_opens">відчиняється о %1$s</string>
+    <string name="place_card_hours_all_day">цілодобово</string>
+    <string name="place_card_hours_daily">щодня</string>
+    <string name="place_card_hours_holidays">свята</string>
+    <string name="place_card_hours_off">зачинено</string>
+    <string name="place_card_coordinate_next">%1$s · торкніться для %2$s</string>
+    <string name="place_card_labelled">%1$s: %2$s</string>
     <string name="place_card_note">Нотатка</string>
-    <string name="place_card_walk_estimate">орієнтовно %1$s пішки</string>
 
     <string name="favourites_lists_close">Закрити списки</string>
     <string name="favourites_lists_undo">Скасувати</string>

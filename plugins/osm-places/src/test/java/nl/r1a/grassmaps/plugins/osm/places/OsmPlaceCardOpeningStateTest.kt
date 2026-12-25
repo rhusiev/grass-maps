@@ -37,6 +37,22 @@ class OsmPlaceCardOpeningStateTest {
     }
 
     @Test
+    fun theCardSaysWhenAnOpenPlaceCloses() {
+        assertEquals("18:00", cardOf("Mo-Fr 09:00-18:00", "2026-03-24T08:00:00Z").openingChangesAt.toString())
+        assertNull(cardOf("\"за призначенням\"", "2026-03-24T08:00:00Z").openingChangesAt)
+    }
+
+    @Test
+    fun theAddressStartsWithTheStreetWhenThePlaceHasOne() {
+        val address = { tags: Map<String, String> -> cardOf(tags, "2026-03-24T08:00:00Z").address }
+        val locality = address(emptyMap())
+        val street = mapOf("addr:street" to "вулиця Ринок", "addr:housenumber" to "14")
+
+        assertEquals(listOfNotNull("вулиця Ринок, 14", locality).joinToString(", "), address(street))
+        assertEquals("a number without its street says nothing", locality, address(mapOf("addr:housenumber" to "14")))
+    }
+
+    @Test
     fun anAbsentOrBlankValueAddsNoStateRow() {
         for (tags in listOf(emptyMap(), mapOf("opening_hours" to "   "))) {
             val card = cardOf(tags, "2026-03-24T08:00:00Z")

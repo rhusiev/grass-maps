@@ -141,9 +141,9 @@ private fun turnCard(
     // A followed track has no turns, so its card counts down to the end of the line.
     val street = next?.let { it.streetName ?: it.title } ?: fallback?.text ?: destination
     val arrow = next?.let { turnArrow(it.maneuver, it.title) } ?: NavigationTurnArrow.Straight
+    val away = UnitText.distance(input.state.distanceFromRouteMeters, input.units, strings, locale)
     return when (status) {
         NavigationScreenStatus.OffRoute if !input.state.reroutes -> {
-            val away = UnitText.distance(input.state.distanceFromRouteMeters, input.units, strings, locale)
             NavigationTurnCard(
                 status = status,
                 distance = distance,
@@ -162,7 +162,9 @@ private fun turnCard(
                 street = street,
                 arrow = NavigationTurnArrow.Reroute,
                 title = strings.resolve(NavigationScreenStrings.OFF_ROUTE),
-                detail = strings.resolve(NavigationScreenStrings.FINDING_ROUTE),
+                // A new route waits until the user has moved on, so the card
+                // gives the way back and claims no search.
+                detail = strings.resolve(NavigationScreenStrings.OFF_ROUTE_DISTANCE, listOf(away)),
                 strip = strings.resolve(NavigationScreenStrings.KEEP_GOING),
             )
         }
@@ -174,7 +176,6 @@ private fun turnCard(
                 street = street,
                 arrow = NavigationTurnArrow.Pause,
                 title = strings.resolve(NavigationScreenStrings.PAUSED),
-                detail = strings.resolve(NavigationScreenStrings.PAUSED_DETAIL),
                 strip = strings.resolve(NavigationScreenStrings.PAUSED_STRIP),
             )
         }

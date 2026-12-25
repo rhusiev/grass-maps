@@ -71,16 +71,23 @@ class NavigationAnnouncementTest {
             state(
                 turn(
                     title = "Off route",
-                    detail = "Finding a new route…",
+                    detail = "60 m to the route",
                     arrow = NavigationTurnArrow.Reroute,
                 ),
                 status = NavigationScreenStatus.OffRoute,
             )
 
         val announcement = navigationAnnouncement(following, offRoute, strings)
-        assertEquals("Off route. Finding a new route…", announcement?.text)
+        assertEquals("Off route. 60 m to the route", announcement?.text)
         assertTrue(announcement?.urgent == true)
         assertNull(navigationAnnouncement(offRoute, offRoute, strings))
+        val nextTurnBehind = offRoute.copy(turn = offRoute.turn.copy(street = "Another Street"))
+        assertNull("the card shows no turn", navigationAnnouncement(offRoute, nextTurnBehind, strings))
+        assertEquals(
+            "back on the route",
+            navigationAnnouncement(null, following, strings),
+            navigationAnnouncement(offRoute, following, strings),
+        )
     }
 
     @Test

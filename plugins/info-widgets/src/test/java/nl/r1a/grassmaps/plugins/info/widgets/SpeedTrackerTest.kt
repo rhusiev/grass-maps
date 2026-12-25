@@ -130,7 +130,8 @@ class SpeedTrackerTest {
         tracker.offer(coarse.copy(speedMetersPerSecond = 5.0 / 3.6))
 
         assertKmh(5.0, tracker.reading.currentMetersPerSecond)
-        assertEquals("the average needs a measured distance", null, tracker.reading.averageMetersPerSecond)
+        assertKmh(5.0, tracker.reading.averageMetersPerSecond)
+        assertKmh(5.0, tracker.reading.maxMetersPerSecond)
     }
 
     @Test

@@ -4829,11 +4829,11 @@ internal fun navigationRoutes(
 ): Flow<Route?> = combine(fixture, live) { shown, state -> (shown?.state ?: state).activeRoute }
 
 /**
- * The straight way from the user back to a line that is never replaced, such as
- * a followed track. Empty on the line, and empty when a new route will come.
+ * The straight way from the user back to the line they left: a followed track,
+ * or a route until a new one replaces it. Empty on the line.
  */
 internal fun approachLine(state: NavigationState): List<GeoPoint> {
-    if (state.reroutes || state.phase != NavigationPhase.Following || state.relation != RouteRelation.OffRoute) {
+    if (state.phase != NavigationPhase.Following || state.relation != RouteRelation.OffRoute) {
         return emptyList()
     }
     return listOfNotNull(state.fix?.position, state.nearestRoutePoint).takeIf { it.size == 2 }.orEmpty()

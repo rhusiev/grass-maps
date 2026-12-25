@@ -220,7 +220,7 @@ class NavigationScreenMappingTest {
 
         assertEquals(NavigationScreenStatus.Paused, screen.status)
         assertEquals("Paused", screen.turn.title)
-        assertEquals("Navigation paused", screen.turn.detail)
+        assertNull("the title says it once", screen.turn.detail)
         assertEquals("No guidance, alerts or rerouting until you resume", screen.turn.strip)
         assertEquals(NavigationTurnArrow.Pause, screen.turn.arrow)
         assertNull(screen.readout.speed)
@@ -230,13 +230,13 @@ class NavigationScreenMappingTest {
 
     @Test
     fun offRouteUsesTheAmberCardAndHidesTheStop() {
-        val state = state(relation = RouteRelation.OffRoute)
+        val state = state(relation = RouteRelation.OffRoute).copy(distanceFromRouteMeters = 60.0)
         val screen = screen(state = state, panel = panel(state, along = 200.0))
 
         assertEquals(NavigationScreenStatus.OffRoute, screen.status)
         assertEquals("Off route", screen.turn.title)
-        assertEquals("Finding a new route…", screen.turn.detail)
-        assertEquals("Keep going - the new route starts where you are", screen.turn.strip)
+        assertEquals("60 m to the route", screen.turn.detail)
+        assertEquals("Go back, or keep going for a new route from here", screen.turn.strip)
         assertEquals(NavigationTurnArrow.Reroute, screen.turn.arrow)
         assertNull(screen.readout.stopDistance)
         assertNull(screen.readout.stopName)
@@ -578,13 +578,12 @@ class NavigationScreenMappingTest {
                 "nav_screen_destination" to "Destination",
                 "nav_screen_next_stop_name" to "Next stop",
                 "nav_screen_off_route" to "Off route",
-                "nav_screen_finding_route" to "Finding a new route…",
-                "nav_screen_keep_going" to "Keep going - the new route starts where you are",
+                "nav_screen_off_route_distance" to "%1\$s to the route",
+                "nav_screen_keep_going" to "Go back, or keep going for a new route from here",
                 "nav_screen_off_track" to "Off the track",
                 "nav_screen_off_track_distance" to "%1\$s to the track",
                 "nav_screen_off_track_strip" to "Go to the line on the map to continue",
                 "nav_screen_paused" to "Paused",
-                "nav_screen_paused_detail" to "Navigation paused",
                 "nav_screen_paused_strip" to "No guidance, alerts or rerouting until you resume",
                 "nav_screen_arrived" to "Arrived",
                 "nav_screen_last_turn" to "Last known turn - waiting for GPS",

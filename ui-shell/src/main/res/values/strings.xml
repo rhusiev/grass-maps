@@ -191,13 +191,12 @@
     <string name="nav_screen_next_stop">Next stop · %1$s</string>
     <string name="nav_screen_next_stop_name">Next stop</string>
     <string name="nav_screen_off_route">Off route</string>
-    <string name="nav_screen_finding_route">Finding a new route…</string>
-    <string name="nav_screen_keep_going">Keep going - the new route starts where you are</string>
+    <string name="nav_screen_off_route_distance">%1$s to the route</string>
+    <string name="nav_screen_keep_going">Go back, or keep going for a new route from here</string>
     <string name="nav_screen_off_track">Off the track</string>
     <string name="nav_screen_off_track_distance">%1$s to the track</string>
     <string name="nav_screen_off_track_strip">Go to the line on the map to continue</string>
     <string name="nav_screen_paused">Paused</string>
-    <string name="nav_screen_paused_detail">Navigation paused</string>
     <string name="nav_screen_paused_strip">No guidance, alerts or rerouting until you resume</string>
     <string name="nav_screen_arrived">Arrived</string>
     <string name="nav_screen_last_turn">Last known turn - waiting for GPS</string>

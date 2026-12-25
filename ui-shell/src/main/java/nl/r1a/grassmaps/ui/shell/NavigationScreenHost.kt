@@ -26,11 +26,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +57,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.ui.api.NavigationAlertGlyph
 import nl.r1a.grassmaps.plugin.ui.api.NavigationAlertSwitches
@@ -86,6 +89,9 @@ private const val CHIP_CORNER_DP = 18
 private const val CHIP_HEIGHT_DP = 36
 private const val CHIP_PADDING_HORIZONTAL_DP = 11
 private const val ALERT_CHIP_TINT_ALPHA = 0.16f
+
+// A pill's one word shrinks at a large font instead of breaking in the middle.
+private const val PILL_MIN_FONT_SP = 9
 private const val END_CORNER_DP = 20
 private const val DONE_HEIGHT_DP = 52
 private const val ROUND_BUTTON_DP = 40
@@ -108,6 +114,9 @@ private const val SWITCH_HEIGHT_DP = 26
 private const val SWITCH_KNOB_DP = 20
 private const val BANNER_CORNER_DP = 16
 private const val DASH = "–"
+
+/** Long enough for a screen reader to take the text; chosen. */
+private const val ANNOUNCEMENT_MILLIS = 2_000L
 
 /**
  * The navigation screen (T-0320): the turn card at the top, the next-stop and
@@ -162,6 +171,7 @@ fun NavigationScreenHost(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             TurnCardSlot(
+                text = repeatedAnnouncement(state, strings)?.text.orEmpty(),
                 announcement = announcement,
                 modifier = Modifier.onSizeChanged { turnCardHeightPx = it.height },
                 content = { modifier -> turnCard(modifier) },
@@ -260,35 +270,33 @@ private fun SheetRegion(
 /**
  * The turn card as one spoken node.
  *
- * The card is a status read-out, not a set of controls. When the app has an
- * announcement, the whole card is that one node and its live region speaks it
- * when it changes: the instruction once per turn, the off-route state
- * assertively, the arrival politely. Without an announcement the card keeps its
- * own text.
+ * The card is a status read-out, not a set of controls, so a screen reader reads
+ * it as one [text], always with the distance on the card. That text changes on
+ * most fixes, so a live region of its own speaks the [announcement]: the
+ * instruction once per turn, the off-route state assertively, the arrival
+ * politely. The region empties itself after that, because the words age.
  */
 @Composable
 private fun TurnCardSlot(
+    text: String,
     announcement: NavigationAnnouncement?,
     modifier: Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val live = announcement
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .then(
-                    if (live == null) {
-                        Modifier
-                    } else {
-                        Modifier.clearAndSetSemantics {
-                            contentDescription = live.text
-                            liveRegion = if (live.urgent) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                        }
-                    },
-                ),
-    ) {
-        content(Modifier.fillMaxWidth())
+    var spoken by remember { mutableStateOf("") }
+    LaunchedEffect(announcement) {
+        spoken = announcement?.text.orEmpty()
+        delay(ANNOUNCEMENT_MILLIS)
+        spoken = ""
+    }
+    Box(modifier = modifier.fillMaxWidth()) {
+        Box(Modifier.clearAndSetSemantics { contentDescription = text }) { content(Modifier.fillMaxWidth()) }
+        Box(
+            Modifier.size(1.dp).semantics {
+                contentDescription = spoken
+                liveRegion = if (announcement?.urgent == true) LiveRegionMode.Assertive else LiveRegionMode.Polite
+            },
+        )
     }
 }
 
@@ -536,7 +544,8 @@ private fun Eta(
             text = state.trip.remainingTime,
             style =
                 TextStyle(
-                    color = colors.accent,
+                    // Off the route these are its last numbers, not live ones.
+                    color = if (state.status == NavigationScreenStatus.OffRoute) colors.muted else colors.accent,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -650,7 +659,13 @@ private fun TripSheetRows(
     state.readout.stopName?.let { name ->
         TripRow(
             icon = ShellIcons.Via,
-            title = strings.resolve(NavigationScreenStrings.NEXT_STOP, listOf(name)),
+            // A stop without a name is already called "Next stop".
+            title =
+                if (name == strings.resolve(NavigationScreenStrings.NEXT_STOP_NAME)) {
+                    name
+                } else {
+                    strings.resolve(NavigationScreenStrings.NEXT_STOP, listOf(name))
+                },
             detail = state.readout.stopDistance,
             trailing = state.readout.stopTime,
             colors = colors,
@@ -692,7 +707,12 @@ private fun SheetEntryRow(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 5.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1086,6 +1106,8 @@ private fun EndPill(
         BasicText(
             text = label,
             style = TextStyle(color = colors.danger, fontSize = 15.sp, fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = PILL_MIN_FONT_SP.sp, maxFontSize = 15.sp),
         )
     }
 }
@@ -1115,6 +1137,8 @@ private fun PrimaryPill(
         BasicText(
             text = label,
             style = TextStyle(color = ink, fontSize = 15.5.sp, fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = PILL_MIN_FONT_SP.sp, maxFontSize = 15.5.sp),
         )
     }
 }

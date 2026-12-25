@@ -65,7 +65,9 @@ fun navigationAnnouncement(
             )
         }
 
-        previous == null || instructionOf(previous.turn) != instructionOf(current.turn) -> {
+        // The card of another state shows no turn, so a turn that changes behind it is not spoken.
+        current.status == NavigationScreenStatus.Following &&
+            (previous?.status != NavigationScreenStatus.Following || instructionOf(previous.turn) != instructionOf(current.turn)) -> {
             instructionText(current.turn)?.let { text -> NavigationAnnouncement(text, urgent = false) }
         }
 

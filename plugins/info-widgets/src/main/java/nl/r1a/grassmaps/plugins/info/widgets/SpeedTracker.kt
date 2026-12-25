@@ -32,13 +32,13 @@ internal data class SpeedReading(
  * divided by the time between them. The fix's own
  * [LocationFix.speedMetersPerSecond] is not read, so every source answers the
  * same way whether or not it reports a speed, and a replay fixture needs only
- * positions and times.
+ * positions and times. A coarse position is the exception, see below.
  *
  * An interval is measured only when both fixes report a horizontal accuracy of
  * [ACCEPTABLE_ACCURACY_METERS] or better: a coarse fix can land far from the
  * previous one and read as a speed no ground truth supports. A refused interval
- * leaves current, average and max as they were, and the next fix starts a new
- * interval.
+ * takes the receiver's own speed. Without one it leaves current, average and max
+ * as they were.
  *
  * The average covers the last [SpeedTracker.AVERAGE_WINDOW_MILLIS] of fix time
  * and is distance over duration, so a longer interval weighs more than a
@@ -92,27 +92,37 @@ internal class SpeedTracker(
             return reading
         }
         if (!isAccurate(previous) || !isAccurate(fix)) {
-            // A fix outside the radius is a jump, not travel: the interval is no
-            // measurement, so average and max keep their last value. The receiver
-            // measures its own speed without the position, so that one still counts.
-            fix.speedMetersPerSecond?.takeIf { it.isFinite() && it >= 0.0 }?.let { currentMetersPerSecond = it }
-            lastFix = fix
-            return reading
-        }
-        val distanceMeters = haversineMeters(previous.position, fix.position)
-        val metersPerSecond = distanceMeters * MILLIS_PER_SECOND / durationMillis
-        samples.addLast(
-            Sample(
+            // A fix outside the radius is a jump, not travel. The receiver
+            // measures its own speed without the position, so that one still
+            // counts; without it the average and the max keep their last value.
+            fix.speedMetersPerSecond?.takeIf { it.isFinite() && it >= 0.0 }?.let { add(fix.timeMillis, durationMillis, it) }
+        } else {
+            add(
                 endTimeMillis = fix.timeMillis,
                 durationMillis = durationMillis,
-                distanceMeters = distanceMeters,
-            ),
-        )
-        dropOutsideWindow(fix.timeMillis)
-        currentMetersPerSecond = metersPerSecond
-        maxMetersPerSecond = maxMetersPerSecond?.coerceAtLeast(metersPerSecond) ?: metersPerSecond
+                metersPerSecond = haversineMeters(previous.position, fix.position) * MILLIS_PER_SECOND / durationMillis,
+            )
+        }
         lastFix = fix
         return reading
+    }
+
+    /** Counts one interval of [durationMillis] at [metersPerSecond]. */
+    private fun add(
+        endTimeMillis: Long,
+        durationMillis: Long,
+        metersPerSecond: Double,
+    ) {
+        samples.addLast(
+            Sample(
+                endTimeMillis = endTimeMillis,
+                durationMillis = durationMillis,
+                distanceMeters = metersPerSecond * durationMillis / MILLIS_PER_SECOND,
+            ),
+        )
+        dropOutsideWindow(endTimeMillis)
+        currentMetersPerSecond = metersPerSecond
+        maxMetersPerSecond = maxMetersPerSecond?.coerceAtLeast(metersPerSecond) ?: metersPerSecond
     }
 
     /** Clears the max; the next measured interval starts it again. */

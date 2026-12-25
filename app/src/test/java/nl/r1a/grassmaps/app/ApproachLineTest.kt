@@ -24,12 +24,12 @@ class ApproachLineTest {
     @Test
     fun offAFollowedTrackTheLineRunsFromTheUserToItsNearestPoint() {
         assertEquals(listOf(user, nearest), approachLine(offTrack))
+        assertEquals("a route is still there until a new one comes", listOf(user, nearest), approachLine(offTrack.copy(reroutes = true)))
     }
 
     @Test
-    fun onTheLineOrWithARerouteComingThereIsNoLine() {
+    fun onTheLineThereIsNoLine() {
         assertEquals(emptyList<GeoPoint>(), approachLine(offTrack.copy(relation = RouteRelation.OnRoute)))
-        assertEquals(emptyList<GeoPoint>(), approachLine(offTrack.copy(reroutes = true)))
         assertEquals(emptyList<GeoPoint>(), approachLine(offTrack.copy(phase = NavigationPhase.Arrived)))
         assertEquals(emptyList<GeoPoint>(), approachLine(offTrack.copy(nearestRoutePoint = null)))
     }

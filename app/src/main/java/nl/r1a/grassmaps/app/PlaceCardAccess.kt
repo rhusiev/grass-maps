@@ -93,7 +93,7 @@ internal suspend fun AppContainer.showPlaceCard(
  */
 internal fun AppContainer.showPlaceCard(hit: PlaceHit): Outcome<PlaceCard> = showCard(placeCardAccess().card(hit))
 
-private fun AppContainer.placeCardAccess(): PlaceCardAccess =
+internal fun AppContainer.placeCardAccess(): PlaceCardAccess =
     PlaceCardAccess(
         details = { indexName, id, cancellation -> places.details(indexName, id, cancellation) },
         providers = { providerRegistry },

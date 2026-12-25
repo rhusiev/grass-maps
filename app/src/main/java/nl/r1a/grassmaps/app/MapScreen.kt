@@ -1211,7 +1211,7 @@ private fun MapContent(
     val openSavedTile: (SavedTileTarget) -> Unit = { target ->
         when (target) {
             is SavedTileTarget.Place -> {
-                savedPlaceCard(target.place)?.let(PlaceCardSession::show)
+                scope.launch { container.showSavedPlaceCard(target.place) }
             }
 
             is SavedTileTarget.Track -> {
@@ -3510,7 +3510,7 @@ private fun MapSavedListsHost(
             }
         },
         onShowOnMap = { place ->
-            savedPlaceCard(place)?.let(PlaceCardSession::show)
+            scope.launch { container.showSavedPlaceCard(place) }
         },
         onShowAllOnMap = { points -> scope.launch { showPointsOnMap(container, surface, points) } },
         origin = origin,

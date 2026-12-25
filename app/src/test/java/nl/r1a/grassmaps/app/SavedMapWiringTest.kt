@@ -22,7 +22,7 @@ class SavedMapWiringTest {
                 .substringBefore("modifier = modifier,")
         assertTrue("the Saved sheet has no map callback", call.contains("onShowOnMap = { place ->"))
         val action = call.substringAfter("onShowOnMap = { place ->").substringBefore("\n        },")
-        assertTrue("the place card is not shown", action.contains("savedPlaceCard(place)?.let(PlaceCardSession::show)"))
+        assertTrue("the place card is not shown", action.contains("container.showSavedPlaceCard(place)"))
         val present = mapScreen.substringAfter("LaunchedEffect(placeCard?.position, surface.host) {").substringBefore("\n    }\n")
         assertTrue("a place without a point would move the camera", present.contains("card.position ?: return@LaunchedEffect"))
         assertTrue("a followed fix would pull the map back", present.contains("container.cameraModes.free()"))
@@ -60,7 +60,7 @@ class SavedMapWiringTest {
     fun theChevronSheetTilesMoveTheCamera() {
         val tile = mapScreen.substringAfter("val openSavedTile:").substringBefore("\n    }\n")
         assertTrue("a track tile does not open the track card", tile.contains("openTrack(target.id)"))
-        assertTrue("a place tile does not open the card", tile.contains("savedPlaceCard(target.place)?.let(PlaceCardSession::show)"))
+        assertTrue("a place tile does not open the card", tile.contains("container.showSavedPlaceCard(target.place)"))
         assertTrue("a track tile does not move the camera", tile.contains("centerOnSaved(surface, point)"))
         val sheet = mapScreen.substringAfter("if (widgetsSavedSheetOpen && !navigationActive) {")
         assertTrue("the sheet does not route tile taps", sheet.contains("openSavedTile(tile.target)"))

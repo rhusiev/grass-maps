@@ -96,7 +96,7 @@ internal fun AppContainer.placeTapLookup(): PlaceTapLookup =
         pois = { section, box, kinds, limit -> places.pois(section, box, kinds, limit, CancellationHandle.None) },
     )
 
-private fun boxAround(
+internal fun boxAround(
     point: GeoPoint,
     meters: Double,
 ): BoundingBox {

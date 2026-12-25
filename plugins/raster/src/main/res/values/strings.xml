@@ -3,7 +3,7 @@
     <string name="plugin.map_raster.name">Online map</string>
     <string name="plugin.map_raster.description">Draws raster tiles from OpenStreetMap or a URL template the user adds.</string>
     <string name="map_raster_panel_title">Online map</string>
-    <string name="map_raster_sends">The tile server sees which area you look at</string>
+    <string name="map_raster_sends">Satellite pictures. The server sees which area you look at</string>
     <string name="map_raster_satellite">Satellite %1$d</string>
     <string name="map_raster_custom">Custom</string>
     <string name="map_raster_opacity">Opacity</string>

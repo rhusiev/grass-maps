@@ -143,6 +143,7 @@ import nl.r1a.grassmaps.map.MapDistance
 import nl.r1a.grassmaps.map.MapSurface
 import nl.r1a.grassmaps.map.MapSurfaceView
 import nl.r1a.grassmaps.map.PuckAgeFormatter
+import nl.r1a.grassmaps.map.RenderedPlace
 import nl.r1a.grassmaps.map.prepareMapEngine
 import nl.r1a.grassmaps.map.rememberMapSurface
 import nl.r1a.grassmaps.navigation.NavigationCameraController
@@ -253,6 +254,7 @@ import nl.r1a.grassmaps.tracks.StoredTrack
 import nl.r1a.grassmaps.tracks.TrackId
 import nl.r1a.grassmaps.tracks.TrackPalette
 import nl.r1a.grassmaps.tracks.TrackSummary
+import nl.r1a.grassmaps.tracks.distanceMeters
 import nl.r1a.grassmaps.ui.shell.AlertsScreenHost
 import nl.r1a.grassmaps.ui.shell.BOTTOM_SHEET_KEY
 import nl.r1a.grassmaps.ui.shell.BottomChrome
@@ -1861,23 +1863,29 @@ private fun MapContent(
                 val tapSequence = relationTapSequence
                 val scale = metresPerDp(point, cameraNow().zoom)
                 scope.launch {
-                    // A place icon is a small, exact target, so it wins over a
-                    // track or a marked route that runs under it.
-                    val place =
-                        if (navigationActive ||
-                            plannerSheetShown
-                        ) {
-                            null
-                        } else {
-                            surface.host.placesAt(point).firstNotNullOfOrNull { placeTap.find(it) }
+                    // An icon under the finger wins over a line that runs under
+                    // it, and a line under the finger over an icon beside it.
+                    // Online tiles can hide the icons, so the line goes first there.
+                    val places = if (navigationActive || plannerSheetShown) emptyList() else surface.host.placesAt(point)
+                    val (under, beside) =
+                        places.partition { place ->
+                            !onlineTilesEnabled && distanceMeters(place.position, point) <= TrackTap.TAP_TOLERANCE_DP * scale
                         }
-                    if (tapSequence != relationTapSequence) {
-                        return@launch
+
+                    /** Whether this tap is done: its place card opens, or a newer tap took over. */
+                    suspend fun openPlace(icons: List<RenderedPlace>): Boolean {
+                        val place = icons.firstNotNullOfOrNull { placeTap.find(it) }
+                        if (tapSequence != relationTapSequence) {
+                            return true
+                        }
+                        if (place != null) {
+                            container.showPlaceCard(place.section, place.placeId).onFailure { error ->
+                                Log.w(TAG, "tapped place card failed: $error")
+                            }
+                        }
+                        return place != null
                     }
-                    if (place != null) {
-                        container.showPlaceCard(place.section, place.placeId).onFailure { error ->
-                            Log.w(TAG, "tapped place card failed: $error")
-                        }
+                    if (openPlace(under)) {
                         return@launch
                     }
                     val id =
@@ -1902,6 +1910,7 @@ private fun MapContent(
                             is Outcome.Failure -> {
                                 selectedRelation = null
                                 Log.w(TAG, "route relations not read for a tap: ${outcome.error}")
+                                openPlace(beside)
                             }
 
                             is Outcome.Success -> {
@@ -1916,6 +1925,8 @@ private fun MapContent(
                                 selectedRelation = hit
                                 if (hit != null) {
                                     TrackAnalysisSession.hide()
+                                } else {
+                                    openPlace(beside)
                                 }
                             }
                         }
@@ -2437,14 +2448,12 @@ private fun MapContent(
                     val styles = MapStyleChoice.entries
                     LayerStyleChoices(
                         rows = styles.map { choice -> choice.layerStyleRow(styleChoice) },
-                        moreLabel = stringResource(LayersStrings.string.layers_panel_more),
                         onSelect = { index ->
                             scope.launch {
                                 withContext(Dispatchers.IO) { container.mapStyleSettings.select(styles[index]) }
                                     .onFailure { error -> Log.w(TAG, "map style not saved: $error") }
                             }
                         },
-                        onMore = { ProfilesScreenSession.show() },
                     )
                 }
                 LayerSection(title = stringResource(LayersStrings.string.layers_panel_overlays)) {
@@ -2624,7 +2633,11 @@ private fun MapContent(
                     scope.launch { setPlanPoint(container, RoutePlanRole.Destination, point, label) }
                 },
                 onAddVia = { point, label -> addStop(RoutePlanPoint(point, label)) },
-                onSearch = { searchExpanded = true },
+                // A stop is a new search; the words that found the destination would only be in the way.
+                onSearch = {
+                    clearSearch()
+                    searchExpanded = true
+                },
                 onRemoveVia = { index ->
                     scope.launch {
                         invokePlannerCommand(

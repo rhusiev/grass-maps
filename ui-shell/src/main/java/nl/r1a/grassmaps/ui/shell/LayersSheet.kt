@@ -3,7 +3,6 @@ package nl.r1a.grassmaps.ui.shell
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +44,6 @@ import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.StyleSwatch
 import nl.r1a.grassmaps.plugin.ui.api.choiceOutline
-import nl.r1a.grassmaps.plugin.ui.api.dashedOutline
 import nl.r1a.grassmaps.plugin.ui.api.switchOutline
 
 private const val BADGE_DP = 38
@@ -60,7 +58,6 @@ private const val STYLE_TILE_MIN_WIDTH_DP = 76
 private const val THUMB_HEIGHT_DP = 64
 private const val TILE_CORNER_DP = 12
 private const val BADGE_INSET_DP = 4
-private const val MORE_PLUS_FONT_SP = 24
 private const val PARK_WIDTH_FRACTION = 0.58f
 private const val PARK_TOP_FRACTION = 0.12f
 private const val PARK_HEIGHT_FRACTION = 0.88f
@@ -82,15 +79,6 @@ private const val TRAIL_END_Y_FRACTION = 0.18f
  */
 val LAYERS_SHEET_ANCHOR: Alignment = Alignment.BottomCenter
 const val LAYERS_SHEET_HAS_HANDLE = true
-
-/**
- * The full-screen destination behind the Layers card's "More..." row.
- *
- * The map's all-profiles grid button already opens `ProfilesScreenSession`,
- * so the new row reuses that entry point and no screen is added. The theme
- * settings screen has a session too, but only its debug command opens it.
- */
-const val LAYERS_MORE_ENTRY_POINT = "all_profiles"
 
 /**
  * What lies behind the Layers sheet. Round 9 `k-layers`, like the chevron
@@ -199,9 +187,7 @@ fun LayerMarkerShapeOptions(
 @Composable
 fun LayerStyleChoices(
     rows: List<LayerStyleRow>,
-    moreLabel: String,
     onSelect: (Int) -> Unit,
-    onMore: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -211,7 +197,6 @@ fun LayerStyleChoices(
         rows.forEachIndexed { index, row ->
             LayerStyleThumbnail(row = row) { onSelect(index) }
         }
-        MoreStyleTile(label = moreLabel, onClick = onMore)
     }
 }
 
@@ -318,42 +303,6 @@ private fun StylePreview(
             strokeWidth = TRAIL_STROKE_DP.dp.toPx(),
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(TRAIL_DASH_ON_DP.dp.toPx(), TRAIL_DASH_OFF_DP.dp.toPx())),
         )
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun RowScope.MoreStyleTile(
-    label: String,
-    onClick: () -> Unit,
-) {
-    val colors = LocalShellColors.current
-    Box(
-        modifier =
-            Modifier
-                .weight(1f)
-                .sizeIn(minWidth = STYLE_TILE_MIN_WIDTH_DP.dp, minHeight = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp)
-                .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(THUMB_HEIGHT_DP.dp)
-                        .clip(RoundedCornerShape(TILE_CORNER_DP.dp))
-                        .background(colors.surface)
-                        .dashedOutline(colors, TILE_CORNER_DP.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText(
-                    text = "+",
-                    style = TextStyle(color = colors.ink, fontSize = MORE_PLUS_FONT_SP.sp),
-                )
-            }
-            LayerLabel(label, colors.ink, align = TextAlign.Center)
-        }
     }
 }
 

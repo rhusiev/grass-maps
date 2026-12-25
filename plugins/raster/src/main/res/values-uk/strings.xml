@@ -3,7 +3,7 @@
     <string name="plugin.map_raster.name">Онлайн-мапа</string>
     <string name="plugin.map_raster.description">Малює растрові тайли з OpenStreetMap або з шаблону URL, який додає користувач.</string>
     <string name="map_raster_panel_title">Онлайн-мапа</string>
-    <string name="map_raster_sends">Сервер тайлів бачить, яку ділянку ви переглядаєте</string>
+    <string name="map_raster_sends">Супутникові знімки. Сервер бачить, яку ділянку ви переглядаєте</string>
     <string name="map_raster_satellite">Супутник %1$d</string>
     <string name="map_raster_custom">Власне</string>
     <string name="map_raster_opacity">Непрозорість</string>

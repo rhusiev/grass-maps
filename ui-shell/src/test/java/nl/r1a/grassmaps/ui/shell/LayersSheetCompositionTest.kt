@@ -87,11 +87,6 @@ class LayersSheetCompositionTest {
     }
 
     @Test
-    fun theMoreRowReusesTheExistingAllProfilesEntryPoint() {
-        assertEquals("all_profiles", LAYERS_MORE_ENTRY_POINT)
-    }
-
-    @Test
     fun switchUsesCheckedStateForSemanticsAndThumbPosition() {
         val toggle = sheetSource().substringAfter("fun LayerToggle(").substringBefore("fun LayerMarkerShapeOptions(")
         assertTrue(toggle.contains("ListSwitchRow("))
@@ -121,14 +116,13 @@ class LayersSheetCompositionTest {
     }
 
     @Test
-    fun styleChoicesAreHorizontalThumbnailsWithADashedMoreAndFortyEightDpTargets() {
+    fun styleChoicesAreHorizontalThumbnailsWithFortyEightDpTargets() {
         val source = sheetSource()
         val choices = source.substringAfter("fun LayerStyleChoices(").substringBefore("private fun LayerStyleRadio(")
 
         assertFalse("full-width radio rows are gone", choices.contains("Column(Modifier.selectableGroup())"))
         assertTrue("the choices sit in one horizontal row", choices.contains("Row("))
         assertTrue(choices.contains("horizontalArrangement = Arrangement.spacedBy"))
-        assertTrue("the More tile has a dashed outline", choices.contains("dashedOutline("))
         assertTrue("the preview draws a dashed trail", choices.contains("PathEffect.dashPathEffect"))
         assertTrue("the selection command survives the layout", choices.contains("onSelect(index)"))
         assertTrue("the selected ring and dot survive the layout", choices.contains("LayerStyleRadio(row.selected)"))

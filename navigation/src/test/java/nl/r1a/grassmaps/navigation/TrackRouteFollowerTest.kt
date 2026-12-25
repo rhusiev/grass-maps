@@ -70,6 +70,22 @@ class TrackRouteFollowerTest {
         assertFalse(follow(loop, fromTheCarPark).any { it.arrived })
     }
 
+    @Test
+    fun beforeTheLineIsReachedTheWayLeadsToItsStartAndNotToTheClosestPart() {
+        val loop = (0..120).map { GeoMath.offset(CENTER, it * 3.0, 200.0) }
+        val line = PolylineLocator(loop)
+        val away = GeoMath.offset(CENTER, WEST, 260.0)
+
+        val before = follow(loop, listOf(away)).single()
+        assertTrue(before.startAhead)
+        assertEquals(loop.first(), before.snappedPosition)
+        assertEquals(GeoMath.distanceMeters(away, loop.first()), before.deviationMeters!!, 0.1)
+
+        assertFalse("at the start", follow(loop, listOf(away, loop.first())).last().startAhead)
+        val joinedLater = (0..6).map { line.pointAt(500.0 + it * 5.0)!! }
+        assertFalse("joined on the way", follow(loop, listOf(away) + joinedLater).last().startAhead)
+    }
+
     private fun follow(
         line: List<GeoPoint>,
         positions: List<GeoPoint>,

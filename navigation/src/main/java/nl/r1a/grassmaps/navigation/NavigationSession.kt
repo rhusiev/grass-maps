@@ -511,7 +511,8 @@ class NavigationSession(
             val fromFollowed = snapshot?.snappedPosition?.let { GeoMath.distanceMeters(fix.position, it) } ?: 0.0
             return maxOf(distanceMeters ?: 0.0, fromFollowed) > config.maxDeviationMeters + fix.accuracyMeters
         }
-        val distance = distanceMeters ?: snapshot?.deviationMeters ?: 0.0
+        // Before the start of a followed track a nearby later part of the line is no progress.
+        val distance = snapshot?.deviationMeters?.takeIf { snapshot.startAhead } ?: distanceMeters ?: snapshot?.deviationMeters ?: 0.0
         return when (snapshot?.deviation) {
             // Near another part of the route the core stays at the step the
             // user has left, so guidance would stand still for the rest of the
@@ -559,14 +560,19 @@ class NavigationSession(
                 null
             }
         val nearest = wayBack?.nearest ?: projection
+        // Following from the closest point begins there, so its start is not elsewhere.
+        val startMeters =
+            snapshot?.deviationMeters?.takeIf {
+                snapshot.startAhead && it > (projection?.distanceMeters ?: 0.0) + config.minimumHorizontalAccuracyMeters
+            }
         val remainingSeconds = progress.remainingSeconds(along)
         return NavigationState(
             phase = phase,
             fix = fix,
             snappedPosition = snapshot?.snappedPosition ?: projection?.position,
             relation = relation,
-            distanceFromRouteMeters = nearest?.distanceMeters ?: snapshot?.deviationMeters ?: 0.0,
-            nearestRoutePoint = nearest?.position,
+            distanceFromRouteMeters = startMeters ?: nearest?.distanceMeters ?: snapshot?.deviationMeters ?: 0.0,
+            nearestRoutePoint = if (startMeters == null) nearest?.position else snapshot?.snappedPosition,
             remainingDistanceMeters = progress.remainingMeters(along),
             remainingDurationSeconds = remainingSeconds,
             etaEpochMillis = if (fix == null) null else wallClockMillis() + (remainingSeconds * MILLIS_PER_SECOND).roundToLong(),
@@ -578,6 +584,7 @@ class NavigationSession(
             profile = profile,
             reroutes = config.reroute,
             stopMissed = wayBack?.stopMissed == true,
+            startAhead = startMeters != null,
         )
     }
 

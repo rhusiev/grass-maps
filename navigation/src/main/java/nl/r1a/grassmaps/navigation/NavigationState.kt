@@ -74,6 +74,8 @@ data class NavigationState(
     val reroutes: Boolean = true,
     /** Off the route because the user is behind a stop they have not visited; the distance is the one back to it. */
     val stopMissed: Boolean = false,
+    /** Not yet on a followed track that starts elsewhere; the distance is the one to its start. */
+    val startAhead: Boolean = false,
 )
 
 /** Evidence from one completed replay or live session. */

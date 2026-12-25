@@ -43,15 +43,17 @@ class TrackRouteFollower(
         override fun update(fix: LocationFix): Outcome<FollowerSnapshot> {
             val nearest = locator.locate(fix.position) ?: return Outcome.Failure(AppError.InvalidInput)
             val along = progress.advance(fix.position, nearest)
+            val start = locator.pointAt(0.0)?.takeUnless { progress.joined }
             val lineMeters = locator.totalMeters()
             val remaining = if (lineMeters > 0.0) totalMeters * (1.0 - along / lineMeters).coerceIn(0.0, 1.0) else 0.0
             return Outcome.Success(
                 FollowerSnapshot(
-                    snappedPosition = nearest.position,
+                    snappedPosition = start ?: nearest.position,
                     deviation = FollowerDeviation.Unknown,
-                    deviationMeters = nearest.distanceMeters,
+                    deviationMeters = start?.let { GeoMath.distanceMeters(fix.position, it) } ?: nearest.distanceMeters,
                     arrived = remaining <= arrivalDistanceMeters,
                     remainingDistanceMeters = remaining,
+                    startAhead = start != null,
                 ),
             )
         }
@@ -77,7 +79,8 @@ internal class TrackProgress(
     private var alongMeters = 0.0
 
     /** Whether the user has been on the line at the known place at least once. */
-    private var joined = false
+    var joined = false
+        private set
     private var previous: GeoPoint? = null
     private var rejoin: Rejoin? = null
 

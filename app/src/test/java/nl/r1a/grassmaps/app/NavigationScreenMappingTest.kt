@@ -274,6 +274,16 @@ class NavigationScreenMappingTest {
     }
 
     @Test
+    fun beforeAFollowedTrackTheCardLeadsToItsStart() {
+        val state =
+            state(relation = RouteRelation.OffRoute).copy(reroutes = false, distanceFromRouteMeters = 113.0, startAhead = true)
+        val screen = screen(state = state, panel = null)
+
+        assertEquals("Go to the start", screen.turn.title)
+        assertEquals("113 m to the start of the track", screen.turn.detail)
+    }
+
+    @Test
     fun onAFollowedTrackTheCardCountsDownToTheEndOfTheLine() {
         val screen = screen(state = state(remainingDistance = 800.0).copy(reroutes = false), panel = null)
 
@@ -612,6 +622,9 @@ class NavigationScreenMappingTest {
                 "nav_screen_stop_missed" to "Stop missed",
                 "nav_screen_stop_missed_distance" to "%1\$s to your stop",
                 "nav_screen_keep_going" to "Go back, or keep going for a new route from here",
+                "nav_screen_to_start" to "Go to the start",
+                "nav_screen_to_start_distance" to "%1\$s to the start of the track",
+                "nav_screen_to_start_strip" to "You can also join the line on the way",
                 "nav_screen_off_track" to "Off the track",
                 "nav_screen_off_track_distance" to "%1\$s to the track",
                 "nav_screen_off_track_strip" to "Go to the line on the map to continue",

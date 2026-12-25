@@ -217,6 +217,9 @@
     <string name="nav_screen_stop_missed">Точку пропущено</string>
     <string name="nav_screen_stop_missed_distance">%1$s до проміжної точки</string>
     <string name="nav_screen_keep_going">Поверніться або рухайтеся далі - маршрут оновиться</string>
+    <string name="nav_screen_to_start">Ідіть до початку</string>
+    <string name="nav_screen_to_start_distance">%1$s до початку треку</string>
+    <string name="nav_screen_to_start_strip">До лінії можна приєднатися й дорогою</string>
     <string name="nav_screen_off_track">Поза треком</string>
     <string name="nav_screen_off_track_distance">%1$s до треку</string>
     <string name="nav_screen_off_track_strip">Дійдіть до лінії на мапі, щоб продовжити</string>

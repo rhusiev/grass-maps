@@ -194,6 +194,9 @@
     <string name="nav_screen_stop_missed">Stop missed</string>
     <string name="nav_screen_stop_missed_distance">%1$s to your stop</string>
     <string name="nav_screen_keep_going">Go back, or keep going for a new route from here</string>
+    <string name="nav_screen_to_start">Go to the start</string>
+    <string name="nav_screen_to_start_distance">%1$s to the start of the track</string>
+    <string name="nav_screen_to_start_strip">You can also join the line on the way</string>
     <string name="nav_screen_off_track">Off the track</string>
     <string name="nav_screen_off_track_distance">%1$s to the track</string>
     <string name="nav_screen_off_track_strip">Go to the line on the map to continue</string>

@@ -297,6 +297,44 @@ const NON_CROSSING_RAILWAY_NODE_VALUES: [&str; 13] = [
     "junction",
 ];
 
+/// The tags a place card shows and nothing in the search row carries: contacts,
+/// opening hours, accessibility and the everyday attributes. The card's own
+/// table is `OsmPlaceMapping` in `plugins/osm-places`; a key it reads and this
+/// list lacks never reaches a phone.
+const PLACE_CARD_KEYS: [&str; 26] = [
+    "phone",
+    "contact:phone",
+    "mobile",
+    "website",
+    "contact:website",
+    "url",
+    "email",
+    "contact:email",
+    "contact:facebook",
+    "contact:instagram",
+    "contact:telegram",
+    "contact:twitter",
+    "contact:viber",
+    "contact:whatsapp",
+    "wheelchair",
+    "wheelchair:description",
+    "toilets:wheelchair",
+    "wheelchair:toilets",
+    "opening_hours",
+    "cuisine",
+    "outdoor_seating",
+    "takeaway",
+    "delivery",
+    "internet_access",
+    "smoking",
+    "operator",
+];
+
+/// Whether the index keeps a place's tag, for the result row or for the card.
+fn is_kept_place_key(key: &str) -> bool {
+    key == "name" || key.starts_with("addr:") || is_brand_key(key) || PLACE_CARD_KEYS.contains(&key)
+}
+
 fn is_brand_key(key: &str) -> bool {
     BRAND_KEYS.contains(&key)
 }
@@ -1715,15 +1753,18 @@ fn poi_name_and_kind(tags: &[(String, String)]) -> Option<(String, String)> {
         .find_map(|key| tag(tags, key).map(|value| format!("{key}={value}")))
         .or_else(|| {
             let road = tag(tags, "highway")?;
-            (road == "bus_stop" || STREET_KINDS.contains(&road))
-                .then(|| format!("highway={road}"))
+            (road == "bus_stop" || STREET_KINDS.contains(&road)).then(|| format!("highway={road}"))
         })?;
     if name.is_empty() {
         // A shop that says only its chain, or a cash machine that says only its
         // bank, is known by that.
         let known_by = BRAND_TAG_KEYS
             .iter()
-            .chain(OPERATOR_TAG_KEYS.iter().filter(|_| OPERATOR_NAMED_KINDS.contains(&kind.as_str())))
+            .chain(
+                OPERATOR_TAG_KEYS
+                    .iter()
+                    .filter(|_| OPERATOR_NAMED_KINDS.contains(&kind.as_str())),
+            )
             .find_map(|key| tag(tags, key))
             .map(clean)
             .filter(|brand| !brand.is_empty());
@@ -1883,7 +1924,7 @@ fn write_place(
     let context = grid.nearest(lon, lat).map(clean).unwrap_or_default();
     let feature_tags = tags
         .iter()
-        .filter(|(key, value)| !value.trim().is_empty() && (key == "name" || key.starts_with("addr:") || is_brand_key(key)))
+        .filter(|(key, value)| !value.trim().is_empty() && is_kept_place_key(key))
         .map(|(key, value)| format!("{key}={}", clean(value)))
         .collect::<Vec<_>>()
         .join("|");
@@ -2263,13 +2304,42 @@ mod tests {
             Some(("ПриватБанк".to_owned(), "amenity=atm".to_owned())),
         );
         assert_eq!(
-            kind(&[("shop", "supermarket"), ("brand", "АТБ"), ("operator", "ТОВ АТБ")]),
+            kind(&[
+                ("shop", "supermarket"),
+                ("brand", "АТБ"),
+                ("operator", "ТОВ АТБ")
+            ]),
             Some(("АТБ".to_owned(), "shop=supermarket".to_owned())),
         );
-        let rack = tags(&[("amenity", "bicycle_parking"), ("operator", "Оперний театр")]);
-        assert_eq!(poi_name_and_kind(&rack).map(|(name, _)| name), Some(String::new()));
+        let rack = tags(&[
+            ("amenity", "bicycle_parking"),
+            ("operator", "Оперний театр"),
+        ]);
+        assert_eq!(
+            poi_name_and_kind(&rack).map(|(name, _)| name),
+            Some(String::new())
+        );
         assert!(place_aliases(&rack, "").is_empty());
         assert_eq!(kind(&[("highway", "residential")]), None);
+    }
+
+    /// The card's table is the contract: each key it draws must survive the index.
+    #[test]
+    fn every_tag_the_place_card_draws_is_kept() {
+        let table = include_str!(
+            "../../../../plugins/osm-places/src/main/java/nl/r1a/grassmaps/plugins/osm/places/OsmPlaceMapping.kt"
+        );
+        let drawn: Vec<&str> = table
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("OsmTagMapping(\""))
+            .filter(|line| !line.contains("PlaceCardField.Kind") && !line.contains("Ignored"))
+            .filter_map(|line| line.split('"').next())
+            .collect();
+        assert_eq!(drawn.len(), 28, "{drawn:?}");
+        for key in drawn {
+            assert!(is_kept_place_key(key), "{key} never reaches the card");
+        }
+        assert!(!is_kept_place_key("source"));
     }
 
     #[test]
@@ -2684,8 +2754,14 @@ mod tests {
         assert_eq!(stats.ways, 3);
         assert_eq!(stats.nodes, 5);
         assert_eq!(stats.skipped_route, 2, "one bus and one foot route");
-        assert_eq!(stats.skipped_state, 2, "one hiking and one cycling proposal");
-        assert_eq!(stats.skipped_no_members, 2, "one hiking and one cycling node-only relation");
+        assert_eq!(
+            stats.skipped_state, 2,
+            "one hiking and one cycling proposal"
+        );
+        assert_eq!(
+            stats.skipped_no_members, 2,
+            "one hiking and one cycling node-only relation"
+        );
         assert_eq!(stats.skipped_missing_ways, 0);
 
         for (present, route) in [
@@ -2708,7 +2784,13 @@ mod tests {
                 "{absent} must be skipped"
             );
         }
-        for present in [2344261512_i64, 3114545825, 5556643401, 5556643405, 5556643624] {
+        for present in [
+            2344261512_i64,
+            3114545825,
+            5556643401,
+            5556643405,
+            5556643624,
+        ] {
             assert!(
                 text.contains(&format!("\"id\":{present},\"network\":")),
                 "node {present}"

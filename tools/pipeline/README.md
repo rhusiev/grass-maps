@@ -872,6 +872,12 @@ brand for the result row. A place without a name takes its brand as its name; a
 cash machine or a parcel locker takes its operator. The hit's `kind` stays the exact OSM category, which
 the `pois` filter and the committed probes match on.
 
+The feature tags also carry what the place card shows: phone, website, email,
+messengers, opening hours, wheelchair access and the everyday attributes
+(`PLACE_CARD_KEYS` in `osm-extract`). A unit test compares that list with the
+card's own table, `OsmPlaceMapping.kt`, because a tag the extractor drops never
+reaches a phone. `features.bin` of Lviv oblast is 12,441,996 B with them.
+
 ### Search in other scripts (T-0205)
 
 A person may type a Ukrainian name in Cyrillic or in Latin, and the interface

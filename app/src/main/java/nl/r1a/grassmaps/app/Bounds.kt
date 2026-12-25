@@ -18,6 +18,27 @@ internal fun boundsOf(points: List<GeoPoint>?): BoundingBox? {
     )
 }
 
+/** The share of its own span a box of points gains on each side: chosen so no point sits under the side controls. */
+private const val CONTROLS_MARGIN = 0.25
+
+/** This box, wider on every side, so the points on its edge stay clear of the map controls. */
+internal fun BoundingBox.clearOfControls(): BoundingBox {
+    val latitude = (northEast.latitude - southWest.latitude) * CONTROLS_MARGIN
+    val longitude = (northEast.longitude - southWest.longitude) * CONTROLS_MARGIN
+    return BoundingBox(
+        southWest =
+            GeoPoint(
+                (southWest.latitude - latitude).coerceAtLeast(-MAX_LATITUDE),
+                (southWest.longitude - longitude).coerceAtLeast(-MAX_LONGITUDE),
+            ),
+        northEast =
+            GeoPoint(
+                (northEast.latitude + latitude).coerceAtMost(MAX_LATITUDE),
+                (northEast.longitude + longitude).coerceAtMost(MAX_LONGITUDE),
+            ),
+    )
+}
+
 private const val METERS_PER_DEGREE = 111_320.0
 private const val MAX_LATITUDE = 85.0
 private const val HALF = 2.0

@@ -7,7 +7,7 @@ enum class MarkerShape(
     val wireName: String,
     val sprite: String,
 ) {
-    Circle("circle", "osmc_bg_circle"),
+    Circle("circle", "osmc_bg_round"),
     Square("square", "osmc_bg_square"),
     Octagon("octagon", "favourite_octagon"),
     ;

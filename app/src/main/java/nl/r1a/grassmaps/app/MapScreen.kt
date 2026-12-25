@@ -3146,11 +3146,14 @@ private fun MapContent(
                     else -> closeDownloads()
                 }
             }
+            val freeBytes by produceState<Long?>(null, downloadsState.installedRows) {
+                value = withContext(Dispatchers.IO) { usableSpaceOf(context.filesDir) }
+            }
             DownloadsScreenContent(
                 state = downloadsState,
                 preferUkrainian = LocalConfiguration.current.locales[0].language == "uk",
                 showSettings = downloadSettingsOpen,
-                freeBytes = remember(downloadsState.installedRows) { usableSpaceOf(context.filesDir) },
+                freeBytes = freeBytes,
                 onClose = closeDownloads,
                 onOpenRegion = { region ->
                     scope.launch {
@@ -3377,7 +3380,7 @@ private suspend fun showPointsOnMap(
     if (bounds.southWest == bounds.northEast) {
         centerOnSaved(surface, bounds.southWest)
     } else {
-        surface.host.fitBounds(bounds).onFailure { error -> Log.w(TAG, "saved places not fitted: $error") }
+        surface.host.fitBounds(bounds.clearOfControls()).onFailure { error -> Log.w(TAG, "saved places not fitted: $error") }
     }
 }
 
@@ -3736,7 +3739,7 @@ private fun SearchOverlay(
                         if (state.hits.size == 1) {
                             surface.host.animateCamera(CameraUpdate(center = bounds.southWest))
                         } else {
-                            surface.host.fitBounds(bounds)
+                            surface.host.fitBounds(bounds.clearOfControls())
                         }
                     moved.onFailure { error -> Log.w(TAG, "show results on map failed: $error") }
                 }

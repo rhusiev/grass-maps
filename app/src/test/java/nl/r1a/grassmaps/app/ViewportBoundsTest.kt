@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.app
 
+import nl.r1a.grassmaps.plugin.api.model.BoundingBox
 import nl.r1a.grassmaps.plugin.api.model.Camera
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import org.junit.Assert.assertEquals
@@ -8,6 +9,15 @@ import org.junit.Test
 
 /** The download panel plans from the box of the camera at the moment it reads it. */
 class ViewportBoundsTest {
+    @Test
+    fun aBoxOfPointsGainsAMarginAndStaysOnTheGlobe() {
+        val lviv = BoundingBox(GeoPoint(49.0, 24.0), GeoPoint(50.0, 26.0)).clearOfControls()
+        assertEquals(BoundingBox(GeoPoint(48.75, 23.5), GeoPoint(50.25, 26.5)), lviv)
+
+        val world = BoundingBox(GeoPoint(-85.0, -180.0), GeoPoint(85.0, 180.0))
+        assertEquals(world, world.clearOfControls())
+    }
+
     @Test
     fun theBoxFollowsTheCameraItIsGiven() {
         val before = viewportBounds(Camera(LVIV, zoom = ZOOM), WIDTH_DP, HEIGHT_DP)

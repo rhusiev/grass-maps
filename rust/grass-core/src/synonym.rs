@@ -28,6 +28,7 @@ use std::sync::OnceLock;
 
 use crate::error::CoreError;
 use crate::fold;
+use crate::transliteration;
 
 /// The shipped table. It is compiled into the reader.
 const TABLE_TEXT: &str = include_str!("../data/synonyms.tsv");
@@ -85,7 +86,18 @@ impl Table {
                 expansion,
             };
             match section {
-                SECTION_KIND => table.kinds.push(entry),
+                SECTION_KIND => {
+                    // A Latin keyboard asks for the same thing: "apteka" is a
+                    // pharmacy too, and not only a place with that name.
+                    table.kinds.extend(transliteration::variants(&entry.term).into_iter().map(
+                        |term| Entry {
+                            language: entry.language.clone(),
+                            term,
+                            expansion: entry.expansion.clone(),
+                        },
+                    ));
+                    table.kinds.push(entry);
+                }
                 SECTION_ABBREVIATION => table.abbreviations.push(entry),
                 _ => return Err(CoreError::InvalidInput),
             }
@@ -237,6 +249,7 @@ mod tests {
         let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
         assert_eq!(categories(&words("питна вода")), vec!["drinking_water"]);
         assert_eq!(categories(&words("pharmacy")), vec!["pharmacy"]);
+        assert_eq!(categories(&words("apteka")), vec!["pharmacy"]);
         assert!(categories(&words("аптека городоцька")).is_empty());
         assert!(categories(&words("апте")).is_empty());
     }

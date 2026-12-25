@@ -54,10 +54,15 @@ const W_NAME_COVERAGE: f32 = 0.05;
 const W_CATEGORY: f32 = 0.15;
 const W_IMPORTANCE: f32 = 0.2;
 const W_LOG_DISTANCE: f32 = 0.04;
-/// Between two address rows that matched the same words, the shorter name is
+/// Between two address rows that matched the same words, the shorter number is
 /// the more specific match: "Білоцерківська вулиця 1" beats the "1-А" two
-/// doors away, which the query's number also prefixes. Chosen, not derived.
+/// doors away, which the query's number also prefixes. The street's own length
+/// says nothing: "Шевченка 10" is the avenue "Тараса Шевченка" nearby before a
+/// plain "Шевченка" in a village. Chosen, not derived.
 const W_ADDRESS_LENGTH: f32 = 0.01;
+/// A street comes before the houses on it while no number is typed. Chosen.
+const W_ADDRESS: f32 = 0.2;
+const HOUSE_NUMBER_WORD_CHARS: usize = 2;
 /// A query with a number means a house, before a residential complex that is
 /// named after the same street and number.
 const W_NUMBER_ASKS_FOR_HOUSE: f32 = 0.25;
@@ -545,6 +550,19 @@ fn lat_lon(record: &PlaceRecord) -> (f64, f64) {
     )
 }
 
+/// The characters of an address's house number, with its block and suffix: 2
+/// for "вулиця 1 Травня 10", 6 for "Личаківська 145 к2". Words of more than
+/// [HOUSE_NUMBER_WORD_CHARS] letters without a digit belong to the street.
+fn house_number_length(address: &str) -> usize {
+    let has_digit = |word: &str| word.contains(|character: char| character.is_ascii_digit());
+    let words: Vec<&str> = address.split_whitespace().collect();
+    let after_street = words
+        .iter()
+        .rposition(|word| !has_digit(word) && word.chars().count() > HOUSE_NUMBER_WORD_CHARS)
+        .map_or(0, |last| last + 1);
+    words[after_street..].join(" ").chars().count()
+}
+
 /// The linear score of one candidate against every query word. A place that is
 /// `in_category` is all the query asked for, whatever its name says.
 fn score_place(
@@ -594,7 +612,8 @@ fn score_place(
         score += prominence;
     }
     if record.flags & format::FLAG_ADDRESS != 0 {
-        score -= W_ADDRESS_LENGTH * index.place_name(record)?.chars().count() as f32;
+        score -= W_ADDRESS
+            + W_ADDRESS_LENGTH * house_number_length(index.place_name(record)?) as f32;
     } else if in_category {
         score += W_NAME_COVERAGE;
     } else {
@@ -886,6 +905,14 @@ mod tests {
             (1, 1)
         );
         assert_eq!(edit_distances(&chars("медов"), &chars("медовии")), (2, 0));
+    }
+
+    #[test]
+    fn a_house_number_is_measured_without_its_street() {
+        assert_eq!(house_number_length("проспект Тараса Шевченка 10"), 2);
+        assert_eq!(house_number_length("вулиця 1 Травня 5"), 1);
+        assert_eq!(house_number_length("Стрийська 1 А"), 3);
+        assert_eq!(house_number_length("Личаківська вулиця 145 к2"), 6);
     }
 
     #[test]

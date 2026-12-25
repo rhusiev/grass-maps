@@ -29,6 +29,14 @@ class RouteArrowsTest {
     }
 
     @Test
+    fun aTrackWithoutInstructionsShowsItsDirectionAtEvenDistances() {
+        val arrows = route(THREE_LEG_SHAPE, emptyList()).turnArrows()
+
+        assertTrue(MapDistance.meters(THREE_LEG_SHAPE[0], arrows.first().position) < 30.0)
+        arrows.zipWithNext { one, next -> assertTrue(MapDistance.meters(one.position, next.position) < 76.0) }
+    }
+
+    @Test
     fun theArrowAtACornerPointsAlongTheOutgoingSegment() {
         val geometry = THREE_LEG_SHAPE
         val route = route(geometry, instructionsAt(geometry, "10", "15"))

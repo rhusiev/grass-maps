@@ -86,6 +86,22 @@ class TrackRouteFollowerTest {
         assertFalse("joined on the way", follow(loop, listOf(away) + joinedLater).last().startAhead)
     }
 
+    @Test
+    fun settingOutTheWrongWayRoundALoopAndTurningBackDoesNotFinishIt() {
+        val loop = (0..120).map { GeoMath.offset(CENTER, it * 3.0, 200.0) }
+        val line = PolylineLocator(loop)
+        val total = line.totalMeters()
+        val wrongWay = (0..28).map { line.pointAt(total - it * 5.0)!! }
+        val rightWay = (0..60).map { line.pointAt(it * 5.0)!! }
+
+        val readings = follow(loop, listOf(loop.first()) + wrongWay + wrongWay.reversed() + rightWay)
+
+        assertTrue("it says so on the way", readings[wrongWay.size].wrongWay)
+        assertFalse("the start ends it", readings[2 * wrongWay.size].wrongWay)
+        assertFalse(readings.any { it.arrived })
+        assertEquals(total - 300.0, readings.last().remainingDistanceMeters!!, 10.0)
+    }
+
     private fun follow(
         line: List<GeoPoint>,
         positions: List<GeoPoint>,

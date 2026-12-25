@@ -585,6 +585,7 @@ class NavigationSession(
             reroutes = config.reroute,
             stopMissed = wayBack?.stopMissed == true,
             startAhead = startMeters != null,
+            wrongWay = startMeters != null && snapshot?.wrongWay == true,
         )
     }
 

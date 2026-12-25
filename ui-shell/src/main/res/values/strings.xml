@@ -194,6 +194,9 @@
     <string name="nav_screen_stop_missed">Stop missed</string>
     <string name="nav_screen_stop_missed_distance">%1$s to your stop</string>
     <string name="nav_screen_keep_going">Go back, or keep going for a new route from here</string>
+    <string name="nav_screen_wrong_way">Wrong way round</string>
+    <string name="nav_screen_wrong_way_distance">%1$s back to the start</string>
+    <string name="nav_screen_wrong_way_strip">The arrows on the line show the direction</string>
     <string name="nav_screen_to_start">Go to the start</string>
     <string name="nav_screen_to_start_distance">%1$s to the start of the track</string>
     <string name="nav_screen_to_start_strip">You can also join the line on the way</string>

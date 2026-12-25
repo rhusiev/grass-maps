@@ -281,6 +281,10 @@ class NavigationScreenMappingTest {
 
         assertEquals("Go to the start", screen.turn.title)
         assertEquals("113 m to the start of the track", screen.turn.detail)
+
+        val wrongWay = screen(state = state.copy(wrongWay = true), panel = null)
+        assertEquals("Wrong way round", wrongWay.turn.title)
+        assertEquals("113 m back to the start", wrongWay.turn.detail)
     }
 
     @Test
@@ -622,6 +626,9 @@ class NavigationScreenMappingTest {
                 "nav_screen_stop_missed" to "Stop missed",
                 "nav_screen_stop_missed_distance" to "%1\$s to your stop",
                 "nav_screen_keep_going" to "Go back, or keep going for a new route from here",
+                "nav_screen_wrong_way" to "Wrong way round",
+                "nav_screen_wrong_way_distance" to "%1\$s back to the start",
+                "nav_screen_wrong_way_strip" to "The arrows on the line show the direction",
                 "nav_screen_to_start" to "Go to the start",
                 "nav_screen_to_start_distance" to "%1\$s to the start of the track",
                 "nav_screen_to_start_strip" to "You can also join the line on the way",

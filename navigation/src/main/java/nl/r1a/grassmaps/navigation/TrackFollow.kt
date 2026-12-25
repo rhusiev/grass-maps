@@ -135,7 +135,8 @@ fun trackFollowRoute(
     )
 }
 
-private fun isLoop(
+/** Whether [line] ends where it begins. */
+internal fun isLoop(
     line: List<GeoPoint>,
     totalMeters: Double,
 ): Boolean = totalMeters >= LOOP_MIN_LENGTH_METERS && GeoMath.distanceMeters(line.first(), line.last()) <= LOOP_MAX_GAP_METERS

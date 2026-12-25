@@ -152,6 +152,18 @@ private fun turnCard(
     val arrow = next?.let { turnArrow(it.maneuver, it.title) } ?: NavigationTurnArrow.Straight
     val away = UnitText.distance(input.state.distanceFromRouteMeters, input.units, strings, locale)
     return when (status) {
+        NavigationScreenStatus.OffRoute if input.state.wrongWay -> {
+            NavigationTurnCard(
+                status = status,
+                distance = distance,
+                street = street,
+                arrow = NavigationTurnArrow.Uturn,
+                title = strings.resolve(NavigationScreenStrings.WRONG_WAY),
+                detail = strings.resolve(NavigationScreenStrings.WRONG_WAY_DISTANCE, listOf(away)),
+                strip = strings.resolve(NavigationScreenStrings.WRONG_WAY_STRIP),
+            )
+        }
+
         NavigationScreenStatus.OffRoute if input.state.startAhead -> {
             NavigationTurnCard(
                 status = status,

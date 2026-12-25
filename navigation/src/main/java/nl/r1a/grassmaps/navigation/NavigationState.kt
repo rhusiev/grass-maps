@@ -76,6 +76,8 @@ data class NavigationState(
     val stopMissed: Boolean = false,
     /** Not yet on a followed track that starts elsewhere; the distance is the one to its start. */
     val startAhead: Boolean = false,
+    /** With [startAhead]: the user set out on a loop in the other direction. */
+    val wrongWay: Boolean = false,
 )
 
 /** Evidence from one completed replay or live session. */

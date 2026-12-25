@@ -45,6 +45,8 @@ data class FollowerSnapshot(
     val stepStartMeters: Double? = null,
     /** The user has not reached the line yet: the position and the distance are the ones of its start. */
     val startAhead: Boolean = false,
+    /** With [startAhead]: the user walked back over the start of a loop, along its last part. */
+    val wrongWay: Boolean = false,
 )
 
 /** The deviation verdicts the core exposes. */

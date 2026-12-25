@@ -6,6 +6,7 @@ import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.LocationFix
 import nl.r1a.grassmaps.plugin.api.provider.Route
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Follows a line without instructions, such as a recorded track.
@@ -28,7 +29,14 @@ class TrackRouteFollower(
         if (route.geometry.size < 2) {
             return Outcome.Failure(AppError.InvalidInput)
         }
-        return Outcome.Success(Handle(locator, TrackProgress(locator, config), total, config.arrivalDistanceMeters))
+        return Outcome.Success(
+            Handle(
+                locator,
+                TrackProgress(locator, config, isLoop(route.geometry, locator.totalMeters())),
+                total,
+                config.arrivalDistanceMeters,
+            ),
+        )
     }
 
     private class Handle(
@@ -43,7 +51,7 @@ class TrackRouteFollower(
         override fun update(fix: LocationFix): Outcome<FollowerSnapshot> {
             val nearest = locator.locate(fix.position) ?: return Outcome.Failure(AppError.InvalidInput)
             val along = progress.advance(fix.position, nearest)
-            val start = locator.pointAt(0.0)?.takeUnless { progress.joined }
+            val start = locator.pointAt(0.0)?.takeIf { !progress.joined || progress.behindStart }
             val lineMeters = locator.totalMeters()
             val remaining = if (lineMeters > 0.0) totalMeters * (1.0 - along / lineMeters).coerceIn(0.0, 1.0) else 0.0
             return Outcome.Success(
@@ -54,6 +62,7 @@ class TrackRouteFollower(
                     arrived = remaining <= arrivalDistanceMeters,
                     remainingDistanceMeters = remaining,
                     startAhead = start != null,
+                    wrongWay = progress.behindStart,
                 ),
             )
         }
@@ -75,11 +84,16 @@ class TrackRouteFollower(
 internal class TrackProgress(
     private val locator: PolylineLocator,
     private val config: NavigationConfig,
+    private val loop: Boolean = false,
 ) {
     private var alongMeters = 0.0
 
     /** Whether the user has been on the line at the known place at least once. */
     var joined = false
+        private set
+
+    /** Whether the user walked back over the start of a loop and is on its last part. */
+    var behindStart = false
         private set
     private var previous: GeoPoint? = null
     private var rejoin: Rejoin? = null
@@ -99,12 +113,30 @@ internal class TrackProgress(
             }
         if (around != null && around.distanceMeters <= config.maxDeviationMeters) {
             joined = true
+            behindStart = false
             rejoin = null
             alongMeters = around.alongMeters
+        } else if (joined && isBehindStart(nearest)) {
+            behindStart = true
+            rejoin = null
         } else {
+            behindStart = false
             tryRejoin(nearest, ahead)
         }
         return alongMeters
+    }
+
+    /**
+     * The last part of a loop lies right behind its start. A user who has
+     * hardly begun and is there set out the wrong way; on the way back they
+     * walk it in the line's direction, and that must not finish the loop.
+     */
+    private fun isBehindStart(nearest: PolylineLocator.Projection): Boolean {
+        val total = locator.totalMeters()
+        return loop &&
+            nearest.distanceMeters <= config.maxDeviationMeters &&
+            alongMeters < min(BEGUN_METERS, total * BEGUN_SHARE) &&
+            nearest.remainingMeters < min(FIRST_JOIN_REMAINING_METERS, total / 2)
     }
 
     private fun tryRejoin(
@@ -149,5 +181,9 @@ internal class TrackProgress(
         const val REJOIN_TRAVEL_METERS = 20.0
         const val REJOIN_BACKWARD_METERS = 5.0
         const val FIRST_JOIN_REMAINING_METERS = 500.0
+
+        /** Up to here a loop counts as hardly begun. */
+        const val BEGUN_METERS = 200.0
+        const val BEGUN_SHARE = 0.25
     }
 }

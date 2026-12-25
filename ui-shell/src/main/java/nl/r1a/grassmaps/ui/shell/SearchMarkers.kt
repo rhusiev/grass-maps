@@ -80,7 +80,7 @@ object SearchMarkerProjection {
         val worldX = (point.longitude.coerceIn(-HALF_TURN_DEGREES, HALF_TURN_DEGREES) + HALF_TURN_DEGREES) / FULL_TURN_DEGREES * size
         val latitude = point.latitude.coerceIn(-MAX_MERCATOR_LATITUDE, MAX_MERCATOR_LATITUDE) * PI / HALF_TURN_DEGREES
         val sine = sin(latitude)
-        val worldY = (0.5 - ln((1 + sine) / (1 - sine)) / (2.0 * PI)) * size
+        val worldY = (0.5 - ln((1 + sine) / (1 - sine)) / (4.0 * PI)) * size
         return worldX to worldY
     }
 

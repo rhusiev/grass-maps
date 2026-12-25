@@ -3,10 +3,12 @@ package nl.r1a.grassmaps.ui.shell
 import nl.r1a.grassmaps.plugin.api.model.Camera
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.ScreenOffset
+import nl.r1a.grassmaps.plugin.api.model.WebMercator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.cos
 
 /**
  * The marker overlay's projection (T-0203).
@@ -44,6 +46,20 @@ class SearchMarkerProjectionTest {
 
         assertTrue("east must be right of centre", offset.xDp > WIDTH_DP / 2f)
         assertEquals(HEIGHT_DP / 2f, offset.yDp, TOLERANCE_DP)
+    }
+
+    /** The map is conformal, so equal ground distances north and east are equal on screen. */
+    @Test
+    fun northAndEastHaveTheScaleOfTheMap() {
+        val expectedDp = GROUND_METERS / WebMercator.metersPerPixel(CENTRE.latitude, camera().zoom)
+        val degrees = Math.toDegrees(GROUND_METERS / WebMercator.EARTH_RADIUS_METERS)
+        val at = { point: GeoPoint -> SearchMarkerProjection.offset(point, camera(), WIDTH_DP, HEIGHT_DP) }
+
+        val north = at(GeoPoint(CENTRE.latitude + degrees, CENTRE.longitude))
+        val east = at(GeoPoint(CENTRE.latitude, CENTRE.longitude + degrees / cos(Math.toRadians(CENTRE.latitude))))
+
+        assertEquals(HEIGHT_DP / 2 - expectedDp, north.yDp.toDouble(), SCALE_TOLERANCE_DP)
+        assertEquals(WIDTH_DP / 2 + expectedDp, east.xDp.toDouble(), SCALE_TOLERANCE_DP)
     }
 
     @Test
@@ -113,6 +129,8 @@ class SearchMarkerProjectionTest {
         /** About 660 m east of the centre at this latitude. */
         val EAST = GeoPoint(49.8419, 24.0416)
 
+        const val GROUND_METERS = 200.0
+        const val SCALE_TOLERANCE_DP = 0.1
         const val WIDTH_DP = 400f
         const val HEIGHT_DP = 800f
         const val TOLERANCE_DP = 0.01f

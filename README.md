@@ -4194,7 +4194,12 @@ a line is one step to the core, so it finished every loop on its first fix: the
 end of the line lies at its start. `TrackProgress` remembers how far the user is
 and looks for the next fix from 30 m behind that place to 100 m ahead of it. A
 shortcut to a later part of the line counts after 20 m along that part in the
-line's direction. All three limits are chosen, not measured.
+line's direction. Until the user is on the line, the state leads to its start
+(`startAhead`). The last part of a loop lies right behind its start: within the
+first 200 m, or a quarter of the loop, being there means the user set out the
+wrong way (`wrongWay`), so coming back does not finish the trip. All limits are
+chosen, not measured. The line of a track carries arrows every 75 m, because it
+has no turns that would show its direction.
 
 The three choices are three cuts of one line. From the start keeps the file's
 geometry whole. Reversed reverses it, so the first point is the track's last and
@@ -4521,9 +4526,10 @@ the region is on the phone), its transfer or its typed problem. First run offers
 the world overview when the catalogue has one, then the detected oblast's map
 with every part of its archive and the size of the whole download, and its 30 m
 elevation add-on as a row of its own; the oblast comes from the bbox that
-contains the first fix. The plugin publishes `downloads.ui.state`; its commands
+contains the user. Each visit starts with `open`, which clears the last search
+and reads two fixes, since the first can be the phone's last known place. The plugin publishes `downloads.ui.state`; its commands
 are `downloads.ui.refresh`, `update_all`, `download_region`, `cancel_region`,
-`remove_region`, `select_region`, `search` and `set_server`. The screen's top button reads
+`remove_region`, `open`, `select_region`, `search` and `set_server`. The screen's top button reads
 "Update all" and invokes `update_all`, which fetches the catalogue first. The token is a command parameter and never a
 state field.
 

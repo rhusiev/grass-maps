@@ -37,7 +37,7 @@ class SavedMapCommandTest {
         )
         assertTrue(
             "the button can be enabled with no coordinate to show",
-            host.contains("placeSelected = selectedPlace != null"),
+            host.contains("canShowOnMap = selectedPlace != null || shownPoints.isNotEmpty()"),
         )
         assertTrue("the persisted visibility read was lost", host.contains("hiddenGroups = hiddenGroups"))
     }
@@ -69,6 +69,21 @@ class SavedMapCommandTest {
             )
 
         assertEquals(point, savedPlaceRow(state, "two", STRINGS)?.position)
+    }
+
+    @Test
+    fun theMapButtonFramesEveryListedPlaceTheMapDraws() {
+        val points = List(4) { GeoPoint(49.0 + it, 24.0) }
+        val rows =
+            points.mapIndexed { index, point ->
+                FavouritePointRow(id = "p$index", name = "P$index", list = if (index == 0) "Hidden" else null, position = point)
+            }
+        val state = FavouriteListsState(browse = FavouriteBrowseState(rows = rows))
+
+        val content = savedScreenContent(state, STRINGS, SAVED_COMMANDS, hiddenGroups = setOf("Hidden"))
+
+        assertEquals(points.drop(1), content.pointsOnMap())
+        assertEquals(emptyList<GeoPoint>(), savedScreenContent(FavouriteListsState(), STRINGS, SAVED_COMMANDS).pointsOnMap())
     }
 
     @Test

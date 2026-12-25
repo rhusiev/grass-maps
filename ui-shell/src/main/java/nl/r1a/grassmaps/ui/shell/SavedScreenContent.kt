@@ -99,6 +99,10 @@ data class SavedScreenContent(
     val tracksNotice: String,
 )
 
+/** Every listed place the map draws: the rows the search left, without the hidden groups. */
+internal fun SavedScreenContent.pointsOnMap(): List<GeoPoint> =
+    groups.filter { it.shown }.flatMap { it.places + it.remaining }.mapNotNull { it.position }
+
 /**
  * Derives the Saved screen from the one favourites state. The plugin owns the
  * lists and the browse view; the caller supplies [hiddenGroups] from the

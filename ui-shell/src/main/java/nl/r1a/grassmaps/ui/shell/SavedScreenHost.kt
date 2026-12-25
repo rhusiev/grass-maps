@@ -57,8 +57,8 @@ import nl.r1a.grassmaps.plugin.ui.api.selectedSegment
 
 /**
  * The commands the Saved screen can actually send. The Map command is exposed
- * so the bar can draw it; the bar enables it only while a saved place is
- * selected, which is the state [SavedBottomControls] receives.
+ * so the bar can draw it; the bar enables it while there is a place to show,
+ * the selected one or every listed one, which is the state [SavedBottomControls] receives.
  */
 internal val SAVED_COMMANDS: SavedCommands =
     SavedCommands(search = true, map = true, sort = true, add = true, visibility = true)
@@ -71,6 +71,7 @@ internal class SavedRowActions(
     val selectedPlace: String?,
     val onOpenPlace: (SavedPlaceRow) -> Unit,
     val onToggleActions: (SavedPlaceRow) -> Unit,
+    val distance: (SavedPlaceRow) -> String?,
     val actionsLabel: (SavedPlaceRow) -> String,
     val onRecolour: (list: String, color: String) -> Unit,
     val placeActions: @Composable (SavedPlaceRow) -> Unit,
@@ -103,7 +104,9 @@ internal fun SavedScreenSection(
     rowActions: SavedRowActions,
     modifier: Modifier = Modifier,
 ) {
-    var expandedGroup by remember { mutableStateOf<String?>(null) }
+    // A lone group opens by itself: folded, the screen would show no place at all.
+    val onlyGroup = content.groups.singleOrNull()?.name
+    var expandedGroup by remember(onlyGroup) { mutableStateOf(onlyGroup) }
     var recolourGroup by remember { mutableStateOf<String?>(null) }
     var allPlacesGroup by remember { mutableStateOf<String?>(null) }
 
@@ -179,7 +182,7 @@ internal fun SavedBottomControls(
     query: String,
     undo: String?,
     undoMessage: String,
-    placeSelected: Boolean,
+    canShowOnMap: Boolean,
     onUndo: () -> Unit,
     onChooseSegment: (SavedSegment) -> Unit,
     onQueryChange: (String) -> Unit,
@@ -204,7 +207,7 @@ internal fun SavedBottomControls(
         SavedBar(
             content = content,
             query = query,
-            placeSelected = placeSelected,
+            canShowOnMap = canShowOnMap,
             onQueryChange = onQueryChange,
             onSort = onSort,
             onAdd = onAdd,
@@ -588,7 +591,12 @@ private fun SavedPlace(
                 BasicText(text = place.name, style = bodyStyle())
                 place.detail?.let { detail -> BasicText(text = detail, style = noteStyle()) }
             }
-            place.special?.let { special -> BasicText(text = special, style = bodyStyle().copy(fontWeight = FontWeight.SemiBold)) }
+            Column(horizontalAlignment = Alignment.End) {
+                actions.distance(place)?.let { distance ->
+                    BasicText(text = distance, style = bodyStyle().copy(fontWeight = FontWeight.SemiBold))
+                }
+                place.special?.let { special -> BasicText(text = special, style = noteStyle()) }
+            }
         }
         IconButton(
             icon = if (selected) ShellIcons.ChevronUp else ShellIcons.ChevronDown,
@@ -674,7 +682,7 @@ private fun MoreLink(
 private fun SavedBar(
     content: SavedScreenContent,
     query: String,
-    placeSelected: Boolean,
+    canShowOnMap: Boolean,
     onQueryChange: (String) -> Unit,
     onSort: () -> Unit,
     onAdd: () -> Unit,
@@ -685,7 +693,7 @@ private fun SavedBar(
         content.actions.mapNotNull { action ->
             when (action.action) {
                 SavedBarAction.SEARCH -> null
-                SavedBarAction.MAP -> ListBarButton(ShellIcons.MapFolded, action.label, enabled = placeSelected, onClick = onShowOnMap)
+                SavedBarAction.MAP -> ListBarButton(ShellIcons.MapFolded, action.label, enabled = canShowOnMap, onClick = onShowOnMap)
                 SavedBarAction.SORT -> ListBarButton(ShellIcons.Sort, action.label, onClick = onSort)
                 SavedBarAction.ADD -> ListBarButton(ShellIcons.Plus, action.label, onClick = onAdd)
             }

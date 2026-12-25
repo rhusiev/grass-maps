@@ -26,23 +26,25 @@ internal const val PLACE_RENAME_FAILED_KEY = "place_rename_failed"
 internal const val PLACE_DELETE_FAILED_KEY = "place_delete_failed"
 internal const val LISTS_UNDO_FAILED_KEY = "favourites_lists_undo_failed"
 
-/** What the card's Save stores: the place's name, or its address when it has none. */
+/** What the card's Save stores: the place's name with its address as the note, or the address as the name when it has none. */
 private data class PlaceSave(
     val name: String,
     val position: GeoPoint,
+    val note: String?,
 ) {
     fun params(): JsonObject =
         buildJsonObject {
             put("lat", position.latitude)
             put("lon", position.longitude)
             put("name", name)
+            note?.let { put("description", it) }
             put("skipExisting", true)
         }
 }
 
 private fun placeSave(card: PlaceCard): PlaceSave? {
     val name = listOf(card.name, card.address).firstOrNull { !it.isNullOrBlank() } ?: return null
-    return card.position?.let { position -> PlaceSave(name, position) }
+    return card.position?.let { position -> PlaceSave(name, position, card.address?.takeIf { it.isNotBlank() && it != name }) }
 }
 
 /**

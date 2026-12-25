@@ -2802,6 +2802,8 @@ private fun MapContent(
                 scope = scope,
                 surface = surface,
                 hiddenGroups = favouritesLayerSettings.hiddenGroups,
+                origin = lastFix?.position,
+                units = units,
                 onClose = { FavouritesListsSession.hide() },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -3365,6 +3367,21 @@ private suspend fun centerOnSaved(
         .onFailure { error -> Log.w(TAG, "show saved item on map failed: $error") }
 }
 
+/** Frames [points], or centers a single one. Following stops first, so the next fix does not pull the map back. */
+private suspend fun showPointsOnMap(
+    container: AppContainer,
+    surface: MapSurface,
+    points: List<GeoPoint>,
+) {
+    val bounds = boundsOf(points) ?: return
+    container.cameraModes.free().onFailure { error -> Log.w(TAG, "following not stopped: $error") }
+    if (bounds.southWest == bounds.northEast) {
+        centerOnSaved(surface, bounds.southWest)
+    } else {
+        surface.host.fitBounds(bounds).onFailure { error -> Log.w(TAG, "saved places not fitted: $error") }
+    }
+}
+
 /**
  * Whether [context]'s activity is being destroyed for a configuration change.
  * The composition context is a localized wrapper, so unwrap to the activity.
@@ -3390,6 +3407,8 @@ private fun MapSavedListsHost(
     scope: CoroutineScope,
     surface: MapSurface,
     hiddenGroups: Set<String>,
+    origin: GeoPoint?,
+    units: UnitSystem,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -3491,6 +3510,9 @@ private fun MapSavedListsHost(
         onShowOnMap = { place ->
             savedPlaceCard(place)?.let(PlaceCardSession::show)
         },
+        onShowAllOnMap = { points -> scope.launch { showPointsOnMap(container, surface, points) } },
+        origin = origin,
+        units = units,
         onOpenTracks = {
             onClose()
             TrackLibraryScreen.show()

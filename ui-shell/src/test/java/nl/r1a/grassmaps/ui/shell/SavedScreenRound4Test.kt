@@ -57,12 +57,12 @@ class SavedScreenRound4Test {
     }
 
     @Test
-    fun theMapCommandIsEnabledOnlyForASelectedPlace() {
+    fun theMapCommandIsEnabledOnlyWithAPlaceToShow() {
         assertTrue("the Map command is still disabled in the model", SAVED_COMMANDS_PATTERN.containsMatchIn(section))
         val bar = section.substringAfter("private fun SavedBar(").substringBefore("private fun IconButton(")
         val map = bar.substringAfter("SavedBarAction.MAP ->").substringBefore("\n")
         assertTrue("the bar does not draw the map action", map.contains("ShellIcons.MapFolded"))
-        assertTrue("the map action is not tied to a selection", map.contains("enabled = placeSelected"))
+        assertTrue("the map action is offered with no place to show", map.contains("enabled = canShowOnMap"))
         assertTrue("the map action lost its command", map.contains("onClick = onShowOnMap"))
         assertTrue("the map action lost its spoken label", map.contains("action.label"))
 
@@ -71,8 +71,8 @@ class SavedScreenRound4Test {
             FORWARD_PATTERN.containsMatchIn(listsHost),
         )
         assertTrue(
-            "the map command does not follow the selected point",
-            listsHost.contains("placeSelected = selectedPlace != null"),
+            "the map command does not prefer the selected point",
+            listsHost.contains("if (selectedPlace != null) {\n                    showOnMap(selectedPlace)"),
         )
     }
 

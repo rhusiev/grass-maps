@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.ui.shell
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -27,10 +28,14 @@ import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.model.FavouriteListsState
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSort
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
+import nl.r1a.grassmaps.plugin.api.model.GeoPoint
+import nl.r1a.grassmaps.plugin.api.model.UnitSystem
 import nl.r1a.grassmaps.plugin.api.service.Strings
+import nl.r1a.grassmaps.plugin.api.unit.UnitText
 import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import java.util.Locale
 
 /**
  * The Saved screen (T-0213, round 8 `x-saved`, round 9 `k-saved`). The plugin
@@ -57,6 +62,9 @@ import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
  * [onShowOnMap] receives the saved place to present over the map, from a tap on
  * its row and from Show on map, and [onToggleGroupShown] writes an eye tap to the persisted store. Neither has a
  * default: the app supplies both actions, so an unwired screen cannot compile.
+ * [onShowAllOnMap] receives the points of every listed place that the map draws, when the bar's
+ * Map button is pressed with no place selected. The rows show their distance from [origin],
+ * and none without a fix.
  * [onOpenTracks] opens the track library from the Tracks segment; without it
  * the segment shows where saved tracks are.
  */
@@ -78,6 +86,9 @@ fun FavouritesListsHost(
     onClose: () -> Unit,
     onToggleGroupShown: (String, Boolean) -> Unit,
     onShowOnMap: (SavedPlaceRow) -> Unit,
+    onShowAllOnMap: (List<GeoPoint>) -> Unit,
+    origin: GeoPoint?,
+    units: UnitSystem,
     onOpenTracks: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -95,6 +106,10 @@ fun FavouritesListsHost(
             onClose = onClose,
             onToggleGroupShown = onToggleGroupShown,
             onShowOnMap = onShowOnMap,
+            onShowAllOnMap = onShowAllOnMap,
+            distanceText = { point ->
+                origin?.let { from -> UnitText.distance(greatCircleMeters(from, point), units, strings, Locale.getDefault()) }
+            },
             onOpenTracks = onOpenTracks,
         )
     Box(
@@ -129,6 +144,8 @@ internal class SavedHostActions(
     val onClose: () -> Unit,
     val onToggleGroupShown: (String, Boolean) -> Unit,
     val onShowOnMap: (SavedPlaceRow) -> Unit,
+    val onShowAllOnMap: (List<GeoPoint>) -> Unit,
+    val distanceText: (GeoPoint) -> String?,
     val onOpenTracks: (() -> Unit)?,
 )
 
@@ -177,6 +194,7 @@ internal fun FavouritesListsBody(
     val commands = SAVED_COMMANDS
     val savedContent = savedScreenContent(state, strings, commands, hiddenGroups, segment)
     val selectedPlace = selectedPoint?.let { savedPlaceRow(state, it, strings) }?.takeIf { it.position != null }
+    val shownPoints = savedContent.pointsOnMap()
     val toggleActions = { place: SavedPlaceRow -> selectedPoint = if (selectedPoint == place.id) null else place.id }
     val showOnMap = { place: SavedPlaceRow ->
         actions.onShowOnMap(place)
@@ -189,6 +207,7 @@ internal fun FavouritesListsBody(
             // A place without a point has nothing to show on the map.
             onOpenPlace = { place -> if (place.position != null) showOnMap(place) else toggleActions(place) },
             onToggleActions = toggleActions,
+            distance = { place -> place.position?.let(actions.distanceText) },
             actionsLabel = { place -> savedPlaceActionsLabel(place.name, strings) },
             onRecolour = actions.onRecolourList,
             placeActions = { place ->
@@ -323,7 +342,7 @@ internal fun FavouritesListsBody(
             query = query,
             undo = lists.undo.takeIf { lists.undoAvailable },
             undoMessage = lists.undoMessage,
-            placeSelected = selectedPlace != null,
+            canShowOnMap = selectedPlace != null || shownPoints.isNotEmpty(),
             onUndo = actions.onUndo,
             onChooseSegment = { chosen ->
                 val openTracks = actions.onOpenTracks
@@ -335,7 +354,14 @@ internal fun FavouritesListsBody(
             },
             onSort = { panel = SavedPanel.SORT },
             onAdd = { panel = SavedPanel.NEW_GROUP },
-            onShowOnMap = { selectedPlace?.let(showOnMap) },
+            onShowOnMap = {
+                if (selectedPlace != null) {
+                    showOnMap(selectedPlace)
+                } else {
+                    actions.onShowAllOnMap(shownPoints)
+                    actions.onClose()
+                }
+            },
             modifier = bottomModifier,
         )
     }
@@ -358,6 +384,7 @@ internal fun FavouritesListsBody(
             bottom(Modifier.padding(horizontal = BAR_MARGIN_DP.dp, vertical = PANEL_GAP_DP.dp))
         }
         if (panel != SavedPanel.NONE) {
+            BackHandler { panel = SavedPanel.NONE }
             // The shared sheet owns the scrim, the rounded surface, the drag
             // handle, the close control, the focus request and the paneTitle.
             ShellBottomSheet(

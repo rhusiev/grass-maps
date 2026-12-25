@@ -99,6 +99,16 @@ class PlaceCardSaveTest {
         }
 
     @Test
+    fun theAddressIsKeptAsTheNoteOfANamedPlace() =
+        runBlocking {
+            val container = container()
+
+            savePlaceCard(container.commandBus, CARD.copy(address = "Rynok Square 14")) { container.favourites }
+
+            assertEquals(listOf("Rynok Square 14"), container.saved().map { it.description })
+        }
+
+    @Test
     fun aSaveThatCannotStoreIsAFailureTheScreenReports() =
         runBlocking {
             val container = container()

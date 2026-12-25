@@ -13,6 +13,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -179,7 +180,7 @@ class AndroidLocationSource(
                 } catch (exception: IllegalArgumentException) {
                     null
                 }
-            if (location != null && (best == null || location.time > best.time)) {
+            if (location != null && (best == null || location.elapsedRealtimeNanos > best.elapsedRealtimeNanos)) {
                 best = location
             }
         }
@@ -199,14 +200,27 @@ class AndroidLocationSource(
     private fun Context.isGranted(permission: String): Boolean = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 }
 
-private fun Location.toFix(): LocationFix {
-    val now = System.currentTimeMillis()
-    return LocationFix(
+private fun Location.toFix(): LocationFix =
+    LocationFix(
         position = GeoPoint(latitude = latitude, longitude = longitude),
         accuracyMeters = if (hasAccuracy()) accuracy.toDouble() else FALLBACK_ACCURACY_METERS,
         altitudeMeters = if (hasAltitude()) altitude else null,
         bearingDegrees = if (hasBearing()) bearing.toDouble() else null,
         speedMetersPerSecond = if (hasSpeed()) speed.toDouble() else null,
-        timeMillis = time.takeIf { it > 0L } ?: now,
+        timeMillis =
+            fixWallMillis(
+                fixElapsedMillis = elapsedRealtimeNanos / NANOS_PER_MILLI,
+                nowElapsedMillis = SystemClock.elapsedRealtime(),
+                nowWallMillis = System.currentTimeMillis(),
+            ),
     )
-}
+
+/**
+ * The phone's own clock at the moment of a fix. [Location.getTime] is satellite time, so on a phone
+ * whose clock is wrong a live fix would look old. The elapsed clock is the one both sides share.
+ */
+internal fun fixWallMillis(
+    fixElapsedMillis: Long,
+    nowElapsedMillis: Long,
+    nowWallMillis: Long,
+): Long = nowWallMillis - (nowElapsedMillis - fixElapsedMillis).coerceAtLeast(0L)

@@ -25,13 +25,13 @@ class ThemeResolverTest {
     }
 
     @Test
-    fun lightAndDarkAppThemeOverrideOnlyTheShell() {
+    fun lightAndDarkAppThemeDecideTheShellAndTheMap() {
         assertEquals(
-            ThemeDecision(false, true),
+            ThemeDecision(false, false),
             resolveTheme(ScreenSettingsValues(appTheme = AppThemeChoice.LIGHT), true, null, sun, nightClock),
         )
         assertEquals(
-            ThemeDecision(true, false),
+            ThemeDecision(true, true),
             resolveTheme(ScreenSettingsValues(appTheme = AppThemeChoice.DARK), false, null, sun, day),
         )
     }
@@ -61,10 +61,14 @@ class ThemeResolverTest {
     }
 
     @Test
-    fun bySunWithoutSunTimesFallsBackToTheSystem() {
+    fun bySunWithoutSunTimesFallsBackToTheShell() {
         val values = ScreenSettingsValues(nightMap = NightMapMode.BY_SUN)
 
         assertEquals(ThemeDecision(true, true), resolveTheme(values, true, null, null, nightClock))
+        assertEquals(
+            ThemeDecision(false, false),
+            resolveTheme(values.copy(appTheme = AppThemeChoice.LIGHT), true, null, null, nightClock),
+        )
     }
 
     @Test

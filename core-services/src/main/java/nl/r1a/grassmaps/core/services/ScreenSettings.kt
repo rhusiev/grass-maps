@@ -27,7 +27,7 @@ enum class AppThemeChoice(
     }
 }
 
-/** How the map decides its night variant, independently of the shell. */
+/** How the map decides its night variant: with the shell, or by the sun. */
 enum class NightMapMode(
     val wire: String,
 ) {
@@ -56,7 +56,7 @@ enum class UiLanguage(
     }
 }
 
-/** The six screen rows, stored as one value object per profile (T-0111). */
+/** The six screen rows (T-0111). Each profile has its own, except [language], which the whole app shares. */
 data class ScreenSettingsValues(
     val appTheme: AppThemeChoice = AppThemeChoice.SYSTEM,
     val nightMap: NightMapMode = NightMapMode.FOLLOW_SYSTEM,
@@ -85,10 +85,10 @@ data class ThemeDecision(
  * Resolves the six choices into the two dark flags the UI draws with (T-0111).
  *
  * A capture's [pin] wins over every stored choice, which is the existing debug
- * contract (`IS_DARK_THEME`). The app theme controls only the shell; the night
- * map mode controls only the map, so a light shell can still show a night map.
- * BY_SUN needs sun times for the current location and falls back to the system
- * when no fix or no sun data exists.
+ * contract (`IS_DARK_THEME`). The map follows the shell, so a dark app never
+ * shows a bright map. BY_SUN lets the sun decide instead, so a light shell can
+ * show a night map. It needs sun times for the current location and falls back
+ * to the shell when no fix or no sun data exists.
  */
 fun resolveTheme(
     values: ScreenSettingsValues,
@@ -105,8 +105,8 @@ fun resolveTheme(
         }
     val mapDark =
         pin ?: when (values.nightMap) {
-            NightMapMode.FOLLOW_SYSTEM -> systemDark
-            NightMapMode.BY_SUN -> sunTimes?.isNight(clock.instant()) ?: systemDark
+            NightMapMode.FOLLOW_SYSTEM -> shellDark
+            NightMapMode.BY_SUN -> sunTimes?.isNight(clock.instant()) ?: shellDark
         }
     return ThemeDecision(shellDark, mapDark)
 }
@@ -132,6 +132,11 @@ data class ScreenSettingsPageState(
  * The screen settings of T-0111. Six rows live in one versioned per-profile
  * file, so profile copy, reset and undo cover them with the other stores
  * (T-0603). Construction reads the file, so resolve the store off Main.
+ *
+ * The language is the exception: a change of profile must not change the words
+ * on the screen. The file holds it under [LANGUAGE_HOME], and profile copy and
+ * reset leave it alone. A file from a build that kept one language per profile
+ * gives the language of [LANGUAGE_HOME], or else of the first profile with one.
  */
 class ScreenSettings(
     private val store: ProfileValueStore? = null,
@@ -159,7 +164,7 @@ class ScreenSettings(
             is Outcome.Success -> {
                 values = read.value
                 isLoaded = true
-                activeState.value = decode(values[activeProfile])
+                activeState.value = valuesOf(activeProfile)
                 Outcome.Success(Unit)
             }
 
@@ -176,13 +181,13 @@ class ScreenSettings(
 
     /** The values of [profile]; the defaults when the user never chose a row. */
     @Synchronized
-    fun forProfile(profile: ProfileId): ScreenSettingsValues = decode(values[profile])
+    fun forProfile(profile: ProfileId): ScreenSettingsValues = valuesOf(profile)
 
     /** Makes [profile]'s values the published ones, with the other stores in the same switch. */
     @Synchronized
     fun activate(profile: ProfileId) {
         activeProfile = profile
-        activeState.value = decode(values[profile])
+        activeState.value = valuesOf(profile)
     }
 
     /** Writes one row's [value] for the active profile and returns when the file holds it. */
@@ -191,7 +196,10 @@ class ScreenSettings(
         value: String,
     ): Outcome<Unit> = set(activeProfile, key, value)
 
-    /** Writes one row's [value] for [profile] and leaves every other profile untouched. */
+    /**
+     * Writes one row's [value] for [profile] and leaves every other profile
+     * untouched. The language goes to the whole app, whatever the [profile].
+     */
     @Synchronized
     fun set(
         profile: ProfileId,
@@ -205,45 +213,49 @@ class ScreenSettings(
             val read = load()
             if (read is Outcome.Failure) return read
         }
-        val stored = decode(values[profile].orEmpty() + (key to value)).asStoredValues()
-        val next = values.withKnownValues(profile, KNOWN_KEYS, stored)
-        val target = store ?: return Outcome.Success(Unit).also { adopt(next, profile, stored) }
-        return target.write(next).also { written ->
-            if (written is Outcome.Success) {
-                adopt(next, profile, stored)
+        val next =
+            if (key == LANGUAGE_KEY) {
+                values.withLanguage(UiLanguage.of(value))
+            } else {
+                values.withKnownValues(profile, PROFILE_KEYS, profileRows(values[profile].orEmpty() + (key to value)))
             }
-        }
+        return write(next)
     }
 
-    override fun read(profile: ProfileId): Map<String, String> = decode(values[profile]).asStoredValues()
+    /** The rows of [profile] that a copy or a reset carries, so without the language. */
+    override fun read(profile: ProfileId): Map<String, String> = profileRows(values[profile])
 
     override fun replace(
         profile: ProfileId,
         values: Map<String, String>,
     ): Outcome<Unit> {
-        val stored = KNOWN_KEYS.associateWith { key -> values[key].orEmpty() }.filterValues { it.isNotEmpty() }
+        val stored = PROFILE_KEYS.associateWith { key -> values[key].orEmpty() }.filterValues { it.isNotEmpty() }
         if (!isLoaded) {
             val read = load()
             if (read is Outcome.Failure) return read
         }
-        val next = this.values.withKnownValues(profile, KNOWN_KEYS, stored)
-        val target = store ?: return Outcome.Success(Unit).also { adopt(next, profile, stored) }
-        return target.write(next).also { written ->
-            if (written is Outcome.Success) {
-                adopt(next, profile, stored)
-            }
-        }
+        return write(this.values.withKnownValues(profile, PROFILE_KEYS, stored))
     }
 
-    private fun adopt(
-        next: ProfileValues,
-        profile: ProfileId,
-        stored: Map<String, String>,
-    ) {
-        values = next
-        if (profile == activeProfile) {
-            activeState.value = decode(stored)
+    private fun write(next: ProfileValues): Outcome<Unit> {
+        val written = store?.write(next) ?: Outcome.Success(Unit)
+        if (written is Outcome.Success) {
+            values = next
+            activeState.value = valuesOf(activeProfile)
         }
+        return written
+    }
+
+    private fun valuesOf(profile: ProfileId): ScreenSettingsValues = decode(values[profile]).copy(language = appLanguage())
+
+    private fun appLanguage(): UiLanguage =
+        UiLanguage.of(values[LANGUAGE_HOME]?.get(LANGUAGE_KEY) ?: values.values.firstNotNullOfOrNull { it[LANGUAGE_KEY] })
+
+    /** Removes the languages an older build stored for other profiles, so none of them can return. */
+    private fun ProfileValues.withLanguage(language: UiLanguage): ProfileValues {
+        val others = mapValues { (_, rows) -> rows - LANGUAGE_KEY }
+        if (language == UiLanguage.SYSTEM) return others
+        return others + (LANGUAGE_HOME to others[LANGUAGE_HOME].orEmpty() + (LANGUAGE_KEY to language.wire))
     }
 
     companion object {
@@ -257,8 +269,13 @@ class ScreenSettings(
         const val ANIMATIONS_KEY = "animations"
         const val LANGUAGE_KEY = "language"
 
-        private val KNOWN_KEYS =
-            setOf(APP_THEME_KEY, NIGHT_MAP_KEY, KEEP_SCREEN_ON_KEY, ANIMATIONS_KEY, LANGUAGE_KEY)
+        /** The profile entry that holds the language of the app. Walk is built in, so the entry always has a profile. */
+        private val LANGUAGE_HOME = BuiltInProfiles.WALK
+
+        private val PROFILE_KEYS = setOf(APP_THEME_KEY, NIGHT_MAP_KEY, KEEP_SCREEN_ON_KEY, ANIMATIONS_KEY)
+        private val KNOWN_KEYS = PROFILE_KEYS + LANGUAGE_KEY
+
+        private fun profileRows(rows: Map<String, String>?): Map<String, String> = decode(rows).asStoredValues() - LANGUAGE_KEY
 
         /** Opens the per-profile store; no legacy app-wide file exists for these rows. */
         fun open(file: java.io.File): ScreenSettings =

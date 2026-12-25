@@ -63,6 +63,35 @@ class ScreenSettingsTest {
     }
 
     @Test
+    fun theLanguageBelongsToTheAppAndSurvivesASwitchACopyAndAReset() {
+        val settings = ScreenSettings.open(storeFile)
+        settings.activate(bike)
+        settings.set(ScreenSettings.LANGUAGE_KEY, UiLanguage.UKRAINIAN.wire)
+
+        assertEquals(UiLanguage.UKRAINIAN, settings.current().language)
+        settings.activate(BuiltInProfiles.WALK)
+        assertEquals(UiLanguage.UKRAINIAN, settings.current().language)
+        assertEquals(emptyMap<String, String>(), settings.read(BuiltInProfiles.WALK))
+
+        settings.replace(BuiltInProfiles.WALK, emptyMap())
+        assertEquals(UiLanguage.UKRAINIAN, ScreenSettings.open(storeFile).current().language)
+    }
+
+    @Test
+    fun aLanguageAnOlderBuildStoredForOneProfileIsReadAndCanBeCleared() {
+        storeFile.parentFile?.mkdirs()
+        storeFile.writeText("""{"schema_version":1,"profiles":{"bike":{"app_theme":"dark","language":"uk"}}}""")
+        val settings = ScreenSettings.open(storeFile)
+        assertEquals(UiLanguage.UKRAINIAN, settings.current().language)
+
+        settings.set(ScreenSettings.LANGUAGE_KEY, UiLanguage.SYSTEM.wire)
+
+        val reopened = ScreenSettings.open(storeFile)
+        assertEquals(UiLanguage.SYSTEM, reopened.current().language)
+        assertEquals(AppThemeChoice.DARK, reopened.forProfile(bike).appTheme)
+    }
+
+    @Test
     fun unknownAndCorruptValuesFallBackToDefaults() {
         storeFile.parentFile?.mkdirs()
         storeFile.writeText("""{"schema_version":1,"profiles":{"walk":{"app_theme":"neon","language":"xx"}}}""")

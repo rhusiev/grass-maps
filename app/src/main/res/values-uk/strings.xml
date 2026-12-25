@@ -342,8 +342,8 @@
     <string name="settings.screen_back">Назад</string>
     <string name="settings.row.app_theme">Тема застосунку</string>
     <string name="settings.row.app_theme_detail">Кольори панелей і елементів керування</string>
-    <string name="settings.row.night_follow">Нічна мапа за системою</string>
-    <string name="settings.row.night_follow_detail">Використовувати темний режим телефону</string>
+    <string name="settings.row.night_follow">Нічна мапа за темою застосунку</string>
+    <string name="settings.row.night_follow_detail">Темний застосунок показує темну мапу</string>
     <string name="settings.row.night_sun">Нічна мапа за сходом і заходом сонця</string>
     <string name="settings.row.night_sun_detail">Залежить від сонця біля вашого місця · %1$s</string>
     <string name="settings.row.night_sun_detail_unknown">Залежить від сонця біля вашого місця</string>
@@ -352,7 +352,7 @@
     <string name="settings.row.disable_animations">Вимкнути анімацію мапи</string>
     <string name="settings.row.disable_animations_detail">Камера переміщується стрибками</string>
     <string name="settings.row.language">Мова застосунку</string>
-    <string name="settings.row.language_detail">Змінюється одразу без перезапуску</string>
+    <string name="settings.row.language_detail">Для всіх профілів, змінюється одразу</string>
     <string name="settings.choice.system">Системна</string>
     <string name="settings.choice.light">Світла</string>
     <string name="settings.choice.dark">Темна</string>

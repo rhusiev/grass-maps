@@ -319,8 +319,8 @@
     <string name="settings.screen_back">Back</string>
     <string name="settings.row.app_theme">App theme</string>
     <string name="settings.row.app_theme_detail">Colors of panels and controls</string>
-    <string name="settings.row.night_follow">Night map follows system</string>
-    <string name="settings.row.night_follow_detail">Use the phone\&apos;s dark mode</string>
+    <string name="settings.row.night_follow">Night map with the app theme</string>
+    <string name="settings.row.night_follow_detail">A dark app shows a dark map</string>
     <string name="settings.row.night_sun">Night map by sunrise and sunset</string>
     <string name="settings.row.night_sun_detail">Follows the sun near your position · %1$s</string>
     <string name="settings.row.night_sun_detail_unknown">Follows the sun near your position</string>
@@ -329,7 +329,7 @@
     <string name="settings.row.disable_animations">Disable map animations</string>
     <string name="settings.row.disable_animations_detail">Camera moves jump instead of sliding</string>
     <string name="settings.row.language">In-app language</string>
-    <string name="settings.row.language_detail">Changes at once, without a restart</string>
+    <string name="settings.row.language_detail">For all profiles, changes at once</string>
     <string name="settings.choice.system">System</string>
     <string name="settings.choice.light">Light</string>
     <string name="settings.choice.dark">Dark</string>

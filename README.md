@@ -855,14 +855,15 @@ or a navigation screen fixture, takes precedence over it for captures. The
 switches inside the other cards are stored state too.
 
 T-0111 adds a settings screen over the map with the six scorecard rows: app theme
-(System, Light, Dark), night map follows system, night map by sunrise and sunset,
+(System, Light, Dark), night map with the app theme, night map by sunrise and sunset,
 keep screen on, disable map animations and in-app language (System, English US,
 English UK, Ukrainian). The two night-map rows are two views of one stored mode,
-and the animations row is the inverse of the stored `animations` value. All six
+and the animations row is the inverse of the stored `animations` value. The rows
 live in `profiles/screens.json` under `profiles/<id>` as one `ProfileSettingsGroup`,
-so profile copy, reset and undo carry them. `resolveTheme` in `core-services`
-turns the choices into two dark flags: the app theme drives the shell, the night
-map mode drives the map style variant. A capture fixture or the debug pin still
+so profile copy, reset and undo carry them. The language is one value for the whole
+app: it is stored under `walk`, and copy and reset leave it alone. `resolveTheme` in `core-services`
+turns the choices into two dark flags: the app theme drives the shell and, unless
+the night map goes by the sun, the map style variant. A capture fixture or the debug pin still
 wins for both. "By sun" uses `sunTimesForLocation`, a closed-form NOAA calculation
 with no network call; it recomputes from the current fix every 30 s and flips
 within a minute of the published sunset. Keep-screen-on adds the window flag and

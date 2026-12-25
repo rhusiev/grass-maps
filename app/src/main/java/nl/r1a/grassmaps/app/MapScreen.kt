@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -39,6 +40,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -264,6 +266,7 @@ import nl.r1a.grassmaps.ui.shell.LayerToggle
 import nl.r1a.grassmaps.ui.shell.LayersSheet
 import nl.r1a.grassmaps.ui.shell.LocalBottomChrome
 import nl.r1a.grassmaps.ui.shell.MapControlBar
+import nl.r1a.grassmaps.ui.shell.MapControlMetrics
 import nl.r1a.grassmaps.ui.shell.MapLayoutSheet
 import nl.r1a.grassmaps.ui.shell.MapLayoutTab
 import nl.r1a.grassmaps.ui.shell.MapQuickAccessButton
@@ -344,6 +347,9 @@ private const val MAP_CREDIT_CLEARANCE_DP = 12
 
 /** How often a by-sun theme recomputes the day boundary (T-0111). */
 private const val SUN_REFRESH_MILLIS = 30_000L
+
+/** Long enough to read the notice and reach its button; chosen, not measured. */
+private const val LOCATION_OFF_NOTICE_MILLIS = 10_000L
 
 /** The platform's default animator scale, used where getDurationScale is unavailable. */
 private const val DEFAULT_ANIMATOR_SCALE = 1f
@@ -888,6 +894,13 @@ private fun MapContent(
     var permissionNotice by remember { mutableStateOf(false) }
     LaunchedEffect(container.navigationStartNotices) {
         container.navigationStartNotices.notices.collect { permissionNotice = true }
+    }
+    var locationOffNotice by remember { mutableStateOf(false) }
+    if (locationOffNotice) {
+        LaunchedEffect(Unit) {
+            delay(LOCATION_OFF_NOTICE_MILLIS)
+            locationOffNotice = false
+        }
     }
     val scope = rememberCoroutineScope()
     val cameraMode by container.locationController.mode.collectAsState()
@@ -1974,7 +1987,12 @@ private fun MapContent(
             }
         }
         if (mapControlsShown(navigationActive, plan.status, sheetOpen || searchExpanded, creditCardOpen)) {
-            val dispatchMapButton: (CommandId, JsonObject) -> Unit = { id, params ->
+            val dispatchMapButton: (CommandId, JsonObject) -> Unit = dispatch@{ id, params ->
+                // The follow button would claim a position that Android never gives.
+                if (id == MapControlCommands.FOLLOW && cameraMode == CameraMode.Free && !isLocationOn(context)) {
+                    locationOffNotice = true
+                    return@dispatch
+                }
                 dispatchLayoutButton(
                     id = id,
                     parameters = params,
@@ -2360,6 +2378,7 @@ private fun MapContent(
                         }
                     }
                 },
+                onOpenSaved = { FavouritesListsSession.show() },
                 onSave = {
                     placeCard?.let { place ->
                         scope.launch {
@@ -3374,9 +3393,31 @@ private fun MapContent(
                 onCancel = { container.trackShare.cancel() },
             )
         }
-        if (permissionNotice) {
-            NavigationPermissionNotice(
+        if (locationOffNotice && !permissionNotice) {
+            LocationNotice(
                 colors = windowColors,
+                title = stringResource(R.string.location_off_title),
+                message = stringResource(R.string.location_off_message),
+                onOpenSettings = {
+                    try {
+                        context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    } catch (error: ActivityNotFoundException) {
+                        Log.w(TAG, "location settings unavailable: ${error.javaClass.simpleName}")
+                    }
+                    locationOffNotice = false
+                },
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+        if (permissionNotice) {
+            LocationNotice(
+                colors = windowColors,
+                title = stringResource(R.string.nav_permission_notice_title),
+                message = stringResource(R.string.nav_permission_required_message),
                 onOpenSettings = {
                     val intent =
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
@@ -4907,14 +4948,16 @@ internal fun isNavigationActive(
 ): Boolean = fixture != null || state.phase.isActiveNavigation()
 
 /**
- * The permission-refused notice (T-0639). A small card over the map, not a
- * dialog: it never blocks the screen and it has one action, the app-details
- * settings screen. Tapping it clears the one-shot event.
+ * Why the app has no position, and the settings screen that changes it (T-0639).
+ * A small card over the map, not a dialog: it never blocks the screen and it has
+ * one action. Tapping it clears the one-shot event.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun NavigationPermissionNotice(
+private fun LocationNotice(
     colors: ShellColors,
+    title: String,
+    message: String,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -4929,20 +4972,27 @@ private fun NavigationPermissionNotice(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         BasicText(
-            text = stringResource(R.string.nav_permission_notice_title),
+            text = title,
             style = TextStyle(color = colors.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold),
         )
         BasicText(
-            text = stringResource(R.string.nav_permission_required_message),
+            text = message,
             style = TextStyle(color = colors.muted, fontSize = 13.sp),
         )
         BasicText(
             text = stringResource(R.string.nav_permission_open_settings),
             style = TextStyle(color = colors.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold),
-            modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings),
+            modifier =
+                Modifier
+                    .clickable(role = Role.Button, onClick = onOpenSettings)
+                    .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
+                    .wrapContentHeight(),
         )
     }
 }
+
+/** Whether the phone's location switch is on, whatever this app may read. */
+private fun isLocationOn(context: Context): Boolean = context.getSystemService(LocationManager::class.java)?.isLocationEnabled != false
 
 /**
  * The message a refused guidance start shows. A denied location permission is

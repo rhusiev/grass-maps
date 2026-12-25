@@ -268,6 +268,8 @@
     <string name="nav_notification_pause">Призупинити</string>
     <string name="nav_notification_resume">Продовжити</string>
     <string name="nav_notification_stop">Зупинити</string>
+    <string name="location_off_title">Місцеположення вимкнено</string>
+    <string name="location_off_message">Увімкніть місцеположення в налаштуваннях Android, щоб бачити, де ви.</string>
     <string name="nav_permission_notice_title">Не вдалося запустити навігацію</string>
     <string name="nav_permission_required_message">Для навігації потрібен дозвіл на місцеположення. Дозвольте місцеположення для Grass Maps у налаштуваннях Android, а потім спробуйте знову.</string>
     <string name="nav_permission_open_settings">Відкрити налаштування</string>

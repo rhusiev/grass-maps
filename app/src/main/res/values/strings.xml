@@ -253,6 +253,8 @@
     <string name="nav_notification_pause">Pause</string>
     <string name="nav_notification_resume">Resume</string>
     <string name="nav_notification_stop">Stop</string>
+    <string name="location_off_title">Location is off</string>
+    <string name="location_off_message">Turn on location in Android settings to see where you are.</string>
     <string name="nav_permission_notice_title">Guidance cannot start</string>
     <string name="nav_permission_required_message">Guidance needs location permission. Allow location for Grass Maps in Android settings, then start again.</string>
     <string name="nav_permission_open_settings">Open settings</string>

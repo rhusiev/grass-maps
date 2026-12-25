@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
@@ -279,6 +280,54 @@ object ShellIcons {
                 circle(7.5f, 16.5f, 1.2f)
             }
         }
+
+    /** Canon round 4 `language`. */
+    val Language =
+        pathIcon(
+            name = "language",
+            strokes =
+                "M4 5.5h9M8.5 3.5v2M6 5.5c.6 3.2 2.6 5.6 6 7M11 5.5c-.8 3.6-3 6.2-7 7.5" +
+                    "M12.5 20.5l4-9.5 4 9.5M14 17h5",
+        )
+
+    /** Canon round 4 `palette`. */
+    val Palette =
+        pathIcon(
+            name = "palette",
+            strokes =
+                "M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6s.8-1.7 1.8-1.7h2.2" +
+                    "a3.7 3.7 0 0 0 3.7-3.7C20.5 6.8 16.7 3.5 12 3.5z",
+            fills =
+                "M6.8 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M9.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" +
+                    "M14 7.8a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
+        )
+
+    /** Four modules, one of them set apart: the Plugins screen. */
+    val Plugins =
+        pathIcon(
+            name = "plugins",
+            strokes = "M4 4.5h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM17 3.5v7M13.5 7h7",
+        )
+
+    /** Canon round 4 `file`: the one backup file. */
+    val File = pathIcon(name = "file", strokes = "M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5")
+
+    val Info =
+        pathIcon(
+            name = "info",
+            strokes = "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M12 11v5.5",
+            fills = "M11 7.8a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
+        )
+
+    val Vibrate =
+        pathIcon(name = "vibrate", strokes = "M10 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM4.5 9v6M19.5 9v6")
+
+    /** Canon round 8 `upload`. */
+    val Upload = pathIcon(name = "upload", strokes = "M12 15.5v-11M7 9l5-5 5 5M5 20h14")
+
+    /** Canon round 4 `history`: back to the earlier settings. */
+    val History =
+        pathIcon(name = "history", strokes = "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4M12 8v4.2l2.8 1.8")
 
     val Bell =
         icon("bell") {
@@ -1049,6 +1098,25 @@ private fun icon(
             viewportHeight = ICON_SIZE_DP.toFloat(),
         ).apply(build)
         .build()
+
+/** An icon copied from the canon's SVG path data on the same 24 px grid. */
+private fun pathIcon(
+    name: String,
+    strokes: String,
+    fills: String = "",
+): ImageVector =
+    icon(name) {
+        addPath(
+            pathData = addPathNodes(strokes),
+            stroke = FILL,
+            strokeLineWidth = ICON_STROKE,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+        if (fills.isNotEmpty()) {
+            addPath(pathData = addPathNodes(fills), fill = FILL)
+        }
+    }
 
 private fun turnArrow(
     name: String,

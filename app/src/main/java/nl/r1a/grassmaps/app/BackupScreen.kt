@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.app
 
+import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,12 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -30,13 +33,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -48,13 +50,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.r1a.grassmaps.app.backup.BackupExport
 import nl.r1a.grassmaps.app.backup.BackupPhase
-import nl.r1a.grassmaps.app.backup.BackupUiController
 import nl.r1a.grassmaps.app.backup.BackupUiState
 import nl.r1a.grassmaps.core.services.backup.BundleConflictChoice
 import nl.r1a.grassmaps.plugin.api.error.AppError
+import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
+import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
 import nl.r1a.grassmaps.plugin.ui.api.switchOutline
 
 private val SURFACE: Color
@@ -78,12 +81,12 @@ private val SCRIM: Color
 private val CARD: Color
     @Composable get() = LocalShellColors.current.surface
 
-private const val TITLE_SP = 22
 private const val BODY_SP = 15
 private const val SMALL_SP = 13
 private const val MONO_SP = 12
 private const val BUTTON_HEIGHT_DP = 48
-private const val PADDING_DP = 20
+private const val PADDING_DP = 16
+private const val CARD_CORNER_DP = 20
 private const val CARD_MAX_HEIGHT_DP = 420
 
 /**
@@ -176,43 +179,20 @@ internal fun BackupScreenContent(
     onClose: () -> Unit,
     onReset: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(SURFACE)) {
+    Box(Modifier.fillMaxSize().background(listScreenBackground(LocalShellColors.current))) {
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(PADDING_DP.dp),
+                    .navigationBarsPadding(),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BasicText(
-                    text = stringResource(R.string.backup_title),
-                    style = TextStyle(color = INK, fontSize = TITLE_SP.sp, fontWeight = FontWeight.Bold),
-                    modifier = Modifier.weight(1f),
-                )
-                val close = stringResource(R.string.backup_close)
-                Box(
-                    modifier =
-                        Modifier
-                            .size(BUTTON_HEIGHT_DP.dp)
-                            .clickable(onClick = onClose)
-                            .semantics { contentDescription = close },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BasicText(
-                        stringResource(R.string.backup_close_glyph),
-                        style = TextStyle(color = MUTED, fontSize = 26.sp),
-                    )
-                }
-            }
-            BasicText(
-                text = stringResource(R.string.backup_description),
-                style = TextStyle(color = MUTED, fontSize = BODY_SP.sp),
-                modifier = Modifier.padding(top = 8.dp),
+            ListScreenHeader(
+                colors = LocalShellColors.current,
+                title = stringResource(R.string.backup_title),
+                subtitle = stringResource(R.string.backup_description),
+                backLabel = stringResource(R.string.backup_close),
+                onBack = onClose,
             )
             Column(
                 modifier =
@@ -220,7 +200,7 @@ internal fun BackupScreenContent(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(vertical = 16.dp),
+                        .padding(horizontal = PADDING_DP.dp, vertical = 16.dp),
             ) {
                 if (state.counts.isNotEmpty()) {
                     BasicText(
@@ -245,9 +225,12 @@ internal fun BackupScreenContent(
                     }
                 }
                 if (state.exportCounts.isNotEmpty()) {
-                    val kinds = state.exportCounts.size
                     BasicText(
-                        text = pluralStringResource(R.plurals.backup_ready, kinds, kinds, state.exportBytes),
+                        text =
+                            stringResource(
+                                R.string.backup_ready,
+                                Formatter.formatShortFileSize(LocalContext.current, state.exportBytes.toLong()),
+                            ),
                         style = TextStyle(color = ACCENT, fontSize = SMALL_SP.sp),
                         modifier = Modifier.padding(top = 12.dp),
                     )
@@ -290,8 +273,10 @@ internal fun BackupScreenContent(
                     Box(
                         modifier =
                             Modifier
-                                .padding(top = 12.dp)
-                                .clickable(onClick = onReset),
+                                .padding(top = 4.dp)
+                                .heightIn(min = BUTTON_HEIGHT_DP.dp)
+                                .clickable(role = Role.Button, onClick = onReset),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
                         BasicText(
                             text = stringResource(R.string.backup_start_over),
@@ -301,17 +286,22 @@ internal fun BackupScreenContent(
                 }
                 state.error?.let { error -> ErrorText(error) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionButton(
-                    label = stringResource(R.string.backup_export),
-                    enabled = state.phase != BackupPhase.WORKING,
-                    onClick = onExport,
-                    modifier = Modifier.weight(1f),
-                )
+            Row(
+                modifier = Modifier.padding(horizontal = PADDING_DP.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 ActionButton(
                     label = stringResource(R.string.backup_import),
                     enabled = state.phase != BackupPhase.WORKING,
                     onClick = onImport,
+                    modifier = Modifier.weight(1f),
+                    background = LocalShellColors.current.soft,
+                    foreground = INK,
+                )
+                ActionButton(
+                    label = stringResource(R.string.backup_export),
+                    enabled = state.phase != BackupPhase.WORKING,
+                    onClick = onExport,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -344,8 +334,8 @@ private fun ConflictCard(
                 Modifier
                     .fillMaxWidth()
                     .height(CARD_MAX_HEIGHT_DP.dp)
-                    .floatingSurface(LocalShellColors.current, RectangleShape)
-                    .background(CARD)
+                    .floatingSurface(LocalShellColors.current, RoundedCornerShape(CARD_CORNER_DP.dp))
+                    .background(CARD, RoundedCornerShape(CARD_CORNER_DP.dp))
                     .padding(16.dp),
         ) {
             BasicText(
@@ -363,7 +353,11 @@ private fun ConflictCard(
                 modifier = Modifier.weight(1f),
             )
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { applyAll = !applyAll },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BUTTON_HEIGHT_DP.dp)
+                        .toggleable(value = applyAll, role = Role.Checkbox) { applyAll = it },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -401,7 +395,7 @@ private fun ConflictCard(
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    background = CARD,
+                    background = LocalShellColors.current.soft,
                     foreground = INK,
                 )
                 ActionButton(
@@ -465,14 +459,16 @@ private fun ActionButton(
     Box(
         modifier =
             modifier
-                .height(BUTTON_HEIGHT_DP.dp)
-                .background(if (enabled) background else MUTED)
-                .clickable(enabled = enabled, onClick = onClick),
+                .heightIn(min = BUTTON_HEIGHT_DP.dp)
+                .clip(RoundedCornerShape((BUTTON_HEIGHT_DP / 2).dp))
+                .background(if (enabled) background else LocalShellColors.current.soft)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
             text = label,
-            style = TextStyle(color = foreground, fontSize = BODY_SP.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(color = if (enabled) foreground else MUTED, fontSize = BODY_SP.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

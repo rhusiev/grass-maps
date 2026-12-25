@@ -9,7 +9,7 @@
         <item quantity="other">%d plugins</item>
     </plurals>
     <string name="plugin_manager_subtitle_off">%1$s · %2$d off</string>
-    <string name="plugin_manager_close">Close</string>
+    <string name="plugin_manager_close">Back</string>
     <string name="plugin_manager_search">Search plugins</string>
     <string name="plugin_manager_no_match">No plugin matches</string>
 

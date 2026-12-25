@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -80,7 +81,8 @@ class ListBarButton(
  * The bottom bar of a list screen (round 8 `list_bar`): search inside the list,
  * a divider, then the screen's often-tapped actions. The empty search reads the
  * count, as the canon draws it, and wraps instead of clipping at large font
- * scales. Every action is a 48 dp target with its spoken label.
+ * scales. Every action is a 48 dp target with its spoken label. [fieldState] is
+ * what a screen reader hears about the filter, such as the number of matches.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -89,8 +91,9 @@ fun ListBottomBar(
     placeholder: String,
     query: String,
     onQueryChange: (String) -> Unit,
-    buttons: List<ListBarButton>,
+    buttons: List<ListBarButton> = emptyList(),
     modifier: Modifier = Modifier,
+    fieldState: String? = null,
 ) {
     val focus = LocalFocusManager.current
     Row(
@@ -116,7 +119,10 @@ fun ListBottomBar(
                 Modifier
                     .weight(ListChromeMetrics.WEIGHT_ONE)
                     .heightIn(min = ListChromeMetrics.TAP_TARGET_DP.dp)
-                    .semantics { contentDescription = placeholder },
+                    .semantics {
+                        contentDescription = placeholder
+                        fieldState?.let { stateDescription = it }
+                    },
             decorationBox = { field ->
                 Row(
                     modifier = Modifier.padding(start = SEARCH_INSET_DP.dp),

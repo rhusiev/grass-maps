@@ -19,6 +19,19 @@ internal const val SETTINGS_INDEX_TRACKS_KEY = "settings.index.row.tracks"
 internal const val SETTINGS_INDEX_PLUGINS_KEY = "settings.index.row.plugins"
 internal const val SETTINGS_INDEX_BACKUP_KEY = "settings.index.row.backup"
 
+/** The one-line summary under each row title, by the row's own key. */
+private val SUMMARY_KEYS =
+    mapOf(
+        SETTINGS_INDEX_PROFILES_KEY to "settings.index.summary.profiles",
+        SETTINGS_INDEX_LANGUAGE_KEY to "settings.index.summary.language",
+        SETTINGS_INDEX_APPEARANCE_KEY to "settings.index.summary.appearance",
+        SETTINGS_INDEX_DOWNLOADS_KEY to "settings.index.summary.downloads",
+        SETTINGS_INDEX_SAVED_KEY to "settings.index.summary.saved",
+        SETTINGS_INDEX_TRACKS_KEY to "settings.index.summary.tracks",
+        SETTINGS_INDEX_PLUGINS_KEY to "settings.index.summary.plugins",
+        SETTINGS_INDEX_BACKUP_KEY to "settings.index.summary.backup",
+    )
+
 internal enum class SettingsIndexGroup {
     USE,
     DATA_AND_PRIVACY,
@@ -38,6 +51,7 @@ internal enum class SettingsIndexTarget {
 internal data class SettingsIndexRow(
     val key: String,
     val title: String,
+    val summary: String,
     val group: SettingsIndexGroup,
     val target: SettingsIndexTarget,
 )
@@ -52,10 +66,10 @@ internal data class SettingsIndexContent(
     val rows: List<SettingsIndexRow>,
 )
 
-/** Returns the rows whose resolved title contains [query], ignoring case. */
+/** Returns the rows whose resolved title or summary contains [query], ignoring case. */
 internal fun SettingsIndexContent.filtered(query: String): SettingsIndexContent {
     val needle = query.trim().lowercase()
-    return if (needle.isEmpty()) this else copy(rows = rows.filter { it.title.lowercase().contains(needle) })
+    return if (needle.isEmpty()) this else copy(rows = rows.filter { needle in it.title.lowercase() || needle in it.summary.lowercase() })
 }
 
 /**
@@ -73,7 +87,7 @@ internal fun settingsIndexContent(strings: Strings): SettingsIndexContent {
         key: String,
         group: SettingsIndexGroup,
         target: SettingsIndexTarget,
-    ) = SettingsIndexRow(key, strings.resolve(key), group, target)
+    ) = SettingsIndexRow(key, strings.resolve(key), strings.resolve(SUMMARY_KEYS.getValue(key)), group, target)
 
     return SettingsIndexContent(
         title = strings.resolve(SETTINGS_INDEX_TITLE_KEY),

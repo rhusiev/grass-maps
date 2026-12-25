@@ -95,20 +95,6 @@ class SettingsIndexContentTest {
     }
 
     @Test
-    fun backChevronMatchesRowChevronAndRowsMeetTouchTarget() {
-        val host = File("src/main/java/nl/r1a/grassmaps/app/SettingsIndexHost.kt").readText()
-        assertEquals("one shared chevron size", 2, Regex("CHEVRON_SP\\.sp").findAll(host).count())
-        assertEquals("no baseline alignment in the header", 0, Regex("alignByBaseline\\(\\)").findAll(host).count())
-        assertTrue(
-            "the header centers back and title vertically",
-            host.contains("verticalAlignment = Alignment.CenterVertically"),
-        )
-        assertFalse("no second back size", host.contains("BACK_SP"))
-        assertEquals("48", Regex("ROW_MIN_DP = (\\d+)").find(host)?.groupValues?.get(1))
-        assertTrue("rows use the minimum height", host.contains("heightIn(min = ROW_MIN_DP.dp)"))
-    }
-
-    @Test
     fun filteringMatchesResolvedTitlesInEnglishAndUkrainian() {
         val english = settingsIndexContent(localizedStrings(english = true))
         val ukrainian = settingsIndexContent(localizedStrings(english = false))
@@ -117,6 +103,23 @@ class SettingsIndexContentTest {
         assertEquals(listOf("Map downloads"), english.filtered("DOWNLOAD").rows.map { it.title })
         assertEquals(listOf("Профілі"), ukrainian.filtered("ПРОФІ").rows.map { it.title })
         assertEquals(listOf("Завантаження мап"), ukrainian.filtered("завантаження").rows.map { it.title })
+    }
+
+    @Test
+    fun filteringAlsoMatchesTheSummaryUnderTheTitle() {
+        val english = settingsIndexContent(localizedStrings(english = true))
+
+        assertEquals(listOf("Appearance"), english.filtered("night map").rows.map { it.title })
+    }
+
+    @Test
+    fun theHostKeepsTheSearchAtTheBottomAndHidesAnEmptyGroup() {
+        val host = File("src/main/java/nl/r1a/grassmaps/app/SettingsIndexHost.kt").readText()
+        assertTrue("the shared header is gone", host.contains("ListScreenHeader("))
+        assertTrue("the search left the bottom bar", host.indexOf("ListBottomBar(") > host.indexOf("verticalScroll("))
+        assertTrue("the host filters the rows", host.contains("content.filtered(query)"))
+        assertTrue("the host draws the empty state", host.contains("content.empty"))
+        assertTrue("a group without matches keeps its heading", host.contains("if (rows.isNotEmpty())"))
     }
 
     @Test
@@ -146,34 +149,6 @@ class SettingsIndexContentTest {
     }
 
     @Test
-    fun hostDrawsAFilteredSearchFieldAndTheEmptyState() {
-        val host = File("src/main/java/nl/r1a/grassmaps/app/SettingsIndexHost.kt").readText()
-        assertTrue("the host holds a query", host.contains("var query by remember { mutableStateOf(\"\") }"))
-        assertTrue("the host filters the rows", host.contains("content.filtered(query)"))
-        assertTrue("the host draws a text field", host.contains("BasicTextField("))
-        assertTrue("the field edits the query", host.contains("value = query"))
-        assertTrue("the field edits the query", host.contains("onValueChange = onQueryChange"))
-        assertTrue("the host draws the search label", host.contains("content.search"))
-        assertTrue("the host draws the empty state", host.contains("content.empty"))
-        assertTrue("an empty list hides the group headers", host.contains("visible.rows.isEmpty()"))
-        assertEquals("the field and the rows keep 48 dp targets", 2, Regex("heightIn\\(min = ROW_MIN_DP\\.dp\\)").findAll(host).count())
-        assertTrue("the back glyph target is kept", host.contains(".size(BACK_DP.dp)"))
-        assertTrue("the back glyph role is kept", host.contains("role = Role.Button"))
-    }
-
-    @Test
-    fun theSearchFieldDrawsAnIconAndAPlaceholderInside() {
-        val host = File("src/main/java/nl/r1a/grassmaps/app/SettingsIndexHost.kt").readText()
-        val field = host.substringAfter("private fun SettingsSearchField(").substringBefore("\n}\n")
-        val decoration = field.substringAfter("decorationBox = { field ->")
-        assertTrue("the field has a search icon", decoration.contains("ShellIcon(ShellIcons.Search"))
-        assertTrue("the placeholder shows only while the query is empty", decoration.contains("if (query.isEmpty())"))
-        assertTrue("the placeholder is the localized search label", decoration.contains("text = content.search"))
-        val screen = host.substringBefore("private fun SettingsSearchField(")
-        assertFalse("the label above the field duplicates the placeholder", screen.contains("text = content.search"))
-    }
-
-    @Test
     fun staleTrayClaimIsRemovedAndMissingScreensAreRecorded() {
         val source = File("src/main/java/nl/r1a/grassmaps/app/SettingsIndexContent.kt").readText()
         assertFalse("the stale tray claim is gone", source.contains("widgets and Saved tray"))
@@ -196,6 +171,8 @@ class SettingsIndexContentTest {
                 "settings.index.row.downloads" to if (english) "Map downloads" else "Завантаження мап",
                 "settings.index.row.saved" to if (english) "Saved" else "Збережене",
                 "settings.index.row.backup" to if (english) "Backup" else "Резервна копія",
+                "settings.index.summary.appearance" to
+                    if (english) "Theme, night map, screen and motion" else "Тема, нічна мапа, екран і рух",
                 "settings.index.search" to if (english) "Search settings" else "Пошук налаштувань",
                 "settings.index.search.empty" to
                     if (english) "No settings match your search" else "За вашим запитом налаштувань не знайдено",

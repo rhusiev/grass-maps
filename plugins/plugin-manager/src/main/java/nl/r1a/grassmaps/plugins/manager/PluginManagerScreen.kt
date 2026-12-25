@@ -4,9 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -20,16 +18,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.contract.PluginId
 import nl.r1a.grassmaps.plugin.api.model.PluginStatus
+import nl.r1a.grassmaps.plugin.ui.api.ListBottomBar
+import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
+import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
+import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
 
 /**
  * The plugin manager screen (T-0607): the switchable plugins in sections, each
@@ -56,7 +56,7 @@ fun PluginManagerScreen(
             pluginSections(statuses, resolve).flatMap { it.rows }.firstOrNull { it.status.pluginId == id }
         }
 
-    Box(modifier = modifier.fillMaxSize().background(SURFACE)) {
+    Box(modifier = modifier.fillMaxSize().background(listScreenBackground(LocalShellColors.current))) {
         Column(
             modifier =
                 Modifier
@@ -66,7 +66,13 @@ fun PluginManagerScreen(
                     .navigationBarsPadding()
                     .widthIn(max = MAX_WIDTH_DP.dp),
         ) {
-            ManagerHeader(counts = pluginCounts(statuses), onClose = onClose)
+            ListScreenHeader(
+                colors = LocalShellColors.current,
+                title = stringResource(R.string.plugin_manager_title),
+                subtitle = subtitle(pluginCounts(statuses)),
+                backLabel = stringResource(R.string.plugin_manager_close),
+                onBack = onClose,
+            )
             Column(
                 modifier =
                     Modifier
@@ -85,10 +91,13 @@ fun PluginManagerScreen(
                     )
                 }
             }
-            SearchPill(
+            ListBottomBar(
+                colors = LocalShellColors.current,
+                placeholder = stringResource(R.string.plugin_manager_search),
                 query = query,
                 onQueryChange = { query = it },
-                filterState = pluginFilterState(query, sections),
+                modifier = Modifier.padding(horizontal = BAR_MARGIN_DP.dp, vertical = BAR_GAP_DP.dp),
+                fieldState = pluginFilterState(query, sections),
             )
         }
         opened?.let { row ->
@@ -96,31 +105,6 @@ fun PluginManagerScreen(
                 row = row,
                 onSetEnabled = onSetEnabled,
                 onDone = { openId = null },
-            )
-        }
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun ManagerHeader(
-    counts: PluginCounts,
-    onClose: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(SCREEN_PADDING_DP.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
-    ) {
-        BackButton(onClick = onClose)
-        Column {
-            BasicText(
-                text = stringResource(R.string.plugin_manager_title),
-                style = TextStyle(color = INK, fontSize = TITLE_SP.sp, fontWeight = FontWeight.Bold),
-            )
-            BasicText(
-                text = subtitle(counts),
-                style = TextStyle(color = MUTED, fontSize = BODY_SP.sp),
             )
         }
     }
@@ -149,3 +133,6 @@ private fun pluginFilterState(
         pluralStringResource(R.plurals.plugin_manager_count, matches, matches)
     }
 }
+
+private const val BAR_MARGIN_DP = 12
+private const val BAR_GAP_DP = 8

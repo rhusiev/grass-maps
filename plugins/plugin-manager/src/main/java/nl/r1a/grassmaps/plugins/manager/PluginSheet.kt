@@ -210,7 +210,7 @@ private fun RowScope.SheetButton(
         modifier =
             Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(PILL_CORNER_DP.dp))
+                .clip(RoundedCornerShape(BUTTON_CORNER_DP.dp))
                 .background(SURFACE)
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(vertical = ROW_PADDING_DP.dp),

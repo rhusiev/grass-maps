@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -38,10 +36,11 @@ import nl.r1a.grassmaps.plugin.api.model.DownloadProblem
 import nl.r1a.grassmaps.plugin.api.model.DownloadProblemKind
 import nl.r1a.grassmaps.plugin.api.model.DownloadTransfer
 import nl.r1a.grassmaps.plugin.api.model.DownloadTransferState
+import nl.r1a.grassmaps.plugin.ui.api.ListIconCircle
+import nl.r1a.grassmaps.plugin.ui.api.ListSwitchTrack
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
-import nl.r1a.grassmaps.plugin.ui.api.switchOutline
 
 /** The small pieces the downloads screen and its two sheets share. */
 @Suppress("ktlint:standard:function-naming")
@@ -91,21 +90,6 @@ internal fun ActionButton(
 @Composable
 internal fun BodyText(text: String) {
     BasicText(text = text, style = TextStyle(color = LocalShellColors.current.muted, fontSize = BODY_FONT_SP.sp))
-}
-
-/** A decorative icon on a circle in a tenth of its own colour. */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-internal fun IconCircle(
-    icon: ImageVector,
-    tint: Color,
-) {
-    Box(
-        modifier = Modifier.size(ICON_CIRCLE_DP.dp).background(tint.copy(alpha = CIRCLE_ALPHA), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        ShellIcon(icon = icon, tint = tint, modifier = Modifier.size(ICON_DP.dp))
-    }
 }
 
 /** A read-only label; [active] marks what is already on the phone. */
@@ -188,7 +172,7 @@ internal fun SettingsSwitch(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CARD_PADDING_DP.dp),
     ) {
-        IconCircle(icon, tint)
+        ListIconCircle(icon, tint)
         Column(modifier = Modifier.weight(1f)) {
             BasicText(
                 text = label,
@@ -201,34 +185,7 @@ internal fun SettingsSwitch(
             )
             details()
         }
-        SwitchTrack(checked = checked)
-    }
-}
-
-/** The round 9 switch track: accent when on, outlined soft when off. */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun SwitchTrack(checked: Boolean) {
-    val colors = LocalShellColors.current
-    val shape = RoundedCornerShape((SWITCH_TRACK_HEIGHT_DP / 2).dp)
-    Box(
-        modifier =
-            Modifier
-                .size(SWITCH_TRACK_WIDTH_DP.dp, SWITCH_TRACK_HEIGHT_DP.dp)
-                .clip(shape)
-                .background(if (checked) colors.accent else colors.soft, shape)
-                .switchOutline(colors, checked, shape)
-                .clearAndSetSemantics {},
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
-                    .padding(SWITCH_INSET_DP.dp)
-                    .size(SWITCH_KNOB_DP.dp)
-                    .clip(CircleShape)
-                    .background(if (checked) colors.onAccent else colors.offSwitchKnob),
-        )
+        ListSwitchTrack(checked = checked)
     }
 }
 
@@ -325,8 +282,6 @@ internal const val ACTION_MIN_HEIGHT_DP = 48
 internal const val CARD_PADDING_DP = 12
 private const val ACTION_PADDING_DP = 16
 private const val ACTION_FONT_SP = 15
-private const val ICON_CIRCLE_DP = 38
-private const val ICON_DP = 19
 private const val CIRCLE_ALPHA = 0.1f
 private const val PILL_HEIGHT_DP = 24
 private const val PILL_ICON_DP = 12
@@ -334,7 +289,3 @@ private const val PILL_ICON_GAP_DP = 4
 private const val PILL_FONT_SP = 12
 private const val PROGRESS_BAR_DP = 5
 private const val PROGRESS_TRACK_ALPHA = 0.15f
-private const val SWITCH_TRACK_WIDTH_DP = 46
-private const val SWITCH_TRACK_HEIGHT_DP = 28
-private const val SWITCH_KNOB_DP = 20
-private const val SWITCH_INSET_DP = 4

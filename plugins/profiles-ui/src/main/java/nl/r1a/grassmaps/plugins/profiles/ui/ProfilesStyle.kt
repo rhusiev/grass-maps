@@ -82,7 +82,7 @@ internal val BUTTON_STYLE: TextStyle
 
 private const val ACCENT_TINT_ALPHA = 0.14f
 
-internal const val SCREEN_PADDING_DP = 20
+internal const val SCREEN_PADDING_DP = 16
 internal const val GAP_DP = 12
 internal const val ROW_PADDING_DP = 14
 internal const val BUTTON_HEIGHT_DP = 52
@@ -96,6 +96,4 @@ internal const val SNACKBAR_CORNER_DP = 14
 internal const val SNACKBAR_MS = 5_000L
 internal const val MAX_WIDTH_DP = 600
 internal const val NAME_MAX_LENGTH = 40
-internal const val CHEVRON = "›"
-internal const val BACK_GLYPH = "‹"
 internal const val CHECK_GLYPH = "✓"

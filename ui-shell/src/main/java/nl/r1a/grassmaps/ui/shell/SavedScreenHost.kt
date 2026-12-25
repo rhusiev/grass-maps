@@ -78,7 +78,7 @@ internal class SavedRowActions(
 
 /**
  * The Saved screen's reading area (round 8 `x-saved`, round 9 `k-saved`): the
- * header, the read-only sort and on-map line, and the groups with their eyes,
+ * read-only sort and on-map line, and the groups with their eyes,
  * colours and places. Every press that is not attached to one row - search,
  * Show on map, sort and + - is in [SavedBottomControls].
  *
@@ -101,8 +101,6 @@ internal fun SavedScreenSection(
     segment: SavedSegment,
     onToggleGroupShown: (String, Boolean) -> Unit,
     rowActions: SavedRowActions,
-    onBack: (() -> Unit)?,
-    backLabel: String,
     modifier: Modifier = Modifier,
 ) {
     var expandedGroup by remember { mutableStateOf<String?>(null) }
@@ -110,7 +108,6 @@ internal fun SavedScreenSection(
     var allPlacesGroup by remember { mutableStateOf<String?>(null) }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        SavedHeading(content = content, onBack = onBack, backLabel = backLabel)
         when (segment) {
             SavedSegment.PLACES -> {
                 SavedInfoLine(hint = content.hint, onMap = content.onMapSummary)
@@ -360,27 +357,6 @@ internal fun SortPanel(
                     ShellIcon(icon = ShellIcons.Check, tint = colors.accent, modifier = Modifier.size(ListChromeMetrics.ICON_DP.dp))
                 }
             }
-        }
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun SavedHeading(
-    content: SavedScreenContent,
-    onBack: (() -> Unit)?,
-    backLabel: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = SMALL_GAP_DP.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) {
-            IconButton(icon = ShellIcons.ChevronLeft, label = backLabel, filled = false, onClick = onBack)
-        }
-        Column(modifier = Modifier.weight(ListChromeMetrics.WEIGHT_ONE)) {
-            BasicText(text = content.title, style = headingStyle())
-            SecondaryLine(text = content.subtitle)
         }
     }
 }
@@ -747,10 +723,6 @@ private fun IconButton(
 private fun selectedSegment(colors: ShellColors): Color = if (colors.dark) colors.line else colors.surface
 
 @Composable
-private fun headingStyle(): TextStyle =
-    TextStyle(color = LocalShellColors.current.ink, fontSize = TITLE_FONT_SP.sp, fontWeight = FontWeight.SemiBold)
-
-@Composable
 private fun bodyStyle(): TextStyle = TextStyle(color = LocalShellColors.current.ink, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp)
 
 @Composable
@@ -794,7 +766,6 @@ private const val FIELD_PADDING_DP = 12
 private const val FIELD_CORNER_DP = 10
 private const val SEGMENT_PADDING_DP = 4
 private const val SEGMENT_CORNER_DP = 24
-private const val TITLE_FONT_SP = 24
 private const val NOTE_FONT_SP = 13
 private const val BADGE_TINT_ALPHA = 0.16f
 private const val SELECTED_ALPHA = 0.14f

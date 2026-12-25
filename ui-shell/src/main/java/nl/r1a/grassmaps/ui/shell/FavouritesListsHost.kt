@@ -5,7 +5,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -29,6 +28,7 @@ import nl.r1a.grassmaps.plugin.api.model.FavouriteListsState
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSort
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
 import nl.r1a.grassmaps.plugin.api.service.Strings
+import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
 
@@ -223,8 +223,6 @@ internal fun FavouritesListsBody(
             segment = segment,
             onToggleGroupShown = actions.onToggleGroupShown,
             rowActions = rowActions,
-            onBack = actions.onClose,
-            backLabel = lists.close,
             modifier = sectionModifier,
         )
     }
@@ -344,6 +342,13 @@ internal fun FavouritesListsBody(
 
     Box(modifier = modifier.statusBarsPadding().navigationBarsPadding().imePadding()) {
         Column(modifier = Modifier.fillMaxSize()) {
+            ListScreenHeader(
+                colors = LocalShellColors.current,
+                title = savedContent.title,
+                subtitle = savedContent.subtitle,
+                backLabel = lists.close,
+                onBack = actions.onClose,
+            )
             section(
                 Modifier
                     .weight(WEIGHT_ONE)

@@ -11,7 +11,7 @@
         <item quantity="other">%d плагіна</item>
     </plurals>
     <string name="plugin_manager_subtitle_off">%1$s · вимкнено: %2$d</string>
-    <string name="plugin_manager_close">Закрити</string>
+    <string name="plugin_manager_close">Назад</string>
     <string name="plugin_manager_search">Пошук плагінів</string>
     <string name="plugin_manager_no_match">Жоден плагін не підходить</string>
 

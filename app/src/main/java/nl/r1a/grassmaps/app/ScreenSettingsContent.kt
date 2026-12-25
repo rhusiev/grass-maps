@@ -1,9 +1,7 @@
 package nl.r1a.grassmaps.app
 
-import nl.r1a.grassmaps.core.services.AppThemeChoice
 import nl.r1a.grassmaps.core.services.NightMapMode
 import nl.r1a.grassmaps.core.services.ScreenSettingsPageState
-import nl.r1a.grassmaps.core.services.UiLanguage
 import nl.r1a.grassmaps.plugin.api.service.Strings
 
 internal const val SCREEN_ROW_APP_THEME = "settings.row.app_theme"
@@ -21,11 +19,8 @@ internal const val LANGUAGE_EN = "settings.language.en"
 internal const val LANGUAGE_EN_GB = "settings.language.en_gb"
 internal const val LANGUAGE_UK = "settings.language.uk"
 
-private const val TITLE_KEY = "settings.screen_title"
 private const val SUBTITLE_KEY = "settings.screen_subtitle"
 private const val BACK_KEY = "settings.screen_back"
-private const val READ_ONLY_KEY = "settings.screen_read_only"
-private const val SUMMARY_KEY = "settings.screen_summary"
 
 private const val APP_THEME_DETAIL_KEY = "settings.row.app_theme_detail"
 private const val NIGHT_FOLLOW_DETAIL_KEY = "settings.row.night_follow_detail"
@@ -59,8 +54,6 @@ internal data class ScreenSettingsContent(
     val title: String,
     val subtitle: String,
     val back: String,
-    val readOnlyTitle: String,
-    val summary: String,
     val rows: List<ScreenSettingsRow>,
 )
 
@@ -83,29 +76,9 @@ internal fun screenSettingsContent(
             ScreenSettingsOption(key, strings.resolve(key))
         }
     return ScreenSettingsContent(
-        title = strings.resolve(TITLE_KEY),
+        title = strings.resolve(SETTINGS_INDEX_APPEARANCE_KEY),
         subtitle = strings.resolve(SUBTITLE_KEY, listOf(state.profileLabel)),
         back = strings.resolve(BACK_KEY),
-        readOnlyTitle = strings.resolve(READ_ONLY_KEY),
-        summary =
-            strings.resolve(
-                SUMMARY_KEY,
-                listOf(
-                    strings.resolve(
-                        when (values.appTheme) {
-                            AppThemeChoice.SYSTEM -> THEME_SYSTEM
-                            AppThemeChoice.LIGHT -> THEME_LIGHT
-                            AppThemeChoice.DARK -> THEME_DARK
-                        },
-                    ),
-                    strings.resolve(
-                        when (values.nightMap) {
-                            NightMapMode.FOLLOW_SYSTEM -> THEME_SYSTEM
-                            NightMapMode.BY_SUN -> SCREEN_ROW_NIGHT_SUN
-                        },
-                    ),
-                ),
-            ),
         rows =
             listOf(
                 ScreenSettingsRow(

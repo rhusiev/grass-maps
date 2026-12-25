@@ -1,20 +1,18 @@
 package nl.r1a.grassmaps.plugins.downloads.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -22,15 +20,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,7 +41,9 @@ import nl.r1a.grassmaps.plugin.api.model.MobileDataPolicy
 import nl.r1a.grassmaps.plugin.ui.api.ListBarButton
 import nl.r1a.grassmaps.plugin.ui.api.ListBottomBar
 import nl.r1a.grassmaps.plugin.ui.api.ListIconButton
+import nl.r1a.grassmaps.plugin.ui.api.ListRow
 import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
+import nl.r1a.grassmaps.plugin.ui.api.ListSectionLabel
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.dashedOutline
@@ -222,7 +217,7 @@ private fun SearchResults(
     actions: RowActions,
 ) {
     if (state.searchResults.isNotEmpty()) {
-        SectionLabel(stringResource(R.string.downloads_search_results))
+        ListSectionLabel(stringResource(R.string.downloads_search_results))
         state.searchResults.forEach { row -> RegionRow(row, actions) }
     } else if (state.catalogLoaded) {
         BodyText(stringResource(R.string.downloads_search_empty))
@@ -243,17 +238,17 @@ private fun RegionLists(
 ) {
     state.nearMe?.let { row -> NearMeCard(row, actions) }
     if (state.firstRun.isNotEmpty() && state.installedRows.isEmpty()) {
-        SectionLabel(stringResource(R.string.downloads_first_run_title))
+        ListSectionLabel(stringResource(R.string.downloads_first_run_title))
         state.firstRun.forEach { offer -> FirstRunRow(offer, actions) }
     }
     if (state.installedRows.isNotEmpty()) {
-        SectionLabel(
+        ListSectionLabel(
             stringResource(R.string.downloads_section_count, stringResource(R.string.downloads_on_this_phone), state.installedRows.size),
         )
         state.installedRows.forEach { row -> RegionRow(row, actions) }
     }
     if (state.availableRows.isNotEmpty()) {
-        SectionLabel(
+        ListSectionLabel(
             stringResource(R.string.downloads_section_count, stringResource(R.string.downloads_available), state.availableRows.size),
         )
         state.availableRows.forEach { row -> RegionRow(row, actions) }
@@ -525,49 +520,6 @@ private fun UpToDate(text: String) {
     )
 }
 
-/**
- * A list row: an icon in a tinted circle, the name over one quiet line, what
- * [body] adds below them, and the control at the [end].
- */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-internal fun ListRow(
-    icon: ImageVector,
-    tint: Color,
-    title: String,
-    detail: String,
-    onClick: (() -> Unit)? = null,
-    body: @Composable () -> Unit = {},
-    end: @Composable () -> Unit = {},
-) {
-    val row = Modifier.fillMaxWidth().clip(RoundedCornerShape(ROW_CORNER_DP.dp))
-    Row(
-        modifier =
-            (if (onClick == null) row else row.clickable(role = Role.Button, onClick = onClick))
-                .padding(vertical = GAP_DP.dp),
-        horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconCircle(icon, tint)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TEXT_GAP_DP.dp)) {
-            BasicText(
-                text = title,
-                style =
-                    TextStyle(
-                        color = LocalShellColors.current.ink,
-                        fontSize = ROW_TITLE_FONT_SP.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-            )
-            if (detail.isNotEmpty()) {
-                BodyText(detail)
-            }
-            body()
-        }
-        end()
-    }
-}
-
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun CatalogStatus(state: DownloadsState) {
@@ -585,22 +537,6 @@ private fun CatalogStatus(state: DownloadsState) {
             else -> colors.danger
         }
     BasicText(text = text, style = TextStyle(color = color, fontSize = BODY_FONT_SP.sp))
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-internal fun SectionLabel(text: String) {
-    BasicText(
-        text = text.uppercase(),
-        style =
-            TextStyle(
-                color = LocalShellColors.current.muted,
-                fontSize = LABEL_FONT_SP.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = LABEL_SPACING_SP.sp,
-            ),
-        modifier = Modifier.padding(top = GAP_DP.dp).semantics { heading() },
-    )
 }
 
 /** The optional parts an installed region has or could still get; the row's sheet adds one. */
@@ -651,10 +587,5 @@ internal const val BODY_FONT_SP = 13
 internal const val ROW_TITLE_FONT_SP = 15
 private const val MAX_WIDTH_DP = 720
 private const val BAR_MARGIN_DP = 12
-private const val ROW_CORNER_DP = 12
-private const val ROW_GAP_DP = 12
-private const val TEXT_GAP_DP = 2
 private const val PILL_GAP_DP = 6
-private const val LABEL_FONT_SP = 12
-private const val LABEL_SPACING_SP = 0.5f
 private const val STATUS_MAX_WIDTH_DP = 120

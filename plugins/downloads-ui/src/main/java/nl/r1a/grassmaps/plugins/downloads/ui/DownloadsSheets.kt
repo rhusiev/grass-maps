@@ -50,8 +50,9 @@ import nl.r1a.grassmaps.plugin.api.model.DownloadRow
 import nl.r1a.grassmaps.plugin.api.model.DownloadRowStatus
 import nl.r1a.grassmaps.plugin.api.model.DownloadsState
 import nl.r1a.grassmaps.plugin.api.model.MobileDataPolicy
+import nl.r1a.grassmaps.plugin.ui.api.ListChevron
+import nl.r1a.grassmaps.plugin.ui.api.ListRow
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
-import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
@@ -292,7 +293,7 @@ internal fun DownloadSettingsSheet(
                 title = stringResource(R.string.downloads_server),
                 detail = serverDetail(state),
                 onClick = { serverOpen = true },
-                end = { ShellIcon(icon = ShellIcons.ChevronRight, tint = colors.faint, modifier = Modifier.size(CHEVRON_DP.dp)) },
+                end = { ListChevron() },
             )
         }
     }
@@ -399,5 +400,4 @@ private const val HANDLE_AREA_DP = 28
 private const val HANDLE_WIDTH_DP = 36
 private const val HANDLE_HEIGHT_DP = 4
 private const val DISMISS_DRAG_DP = 48
-private const val CHEVRON_DP = 20
 private const val FIELD_FONT_SP = 16

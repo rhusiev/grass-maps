@@ -37,6 +37,16 @@ class SettingsIndexStringsTest {
         }
     }
 
+    @Test
+    fun everyRowHasASummaryInBothLocales() {
+        for (path in listOf(ENGLISH, UKRAINIAN)) {
+            val xml = File(path).readText()
+            val rows = Regex("""name="settings\.index\.row\.([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toSet()
+            val summaries = Regex("""name="settings\.index\.summary\.([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toSet()
+            assertEquals(path, rows, summaries)
+        }
+    }
+
     private fun indexRowCount(path: String): Int =
         Regex("""<string name="settings\.index\.row\.[^"]+">""")
             .findAll(File(path).readText())

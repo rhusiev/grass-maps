@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,11 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import nl.r1a.grassmaps.plugin.api.model.BuiltInProfiles
@@ -44,6 +43,48 @@ internal fun profileName(profile: ProfileSummary): String =
             BuiltInProfiles.HIKE.value -> stringResource(R.string.profiles_hike)
             else -> profile.id
         }
+
+/** The pictogram of the profile a user profile started from; the shared grid when that is unknown. */
+@Composable
+internal fun profileIcon(
+    profile: ProfileSummary,
+    all: List<ProfileSummary>,
+): ImageVector =
+    ImageVector.vectorResource(
+        when (profileRoot(profile, all)) {
+            BuiltInProfiles.WALK.value -> R.drawable.ic_profile_walk
+            BuiltInProfiles.BIKE.value -> R.drawable.ic_profile_bike
+            BuiltInProfiles.HIKE.value -> R.drawable.ic_profile_hike
+            else -> R.drawable.ic_profiles_grid
+        },
+    )
+
+/** The colour the map gives this profile's routes; muted when its source is unknown. */
+@Composable
+internal fun profileTint(
+    profile: ProfileSummary,
+    all: List<ProfileSummary>,
+): Color =
+    when (profileRoot(profile, all)) {
+        BuiltInProfiles.WALK.value -> LocalShellColors.current.profiles.walk
+        BuiltInProfiles.BIKE.value -> LocalShellColors.current.profiles.bike
+        BuiltInProfiles.HIKE.value -> LocalShellColors.current.profiles.hike
+        else -> MUTED
+    }
+
+/** Follows `copiedFrom` to the profile that has no source; stops at a missing or repeated one. */
+internal fun profileRoot(
+    profile: ProfileSummary,
+    all: List<ProfileSummary>,
+): String {
+    val seen = mutableSetOf(profile.id)
+    var current = profile
+    while (true) {
+        val source = all.firstOrNull { it.id == current.copiedFrom } ?: return current.id
+        if (!seen.add(source.id)) return current.id
+        current = source
+    }
+}
 
 /** "Built in", or "Copied from X" when the profile has a source that still exists. */
 @Suppress("ktlint:standard:function-naming")
@@ -180,68 +221,6 @@ private fun CheckMark(checked: Boolean) {
                 style = TextStyle(color = ON_ACCENT),
                 modifier = Modifier.clearAndSetSemantics {},
             )
-        }
-    }
-}
-
-/** A tappable list row with a title, an optional second line and a chevron. */
-@Suppress("ktlint:standard:function-naming")
-@Composable
-internal fun NavigationRow(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    showChevron: Boolean = true,
-    titleColor: Color = INK,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(vertical = ROW_PADDING_DP.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            BasicText(text = title, style = ROW_TITLE_STYLE.copy(color = titleColor))
-            if (subtitle.isNotEmpty()) {
-                BasicText(text = subtitle, style = BODY_STYLE)
-            }
-        }
-        if (showChevron) {
-            BasicText(
-                text = CHEVRON,
-                style = TITLE_STYLE.copy(color = MUTED),
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-        }
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-internal fun Header(
-    title: String,
-    subtitle: String,
-    onBack: () -> Unit,
-) {
-    val back = stringResource(R.string.profiles_back)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicText(
-            text = BACK_GLYPH,
-            style = TITLE_STYLE,
-            modifier =
-                Modifier
-                    .clickable(role = Role.Button, onClick = onBack)
-                    .semantics { contentDescription = back }
-                    .padding(end = GAP_DP.dp),
-        )
-        Column {
-            BasicText(text = title, style = TITLE_STYLE)
-            if (subtitle.isNotEmpty()) {
-                BasicText(text = subtitle, style = BODY_STYLE)
-            }
         }
     }
 }

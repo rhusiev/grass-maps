@@ -38,7 +38,12 @@ import nl.r1a.grassmaps.plugin.api.model.ProfileAction
 import nl.r1a.grassmaps.plugin.api.model.ProfileActionKind
 import nl.r1a.grassmaps.plugin.api.model.ProfileSummary
 import nl.r1a.grassmaps.plugin.api.model.ProfilesState
+import nl.r1a.grassmaps.plugin.ui.api.ListChevron
+import nl.r1a.grassmaps.plugin.ui.api.ListRow
+import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
+import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
 
 /**
  * The profiles screen (T-0602), drawn from the published state.
@@ -69,7 +74,7 @@ fun ProfilesScreenContent(
         run()
         actions += 1
     }
-    Box(modifier = modifier.fillMaxSize().background(LocalShellColors.current.map)) {
+    Box(modifier = modifier.fillMaxSize().background(listScreenBackground(LocalShellColors.current))) {
         Page(state, page, onNavigate, onReset = { profile -> act { onReset(profile) } })
         Notice(state.undo, state, actions, onUndo = { act(onUndo) })
         when (page) {
@@ -115,9 +120,7 @@ private fun Page(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .widthIn(max = MAX_WIDTH_DP.dp)
-                .fillMaxSize()
-                .padding(SCREEN_PADDING_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(GAP_DP.dp),
+                .fillMaxSize(),
     ) {
         if (profile == null) {
             ProfileList(state, onNavigate)
@@ -133,20 +136,29 @@ private fun ColumnScope.ProfileList(
     state: ProfilesState,
     onNavigate: (ProfilesPage?) -> Unit,
 ) {
-    Header(stringResource(R.string.profiles_title), "", onBack = { onNavigate(ProfilesPage.List.back()) })
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+    ListScreenHeader(
+        colors = LocalShellColors.current,
+        title = stringResource(R.string.profiles_title),
+        subtitle = null,
+        backLabel = stringResource(R.string.profiles_back),
+        onBack = { onNavigate(ProfilesPage.List.back()) },
+    )
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = SCREEN_PADDING_DP.dp)) {
         for (profile in state.profiles) {
-            NavigationRow(
+            ListRow(
+                icon = profileIcon(profile, state.profiles),
+                tint = profileTint(profile, state.profiles),
                 title = profileName(profile),
-                subtitle = profileSubtitle(profile, state.profiles),
+                detail = profileSubtitle(profile, state.profiles),
                 onClick = { onNavigate(ProfilesPage.Editor(profile.id)) },
+                end = { ListChevron() },
             )
         }
     }
     ActionButton(
         text = stringResource(R.string.profiles_new),
         onClick = { onNavigate(ProfilesPage.NewProfile) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = SCREEN_PADDING_DP.dp, vertical = GAP_DP.dp),
         filled = true,
     )
 }
@@ -159,23 +171,28 @@ private fun ColumnScope.ProfileEditor(
     onNavigate: (ProfilesPage?) -> Unit,
     onReset: (String) -> Unit,
 ) {
-    Header(
-        title = stringResource(R.string.profiles_edit_title),
-        subtitle = profileName(profile) + " - " + profileSubtitle(profile, state.profiles),
+    ListScreenHeader(
+        colors = LocalShellColors.current,
+        title = profileName(profile),
+        subtitle = profileSubtitle(profile, state.profiles),
+        backLabel = stringResource(R.string.profiles_back),
         onBack = { onNavigate(ProfilesPage.Editor(profile.id).back()) },
     )
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        BasicText(text = stringResource(R.string.profiles_section_profile), style = LABEL_STYLE)
-        NavigationRow(
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = SCREEN_PADDING_DP.dp)) {
+        ListRow(
+            icon = ShellIcons.Copy,
+            tint = MUTED,
             title = stringResource(R.string.profiles_copy_settings),
-            subtitle = "",
+            detail = "",
             onClick = { onNavigate(ProfilesPage.CopySettings(profile.id)) },
+            end = { ListChevron() },
         )
-        NavigationRow(
+        ListRow(
+            icon = ShellIcons.History,
+            tint = MUTED,
             title = resetLabel(profile, state.profiles),
-            subtitle = "",
+            detail = "",
             onClick = { onReset(profile.id) },
-            showChevron = false,
         )
     }
 }

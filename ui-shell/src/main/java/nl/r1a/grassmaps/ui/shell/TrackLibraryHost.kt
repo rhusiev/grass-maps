@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
@@ -69,6 +68,7 @@ import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.ui.api.ListBarButton
 import nl.r1a.grassmaps.plugin.ui.api.ListBottomBar
 import nl.r1a.grassmaps.plugin.ui.api.ListIconButton
+import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
@@ -159,21 +159,21 @@ fun TrackLibraryHost(
                     .navigationBarsPadding()
                     .imePadding(),
         ) {
+            ListScreenHeader(
+                colors = shell,
+                title = if (selectedRow != null) selection.title else content.title,
+                subtitle = content.subtitle,
+                backLabel = content.close,
+                onBack = onClose,
+            )
             Column(
                 modifier =
                     Modifier
                         .weight(WEIGHT_ONE)
                         .verticalScroll(rememberScrollState())
-                        .padding(start = SCREEN_PADDING_DP.dp, end = SCREEN_PADDING_DP.dp, top = SCREEN_TOP_DP.dp),
+                        .padding(horizontal = SCREEN_PADDING_DP.dp),
                 verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
             ) {
-                Header(
-                    content = content,
-                    colors = colors,
-                    shell = shell,
-                    selectionTitle = selection.title.takeIf { selectedRow != null },
-                    onClose = onClose,
-                )
                 FolderTiles(
                     content = content,
                     colors = colors,
@@ -383,27 +383,6 @@ fun TrackLibraryHost(
                     Unit
                 }
             }
-        }
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun Header(
-    content: TrackLibraryContent,
-    colors: TrackLibraryPalette,
-    shell: ShellColors,
-    selectionTitle: String?,
-    onClose: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ListIconButton(colors = shell, icon = ShellIcons.ChevronLeft, label = content.close, filled = false, onClick = onClose)
-        Column(modifier = Modifier.weight(WEIGHT_ONE)) {
-            Line(text = selectionTitle ?: content.title, colors = colors, bold = true, size = TITLE_FONT_SP)
-            Line(text = content.subtitle, colors = colors, secondary = true)
         }
     }
 }
@@ -1207,7 +1186,6 @@ private const val CREATE_FOLDER_TITLE_KEY = "track_library_create_folder_title"
 private const val RENAME_GLYPH = "✎"
 
 private const val SCREEN_PADDING_DP = 16
-private const val SCREEN_TOP_DP = 20
 private const val SHEET_MAX_WIDTH_DP = 560
 private const val SHEET_CORNER_DP = 22
 private const val SHEET_PADDING_DP = 16

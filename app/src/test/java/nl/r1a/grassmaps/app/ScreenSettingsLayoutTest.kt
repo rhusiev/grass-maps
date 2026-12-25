@@ -40,23 +40,10 @@ class ScreenSettingsLayoutTest {
     }
 
     @Test
-    fun theReadOnlySummaryIsFlatText() {
-        val summary = source.substringAfter("private fun ReadOnlySummary(").substringBefore("\n}\n")
-        assertFalse("a filled block is the control style", summary.contains(".background("))
-        assertFalse("a rounded clip draws a control shape", summary.contains(".clip("))
-        assertFalse("read-only text takes no press", summary.contains(".clickable("))
-    }
-
-    @Test
-    fun theBackTargetIs48Dp() {
-        assertTrue(source.contains("private const val BACK_DP = 48"))
-    }
-
-    @Test
     fun noWeightedSpacerLeavesABlankBand() {
         assertFalse("a weighted spacer leaves a blank band", Regex("""Spacer\(Modifier\.weight""").containsMatchIn(source))
         assertFalse(Regex("""\.weight\(2f\)""").containsMatchIn(source))
-        assertTrue("the rows must fill the space under the summary", source.contains(".weight(1f)"))
+        assertTrue("the rows must fill the space under the header", source.contains(".weight(1f)"))
     }
 
     @Test

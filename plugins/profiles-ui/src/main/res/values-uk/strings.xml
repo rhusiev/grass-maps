@@ -15,8 +15,6 @@
     <string name="profiles_start_from">Взяти за основу</string>
     <string name="profiles_create">Створити</string>
     <string name="profiles_cancel">Скасувати</string>
-    <string name="profiles_edit_title">Редагувати профіль</string>
-    <string name="profiles_section_profile">Профіль</string>
     <string name="profiles_copy_settings">Копіювати налаштування з іншого профілю</string>
     <string name="profiles_copy_sheet_title">Копіювати налаштування з</string>
     <string name="profiles_what_to_copy">Що копіювати</string>

@@ -15,8 +15,6 @@
     <string name="profiles_start_from">Start from</string>
     <string name="profiles_create">Create</string>
     <string name="profiles_cancel">Cancel</string>
-    <string name="profiles_edit_title">Edit profile</string>
-    <string name="profiles_section_profile">Profile</string>
     <string name="profiles_copy_settings">Copy settings from another profile</string>
     <string name="profiles_copy_sheet_title">Copy settings from</string>
     <string name="profiles_what_to_copy">What to copy</string>

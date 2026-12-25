@@ -3,8 +3,10 @@ package nl.r1a.grassmaps.plugins.raster
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -206,7 +208,8 @@ internal fun PanelButton(
  * percentage in a column of its own, so the track does not change width.
  *
  * Every step of a drag updates the map, and only the value the finger leaves is
- * stored, so a drag does not write the settings file once per frame.
+ * stored, so a drag does not write the settings file once per frame. A vertical
+ * drag that starts on the track scrolls the sheet and leaves the value alone.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -237,19 +240,25 @@ private fun TransparencyControl(
                             true
                         }
                     }.pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val down = awaitFirstDown()
-                                var value = percentAt(down.position.x, size.width)
-                                latest(value, false)
-                                down.consume()
-                                drag(down.id) { change ->
-                                    change.consume()
-                                    value = percentAt(change.position.x, size.width)
-                                    latest(value, false)
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            var value = percentAt(down.position.x, size.width)
+                            val slide = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                            if (slide == null) {
+                                val lifted = currentEvent.changes.none { it.pressed || it.isConsumed }
+                                if (lifted) {
+                                    latest(value, true)
                                 }
-                                latest(value, true)
+                                return@awaitEachGesture
                             }
+                            value = percentAt(slide.position.x, size.width)
+                            latest(value, false)
+                            horizontalDrag(slide.id) { change ->
+                                change.consume()
+                                value = percentAt(change.position.x, size.width)
+                                latest(value, false)
+                            }
+                            latest(value, true)
                         }
                     },
             contentAlignment = Alignment.Center,

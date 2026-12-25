@@ -137,7 +137,13 @@ private fun InstalledAreas(
                 icon = ShellIcons.Trash,
                 label = stringResource(R.string.map_raster_area_delete),
                 filled = false,
-                onClick = { actions.onDelete(item.id) },
+                onClick = {
+                    actions.onDelete(item.id)
+                    // "Area saved" must not outlive the area it speaks of.
+                    if (model.state == RasterAreaDownloadState.Done) {
+                        actions.onAcknowledge()
+                    }
+                },
             )
         }
     }

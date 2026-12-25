@@ -25,6 +25,8 @@ import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.unit.UnitText
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.alertOutline
 import java.util.Locale
 
@@ -42,7 +44,7 @@ private const val ROW_ICON_SIZE_DP = 38
 private const val GAP_DP = 10
 private const val SECTION_GAP_DP = 12
 private const val TIGHT_GAP_DP = 2
-private const val CHEVRON_GLYPH = "\u203A"
+private const val CHEVRON_DP = 20
 private const val SUMMARY_SEPARATOR = ", "
 
 private const val COUNT_KEY = "route_warnings_count"
@@ -154,11 +156,7 @@ internal fun RouteWarningsEntry(
                 style = TextStyle(color = ROUTE_WARNING_SUMMARY_COLOR, fontSize = ENTRY_DETAIL_FONT_SP.sp),
             )
         }
-        BasicText(
-            text = CHEVRON_GLYPH,
-            style = TextStyle(color = ROUTE_WARNING_TITLE_COLOR, fontSize = SHEET_TITLE_FONT_SP.sp),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        ShellIcon(ShellIcons.ChevronRight, ROUTE_WARNING_TITLE_COLOR, Modifier.size(CHEVRON_DP.dp))
     }
 }
 

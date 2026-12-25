@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,8 @@ import nl.r1a.grassmaps.plugin.api.provider.RouteOptions
 import nl.r1a.grassmaps.plugin.api.provider.RoutePreference
 import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.selectedSegment
 
 private const val ENTRY_FONT_SP = 15
@@ -72,8 +75,7 @@ private const val PREF_PROFILE_BIKE_KEY = "route_preferences_profile_bike"
 private const val PREF_PROFILE_HIKE_KEY = "route_preferences_profile_hike"
 private const val PREF_PROFILE_CAR_KEY = "route_preferences_profile_car"
 
-private const val CHEVRON_OPEN_GLYPH = "\u2304"
-private const val CHEVRON_CLOSED_GLYPH = "\u203A"
+private const val CHEVRON_DP = 20
 private const val DEFAULT_DOT = " \u2022"
 
 /** The title and detail string keys of one attribute's row. */
@@ -161,10 +163,7 @@ internal fun RoutePreferencesEntry(
                 style = TextStyle(color = ROUTE_CHANGED_COLOR, fontSize = DETAIL_FONT_SP.sp),
             )
         }
-        BasicText(
-            text = if (expanded) CHEVRON_OPEN_GLYPH else CHEVRON_CLOSED_GLYPH,
-            style = TextStyle(color = ROUTE_STATUS_COLOR, fontSize = TITLE_FONT_SP.sp),
-        )
+        ShellIcon(if (expanded) ShellIcons.ChevronUp else ShellIcons.ChevronDown, ROUTE_STATUS_COLOR, Modifier.size(CHEVRON_DP.dp))
     }
 }
 

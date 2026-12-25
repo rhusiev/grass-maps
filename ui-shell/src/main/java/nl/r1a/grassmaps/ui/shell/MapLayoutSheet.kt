@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.chipOutline
 import nl.r1a.grassmaps.plugin.ui.api.inkOn
 import nl.r1a.grassmaps.plugin.ui.api.selectedSegment
@@ -305,11 +308,7 @@ private fun CloseButton(
                 .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(
-            text = CLOSE_GLYPH,
-            style = TextStyle(color = colors.ink, fontSize = CLOSE_GLYPH_SP.sp, fontWeight = FontWeight.SemiBold),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        ShellIcon(ShellIcons.ChevronDown, colors.ink, Modifier.size(ROW_ICON_DP.dp))
     }
 }
 
@@ -367,11 +366,7 @@ private fun ButtonTile(
                         if (item.shown) labels.removeDescription(item.title) else labels.placeDescription(item.title)
                 }.padding(horizontal = TILE_PADDING_DP.dp, vertical = TILE_VERTICAL_PADDING_DP.dp),
     ) {
-        BasicText(
-            text = if (item.shown) REMOVE_GLYPH else ADD_GLYPH,
-            style = TextStyle(color = colors.muted, fontSize = TILE_GLYPH_SP.sp, fontWeight = FontWeight.Bold),
-            modifier = Modifier.align(Alignment.TopEnd).clearAndSetSemantics {},
-        )
+        ShellIcon(item.toggleIcon(), colors.muted, Modifier.align(Alignment.TopEnd).size(TOGGLE_ICON_DP.dp))
         Column(
             modifier = Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -440,11 +435,7 @@ private fun WidgetChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CHIP_GLYPH_GAP_DP.dp),
     ) {
-        BasicText(
-            text = if (item.shown) REMOVE_GLYPH else ADD_GLYPH,
-            style = TextStyle(color = colors.muted, fontSize = CHIP_GLYPH_SP.sp, fontWeight = FontWeight.Bold),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        ShellIcon(item.toggleIcon(), colors.muted, Modifier.size(TOGGLE_ICON_DP.dp))
         BasicText(text = item.title, style = TextStyle(color = colors.ink, fontSize = CHIP_FONT_SP.sp))
     }
 }
@@ -487,11 +478,7 @@ private fun QuickAccessRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
     ) {
-        BasicText(
-            text = QUICK_ACCESS_GLYPH,
-            style = TextStyle(color = colors.muted, fontSize = ROW_GLYPH_SP.sp),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        ShellIcon(ShellIcons.Locate, colors.muted, Modifier.size(ROW_ICON_DP.dp))
         Row(modifier = Modifier.weight(1f)) {
             BasicText(
                 text = "$label · ",
@@ -502,11 +489,7 @@ private fun QuickAccessRow(
                 style = TextStyle(color = colors.amber, fontSize = ROW_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
             )
         }
-        BasicText(
-            text = if (open) CHEVRON_UP_GLYPH else CHEVRON_DOWN_GLYPH,
-            style = TextStyle(color = colors.faint, fontSize = ROW_GLYPH_SP.sp),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        ShellIcon(if (open) ShellIcons.ChevronUp else ShellIcons.ChevronDown, colors.faint, Modifier.size(ROW_ICON_DP.dp))
     }
 }
 
@@ -577,11 +560,7 @@ private fun ArcRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
     ) {
-        BasicText(
-            text = ARC_GLYPH,
-            style = TextStyle(color = colors.muted, fontSize = ROW_GLYPH_SP.sp),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        ShellIcon(ShellIcons.Tune, colors.muted, Modifier.size(ROW_ICON_DP.dp))
         BasicText(
             text = title,
             style = TextStyle(color = colors.ink, fontSize = ROW_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
@@ -622,13 +601,17 @@ private const val HANDLE_HEIGHT_DP = 4
 private const val HANDLE_RADIUS_DP = 2
 private const val TAB_CORNER_DP = 24
 private const val TAB_ITEM_CORNER_DP = 18
+
+/** What a tap on the item does: takes it off the map or puts it there. */
+private fun LayoutSheetItem.toggleIcon(): ImageVector = if (shown) ShellIcons.Minus else ShellIcons.Plus
+
 private const val TAB_PADDING_DP = 3
 private const val TAB_GAP_DP = 3
-private const val TAB_HEIGHT_DP = 32
+private const val TAB_HEIGHT_DP = 48
 private const val TAB_FONT_SP = 13.5f
-private const val CLOSE_SIZE_DP = 40
-private const val CLOSE_GLYPH = "⌄"
-private const val CLOSE_GLYPH_SP = 21f
+private const val CLOSE_SIZE_DP = 48
+private const val ROW_ICON_DP = 22
+private const val TOGGLE_ICON_DP = 14
 private const val HINT_FONT_SP = 12f
 private const val HINT_LINE_SP = 17f
 private const val HINT_TOP_DP = 9
@@ -641,14 +624,10 @@ private const val TILE_PADDING_DP = 6
 private const val TILE_VERTICAL_PADDING_DP = 5
 private const val TILE_FONT_SP = 11.5f
 private const val TILE_NOTE_SP = 9.5f
-private const val TILE_GLYPH_SP = 12f
-private const val ADD_GLYPH = "+"
-private const val REMOVE_GLYPH = "−"
 private const val SHOWN_ALPHA = 0.45f
-private const val CHIP_HEIGHT_DP = 30
+private const val CHIP_HEIGHT_DP = 48
 private const val CHIP_PADDING_DP = 10
 private const val CHIP_FONT_SP = 12f
-private const val CHIP_GLYPH_SP = 11f
 private const val CHIP_GLYPH_GAP_DP = 5
 private const val SECTION_FONT_SP = 10.5f
 private const val SECTION_TOP_DP = 12
@@ -656,11 +635,6 @@ private const val SECTION_BOTTOM_DP = 6
 private const val ROW_VERTICAL_DP = 7
 private const val ROW_GAP_DP = 12
 private const val ROW_FONT_SP = 14f
-private const val ROW_GLYPH_SP = 20f
-private const val QUICK_ACCESS_GLYPH = "◎"
-private const val ARC_GLYPH = "☝"
-private const val CHEVRON_DOWN_GLYPH = "›"
-private const val CHEVRON_UP_GLYPH = "⌄"
 private const val SWITCH_WIDTH_DP = 46
 private const val SWITCH_HEIGHT_DP = 28
 private const val SWITCH_RADIUS_DP = 14

@@ -96,4 +96,3 @@ internal const val SNACKBAR_CORNER_DP = 14
 internal const val SNACKBAR_MS = 5_000L
 internal const val MAX_WIDTH_DP = 600
 internal const val NAME_MAX_LENGTH = 40
-internal const val CHECK_GLYPH = "✓"

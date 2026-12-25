@@ -10,16 +10,17 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
@@ -30,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.dashedOutline
 import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
 
@@ -144,11 +147,7 @@ private fun EmptyWidgetSlot(
                 .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(
-            text = ADD_GLYPH,
-            style = TextStyle(color = colors.muted, fontSize = GLYPH_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        ShellIcon(ShellIcons.Plus, colors.muted, Modifier.size(ICON_DP.dp))
     }
 }
 
@@ -201,16 +200,16 @@ private fun WidgetCellView(
         horizontalArrangement = Arrangement.spacedBy(GRID_GAP_DP.dp),
     ) {
         if (isEditing) {
-            GridGlyph(MOVE_EARLIER_GLYPH, labels.moveEarlier(cell.title), canMoveEarlier) { onMove(-1) }
+            GridButton(ShellIcons.ChevronLeft, labels.moveEarlier(cell.title), canMoveEarlier) { onMove(-1) }
         }
         Column {
             cell.lines.forEach { line -> WidgetLineView(line) }
         }
         if (isEditing) {
-            GridGlyph(MOVE_LATER_GLYPH, labels.moveLater(cell.title), canMoveLater) { onMove(1) }
-            GridGlyph(REMOVE_GLYPH, labels.remove(cell.title), true, onRemove)
+            GridButton(ShellIcons.ChevronRight, labels.moveLater(cell.title), canMoveLater) { onMove(1) }
+            GridButton(ShellIcons.Minus, labels.remove(cell.title), true, onRemove)
         } else if (cell.clearDescription != null) {
-            GridGlyph(CLEAR_GLYPH, cell.clearDescription, true, onClear)
+            GridButton(ShellIcons.Close, cell.clearDescription, true, onClear)
         }
     }
 }
@@ -229,26 +228,24 @@ private fun WidgetLineView(line: WidgetLine) {
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun GridGlyph(
-    glyph: String,
+private fun GridButton(
+    icon: ImageVector,
     description: String,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    BasicText(
-        text = glyph,
-        style =
-            TextStyle(
-                color = if (enabled) LocalShellColors.current.ink else LocalShellColors.current.faint,
-                fontSize = GLYPH_FONT_SP.sp,
-            ),
+    val colors = LocalShellColors.current
+    Box(
         modifier =
             Modifier
+                .size(MapControlMetrics.TAP_TARGET_DP.dp)
                 .clip(RoundedCornerShape(GRID_CORNER_DP.dp))
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = description }
-                .padding(horizontal = GLYPH_PADDING_DP.dp),
-    )
+                .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        ShellIcon(icon, if (enabled) colors.ink else colors.faint, Modifier.size(ICON_DP.dp))
+    }
 }
 
 private fun Modifier.glass(colors: ShellColors): Modifier =
@@ -256,11 +253,6 @@ private fun Modifier.glass(colors: ShellColors): Modifier =
         .floatingSurface(colors, RoundedCornerShape(GRID_CORNER_DP.dp))
         .background(colors.glass, RoundedCornerShape(GRID_CORNER_DP.dp))
 
-private const val MOVE_EARLIER_GLYPH = "‹"
-private const val MOVE_LATER_GLYPH = "›"
-private const val REMOVE_GLYPH = "−"
-private const val CLEAR_GLYPH = "×"
-private const val ADD_GLYPH = "+"
 private const val GRID_GAP_DP = 6
 
 // The canon glass radius, from round9/_build/common.py's .glass rule.
@@ -271,5 +263,5 @@ private const val CELL_VERTICAL_PADDING_DP = 6
 private const val GLYPH_PADDING_DP = 6
 private const val VALUE_FONT_SP = 14
 private const val LABEL_FONT_SP = 12
-private const val GLYPH_FONT_SP = 18
+private const val ICON_DP = 20
 private const val LABEL_GAP_DP = 4

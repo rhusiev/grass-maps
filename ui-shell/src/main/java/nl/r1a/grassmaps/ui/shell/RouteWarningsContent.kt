@@ -46,6 +46,7 @@ private const val SECTION_GAP_DP = 12
 private const val TIGHT_GAP_DP = 2
 private const val CHEVRON_DP = 20
 private const val SUMMARY_SEPARATOR = ", "
+private const val DISTANCE_RANGE_SEPARATOR = " – "
 
 private const val COUNT_KEY = "route_warnings_count"
 private const val SHEET_TITLE_KEY = "route_warnings_title"
@@ -161,8 +162,8 @@ internal fun RouteWarningsEntry(
 }
 
 /**
- * The "On this route" list. One row per warning in the scanner's order, each
- * with its pictogram, kind, detail and distance. Back closes the list; the
+ * The "On this route" list in the scanner's order, one row per warning or per
+ * stretch of the same kind, each with its pictogram, kind, detail and distance. Back closes the list; the
  * panel's own Start stays above it, so the list adds no second Start.
  */
 @Suppress("ktlint:standard:function-naming")
@@ -305,16 +306,33 @@ internal fun routeWarningsSheetContent(
                 ),
             ),
         rows =
-            warnings.map { row ->
+            warningStretches(warnings).map { stretch ->
+                val glyph = stretch.first().glyph
+                val kind = routeWarningKindText(glyph, strings)
+                val ends =
+                    listOf(stretch.first(), stretch.last())
+                        .map { row -> UnitText.distance(row.distanceAlongRouteMeters, units, strings, locale) }
+                        .distinct()
                 RouteWarningRowContent(
-                    glyph = row.glyph,
-                    kind = routeWarningKindText(row.glyph, strings),
-                    detail = routeWarningDetail(row.glyph, profile, strings),
-                    distance = UnitText.distance(row.distanceAlongRouteMeters, units, strings, locale),
+                    glyph = glyph,
+                    kind = if (stretch.size == 1) kind else "$kind ×${stretch.size}",
+                    detail = routeWarningDetail(glyph, profile, strings),
+                    distance = ends.joinToString(DISTANCE_RANGE_SEPARATOR),
                 )
             },
         back = strings.resolve(BACK_KEY),
     )
+
+/**
+ * Warnings of one kind that follow each other with nothing else between them, as
+ * one entry: a walk along a tram street meets a crossing at every corner, and a
+ * row for each would bury the steps and the ford.
+ */
+private fun warningStretches(warnings: List<RouteWarningRow>): List<List<RouteWarningRow>> =
+    warnings.fold(emptyList()) { stretches, row ->
+        val last = stretches.lastOrNull()
+        if (last?.first()?.glyph == row.glyph) stretches.dropLast(1) + listOf(last + row) else stretches + listOf(listOf(row))
+    }
 
 internal fun routeWarningKindText(
     glyph: RouteWarningGlyph,

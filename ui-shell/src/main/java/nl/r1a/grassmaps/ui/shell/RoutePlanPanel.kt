@@ -286,6 +286,7 @@ fun RoutePlanPanel(
                 RoutePlanSection.Warnings -> {
                     RouteWarningsSection(
                         state = state,
+                        time = time,
                         warnings = warnings,
                         strings = strings,
                         units = units,
@@ -432,6 +433,7 @@ private fun RouteChartSection(
 @Composable
 private fun RouteWarningsSection(
     state: RoutePlanState,
+    time: RoutePreviewTime?,
     warnings: List<RouteWarningRow>,
     strings: Strings,
     units: UnitSystem,
@@ -446,7 +448,7 @@ private fun RouteWarningsSection(
             content =
                 routeWarningsSheetContent(
                     profile = state.profile,
-                    durationSeconds = selected.durationSeconds,
+                    durationSeconds = canonicalDurationSeconds(selected, time),
                     distanceMeters = selected.distanceMeters,
                     warnings = warnings,
                     strings = strings,

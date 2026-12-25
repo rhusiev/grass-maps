@@ -72,6 +72,24 @@ class RouteWarningsContentTest {
     }
 
     @Test
+    fun warningsOfOneKindInARowReadAsOneStretch() {
+        val rows =
+            listOf(
+                row(RouteWarningGlyph.TramLevelCrossing, 340.0),
+                row(RouteWarningGlyph.TramLevelCrossing, 399.0),
+                row(RouteWarningGlyph.TramLevelCrossing, 578.0),
+                row(RouteWarningGlyph.Steps, 633.0),
+                row(RouteWarningGlyph.TramLevelCrossing, 2010.0),
+                row(RouteWarningGlyph.TramLevelCrossing, 2020.0),
+            )
+
+        val content = routeWarningsSheetContent(RouteProfile.Walk, 900.0, 3000.0, rows, MapStrings(ENGLISH, ENGLISH_PLURALS))
+
+        assertEquals(listOf("Tram crossing ×3", "Steps", "Tram crossing ×2"), content.rows.map { row -> row.kind })
+        assertEquals(listOf("340 m – 578 m", "633 m", "2.0 km"), content.rows.map { row -> row.distance })
+    }
+
+    @Test
     fun theWarningsSheetUsesTheActiveUnitSystem() {
         val content =
             routeWarningsSheetContent(

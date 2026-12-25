@@ -219,6 +219,7 @@ fun RoutePlanPanel(
             )
         },
     ) {
+        val alternatives = routeAlternativeCards(state, strings, times, alternativeAscentMeters, units)
         layout.sections.forEach { section ->
             when (section) {
                 RoutePlanSection.EditableHeader -> {
@@ -256,8 +257,11 @@ fun RoutePlanPanel(
                             icon = modeIcon(state.profile),
                             strings = strings,
                             detailed = view == RoutePlanSheetView.Details,
-                            // Beside alternatives every card names its own climb.
-                            climb = alternativeAscentMeters[0].takeIf { state.options.size == 1 }?.let { climbText(it, units, strings) },
+                            // Alternatives name their climbs only where these tell them apart.
+                            climb =
+                                alternativeAscentMeters[state.selectedIndex]
+                                    ?.takeIf { state.options.size == 1 || alternatives.none { card -> card.ascent != null } }
+                                    ?.let { climbText(it, units, strings) },
                             onSave = onSave,
                         )
                     }
@@ -265,7 +269,7 @@ fun RoutePlanPanel(
 
                 RoutePlanSection.Alternatives -> {
                     RouteAlternativesSection(
-                        cards = routeAlternativeCards(state, strings, times, alternativeAscentMeters, units),
+                        cards = alternatives,
                         profile = state.profile,
                         strings = strings,
                         onSelectAlternative = onSelectAlternative,

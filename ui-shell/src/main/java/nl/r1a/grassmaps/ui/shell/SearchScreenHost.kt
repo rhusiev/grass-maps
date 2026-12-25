@@ -110,8 +110,8 @@ private val SEARCH_EXPANDED_ANCHOR: Alignment = Alignment.BottomCenter
  * the screen never turns downloads or online search on by itself.
  *
  * [strings] names a row's kind; a host without it leaves the kind out.
- * [distanceOrigin] is where the user is, and the map centre stands in for it
- * until a fix arrives. A list of [resultLimit] rows was cut off there, so its
+ * [distanceOrigin] is where the user is. Without it no row names a distance.
+ * A list of [resultLimit] rows was cut off there, so its
  * header does not call them all the matches there are.
  *
  * [openStates] holds the open state of the hits whose hours are known. With any,
@@ -199,7 +199,7 @@ fun SearchScreenHost(
             labels = labels,
             online = onlineNotice,
             onlineStopped = onlineStopped,
-            origin = distanceOrigin ?: camera.center,
+            origin = distanceOrigin,
             openStates = openStates,
             openNow = openNow,
         )
@@ -884,7 +884,7 @@ internal fun SearchCategoryIconKey.markerFill(): Color = tint(LightShellColors)
 
 private fun secondaryStyle(colors: ShellColors): TextStyle = TextStyle(color = colors.muted, fontSize = DETAIL_FONT_SP.sp)
 
-private const val FACTS_BESIDE_MAX_FONT_SCALE = 1.3f
+internal const val FACTS_BESIDE_MAX_FONT_SCALE = 1.3f
 private const val LINE_SEPARATOR = " · "
 private const val WEIGHT_ONE = 1f
 private const val RECENT_LIMIT = 6

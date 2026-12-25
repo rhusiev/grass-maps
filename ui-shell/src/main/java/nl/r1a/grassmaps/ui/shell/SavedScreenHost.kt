@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -561,6 +562,8 @@ private fun SavedPlace(
 ) {
     val colors = LocalShellColors.current
     val selected = place.id == actions.selectedPlace
+    // Beside large text the distance column breaks the name inside its words.
+    val factsBelow = LocalDensity.current.fontScale > FACTS_BESIDE_MAX_FONT_SCALE
     Row(
         modifier =
             Modifier
@@ -590,12 +593,12 @@ private fun SavedPlace(
             Column(modifier = Modifier.weight(ListChromeMetrics.WEIGHT_ONE)) {
                 BasicText(text = place.name, style = bodyStyle())
                 place.detail?.let { detail -> BasicText(text = detail, style = noteStyle()) }
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                actions.distance(place)?.let { distance ->
-                    BasicText(text = distance, style = bodyStyle().copy(fontWeight = FontWeight.SemiBold))
+                if (factsBelow) {
+                    SavedPlaceFacts(place, actions)
                 }
-                place.special?.let { special -> BasicText(text = special, style = noteStyle()) }
+            }
+            if (!factsBelow) {
+                Column(horizontalAlignment = Alignment.End) { SavedPlaceFacts(place, actions) }
             }
         }
         IconButton(
@@ -609,6 +612,19 @@ private fun SavedPlace(
     if (selected) {
         actions.placeActions(place)
     }
+}
+
+/** How far a saved place is and what is special about it, one fact per line. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun SavedPlaceFacts(
+    place: SavedPlaceRow,
+    actions: SavedRowActions,
+) {
+    actions.distance(place)?.let { distance ->
+        BasicText(text = distance, style = bodyStyle().copy(fontWeight = FontWeight.SemiBold))
+    }
+    place.special?.let { special -> BasicText(text = special, style = noteStyle()) }
 }
 
 /**

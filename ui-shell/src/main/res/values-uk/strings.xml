@@ -813,7 +813,7 @@
     <string name="map_sheet_widgets_add">Додати</string>
     <string name="map_sheet_widgets_add_description">Додати віджет</string>
     <string name="map_sheet_saved_all">Усі</string>
-    <string name="map_sheet_saved_all_description">Відкрити все збережене, %1$d</string>
+    <string name="map_sheet_saved_all_description">Відкрити все збережене</string>
     <string name="map_sheet_saved_empty">Ще нічого не збережено</string>
     <string name="map_sheet_track_length">трек %1$s</string>
     <string name="map_sheet_saved_title">Збережене</string>

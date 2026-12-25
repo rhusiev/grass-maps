@@ -258,8 +258,8 @@ private fun RowScope.LayerStyleThumbnail(
                     LayerStyleRadio(row.selected)
                 }
             }
-            LayerLabel(row.name, colors.ink, align = TextAlign.Center)
-            LayerLabel(row.hint, colors.muted, align = TextAlign.Center)
+            FittedTileText(row.name, colors.ink, LABEL_FONT_SP.toFloat(), textAlign = TextAlign.Center)
+            FittedTileText(row.hint, colors.muted, LABEL_FONT_SP.toFloat(), textAlign = TextAlign.Center)
         }
     }
 }

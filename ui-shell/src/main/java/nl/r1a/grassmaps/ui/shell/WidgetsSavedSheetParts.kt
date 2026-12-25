@@ -37,6 +37,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
@@ -261,11 +262,12 @@ internal fun fitFontSp(
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun FittedTileText(
+internal fun FittedTileText(
     text: String,
     color: Color,
     fontSizeSp: Float,
     fontWeight: FontWeight? = null,
+    textAlign: TextAlign = TextAlign.Start,
 ) {
     var availablePx by remember { mutableIntStateOf(0) }
     val measurer = rememberTextMeasurer()
@@ -274,6 +276,7 @@ private fun FittedTileText(
             color = color,
             fontSize = fontSizeSp.sp,
             fontWeight = fontWeight,
+            textAlign = textAlign,
             lineBreak = LineBreak.Paragraph,
         )
     val word = longestWord(text)

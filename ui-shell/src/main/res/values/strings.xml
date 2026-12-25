@@ -770,7 +770,7 @@
     <string name="map_sheet_widgets_add">Add</string>
     <string name="map_sheet_widgets_add_description">Add a widget</string>
     <string name="map_sheet_saved_all">All</string>
-    <string name="map_sheet_saved_all_description">Open all saved, %1$d</string>
+    <string name="map_sheet_saved_all_description">Open all saved</string>
     <string name="map_sheet_saved_empty">Nothing saved yet</string>
     <string name="map_sheet_track_length">%1$s track</string>
     <string name="map_sheet_saved_title">Saved</string>

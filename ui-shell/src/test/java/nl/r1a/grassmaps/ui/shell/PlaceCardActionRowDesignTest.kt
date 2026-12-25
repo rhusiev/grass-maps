@@ -8,8 +8,6 @@ import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -126,17 +124,17 @@ class PlaceCardActionRowDesignTest {
     }
 
     @Test
-    fun onlyTheSavedStateHasNoTapEffect() {
+    fun theSavedStateOpensTheSavedPlacesInsteadOfSavingAgain() {
         var saves = 0
-        val effect = { action: PlaceCardTileAction -> tileEffect(PlaceCardTile(action, "label"), { saves += 1 }, {}) }
+        var opened = 0
+        val tap = { action: PlaceCardTileAction ->
+            tileEffect(PlaceCardTile(action, "label"), { saves += 1 }, { opened += 1 }, {}).invoke()
+        }
 
-        effect(PlaceCardTileAction.Save)?.invoke()
-        assertEquals(1, saves)
-        assertNull(effect(PlaceCardTileAction.Saved))
-        assertNotNull(effect(PlaceCardTileAction.Share))
-        val tile = host.substringAfter("private fun Tile(").substringBefore("// ShellIcons has no")
-        val inert = tile.substringAfter("if (onClick == null) {").substringBefore("} else {")
-        assertFalse("the saved state still looks or acts like a button", inert.contains("background(") || inert.contains("clickable("))
+        tap(PlaceCardTileAction.Save)
+        assertEquals(1 to 0, saves to opened)
+        tap(PlaceCardTileAction.Saved)
+        assertEquals(1 to 1, saves to opened)
     }
 
     @Test

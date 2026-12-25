@@ -77,7 +77,7 @@ import nl.r1a.grassmaps.plugin.ui.api.inkOn
  * stores it as a favourite. [origin] is the last known position; with the place
  * point it gives the distance and the time in [profile]'s pace (T-0612).
  * [modeIcon] is that profile's glyph. [saved] is whether the library holds the
- * place now: its tile is then a state that cannot be tapped.
+ * place now: its tile then names that state and runs [onOpenSaved].
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -95,6 +95,7 @@ fun PlaceCardHost(
     onAction: (PlaceCardLink) -> Unit = {},
     onRoute: () -> Unit = {},
     onSave: () -> Unit = {},
+    onOpenSaved: () -> Unit = {},
 ) {
     val colors = LocalShellColors.current
     val content = card?.let { placeCardContent(it, strings, saved) } ?: return
@@ -122,7 +123,9 @@ fun PlaceCardHost(
             Tiles(
                 tiles = sheet.tiles,
                 colors = colors,
+                openSavedLabel = strings.resolve(OPEN_SAVED_KEY),
                 onSave = onSave,
+                onOpenSaved = onOpenSaved,
                 onAction = onAction,
             )
             RouteButton(label = sheet.routeLabel, fill = routeProfileColor(profile), colors = colors) {
@@ -419,15 +422,17 @@ private fun RouteButton(
 /**
  * The row of Save, Share and Open tiles above the pinned Route action, each an
  * icon over its label. The labels share one size, which shrinks only when the
- * longest overruns its tile. The saved state keeps its slot without the fill
- * and the tap, so it does not read as a button.
+ * longest overruns its tile. The saved state keeps the slot of Save and opens
+ * the saved places.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun Tiles(
     tiles: List<PlaceCardTile>,
     colors: ShellColors,
+    openSavedLabel: String,
     onSave: () -> Unit,
+    onOpenSaved: () -> Unit,
     onAction: (PlaceCardLink) -> Unit,
 ) {
     if (tiles.isEmpty()) {
@@ -452,22 +457,24 @@ private fun Tiles(
                     colors = colors,
                     labelStyle = style.copy(fontSize = fittedSp.sp),
                     modifier = Modifier.weight(1f),
-                    onClick = tileEffect(tile, onSave, onAction),
+                    openSavedLabel = openSavedLabel,
+                    onClick = tileEffect(tile, onSave, onOpenSaved, onAction),
                 )
             }
         }
     }
 }
 
-/** What a tap on [tile] runs; null for the saved state, which is not a control. */
+/** What a tap on [tile] runs. */
 internal fun tileEffect(
     tile: PlaceCardTile,
     onSave: () -> Unit,
+    onOpenSaved: () -> Unit,
     onAction: (PlaceCardLink) -> Unit,
-): (() -> Unit)? =
+): () -> Unit =
     when (tile.action) {
         PlaceCardTileAction.Save -> onSave
-        PlaceCardTileAction.Saved -> null
+        PlaceCardTileAction.Saved -> onOpenSaved
         PlaceCardTileAction.Share, PlaceCardTileAction.Open -> { -> tile.link?.let(onAction) ?: Unit }
     }
 
@@ -483,23 +490,20 @@ private fun Tile(
     tile: PlaceCardTile,
     colors: ShellColors,
     labelStyle: TextStyle,
+    openSavedLabel: String,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
 ) {
+    val saved = tile.action == PlaceCardTileAction.Saved
     Column(
         modifier =
             modifier
                 .heightIn(min = TILE_TARGET_DP.dp)
-                .then(
-                    if (onClick == null) {
-                        // TalkBack speaks the state when the save succeeds.
-                        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-                    } else {
-                        Modifier
-                            .background(colors.soft, RoundedCornerShape(TILE_CORNER_DP.dp))
-                            .clickable(role = Role.Button, onClick = onClick)
-                    },
-                ).padding(TILE_PADDING_DP.dp),
+                .background(colors.soft, RoundedCornerShape(TILE_CORNER_DP.dp))
+                .clickable(role = Role.Button, onClickLabel = openSavedLabel.takeIf { saved }, onClick = onClick)
+                // TalkBack speaks the state when the save succeeds.
+                .semantics { if (saved) liveRegion = LiveRegionMode.Polite }
+                .padding(TILE_PADDING_DP.dp),
         verticalArrangement = Arrangement.spacedBy(TILE_ICON_GAP_DP.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -598,6 +602,7 @@ private fun ImageVector.Builder.stroked(
 
 private const val CLOSE_DESCRIPTION = "place_card_close"
 private const val PANE_TITLE_KEY = "place_card_pane_title"
+private const val OPEN_SAVED_KEY = "map_sheet_saved_all_description"
 private const val COPY_DESCRIPTION = "share.copy_coordinates"
 private const val NEXT_NOTATION_KEY = "place_card_coordinate_next"
 private const val LABELLED_KEY = "place_card_labelled"

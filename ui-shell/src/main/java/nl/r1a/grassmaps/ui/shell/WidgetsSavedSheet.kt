@@ -108,7 +108,7 @@ private fun SavedSection(
             modifier = Modifier.onSizeChanged { heights.savedHeading = it.height },
             title = stringResource(R.string.map_sheet_saved_title),
             action = stringResource(R.string.map_sheet_saved_all),
-            actionDescription = stringResource(R.string.map_sheet_saved_all_description, saved.allCount),
+            actionDescription = stringResource(R.string.map_sheet_saved_all_description),
             onAction = actions.onOpenAllSaved,
         )
         if (saved.tiles.isEmpty()) {

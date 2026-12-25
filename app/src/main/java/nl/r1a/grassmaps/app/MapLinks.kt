@@ -3,6 +3,7 @@ package nl.r1a.grassmaps.app
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.getAndUpdate
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.host.MapHost
 import nl.r1a.grassmaps.plugin.api.model.CameraUpdate
@@ -34,6 +35,8 @@ class MapLinks(
      */
     private val pending = MutableStateFlow<CameraUpdate?>(null)
 
+    private val linkedPlace = MutableStateFlow<LinkTarget.Point?>(null)
+
     /** Moves for the screen to apply; each emission is taken exactly once. */
     val pendingMoves: Flow<CameraUpdate> = pending.filterNotNull()
 
@@ -57,6 +60,7 @@ class MapLinks(
             }
 
             is LinkResult.Success -> {
+                linkedPlace.value = (result.target as? LinkTarget.Point)?.takeIf { uri.startsWith(GEO_SCHEME, ignoreCase = true) }
                 queue(result.target)
                 result
             }
@@ -99,6 +103,12 @@ class MapLinks(
         }
     }
 
+    /**
+     * The point the newest `geo:` link names, handed out once, so the screen can
+     * mark it. An osm.org address names a view of the map, not a point in it.
+     */
+    fun takeLinkedPlace(): LinkTarget.Point? = linkedPlace.getAndUpdate { null }
+
     private fun queue(target: LinkTarget) {
         when (target) {
             is LinkTarget.Point -> {
@@ -122,6 +132,8 @@ class MapLinks(
     private fun clampZoom(zoom: Double?): Double? = zoom?.coerceIn(MIN_LINK_ZOOM, MAX_LINK_ZOOM)
 
     private companion object {
+        const val GEO_SCHEME = "geo:"
+
         /** The zoom range the map itself accepts; a link outside it is clamped. */
         const val MIN_LINK_ZOOM = 1.0
         const val MAX_LINK_ZOOM = 20.0

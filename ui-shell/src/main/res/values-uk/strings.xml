@@ -13,6 +13,9 @@
     <string name="place_card_saved">Збережено</string>
     <string name="place_card_share">Поділитися</string>
     <string name="place_card_open_action">Відкрити в…</string>
+    <string name="place_card_point">Точка на мапі</string>
+    <string name="place_card_copied">Скопійовано</string>
+    <string name="place_card_action_failed">На телефоні немає застосунку, який це відкриє</string>
     <string name="place_card_time_estimate">≈ %1$s</string>
     <string name="place_card_closes">до %1$s</string>
     <string name="place_card_opens">відчиняється о %1$s</string>

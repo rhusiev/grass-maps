@@ -100,8 +100,7 @@ enum class PlaceSource {
  * [isCoordinate] marks a row the caller typed as a coordinate rather than a
  * place the index found (T-0206). Such a row is a point: [kind] is empty, there
  * is no [address] or [brand], and [PlaceProvider.details] has no record behind
- * its [id]. The shell moves the map to [position] and does not open a place
- * card for it.
+ * its [id]. The shell opens a card that holds the point alone.
  */
 data class PlaceHit(
     val id: String,

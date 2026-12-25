@@ -163,6 +163,7 @@ import nl.r1a.grassmaps.plugin.api.model.FavouritePointSummary
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.PlaceCard
+import nl.r1a.grassmaps.plugin.api.model.PlaceCardAction
 import nl.r1a.grassmaps.plugin.api.model.ProfileId
 import nl.r1a.grassmaps.plugin.api.model.ProfilesState
 import nl.r1a.grassmaps.plugin.api.model.RouteHistoryEntry
@@ -926,6 +927,8 @@ private fun MapContent(
             val linkOutcome = container.links.applyPending(surface.host)
             if (linkOutcome is Outcome.Failure) {
                 Toast.makeText(context, R.string.link_not_opened, Toast.LENGTH_LONG).show()
+            } else {
+                container.links.takeLinkedPlace()?.let { place -> PlaceCardSession.show(pointCard(place.point, place.label)) }
             }
         }
     }
@@ -986,8 +989,11 @@ private fun MapContent(
     val layoutSheetLabels = remember(strings) { layoutSheetLabels(strings) }
     var distance by remember { mutableStateOf<DistanceReadout?>(null) }
     val shownCard by PlaceCardSession.card.collectAsState()
-    // A place without a name is saved and routed to under its category.
-    val placeCard = remember(shownCard, strings) { shownCard?.run { copy(name = if (saved) name else placeTitle(name, kind, strings)) } }
+    // A place without a name is saved and routed to under its category, a bare point as a point on the map.
+    val placeCard =
+        remember(shownCard, strings) {
+            shownCard?.run { copy(name = if (saved) name else placeTitle(name, kind, strings) ?: strings.resolve(POINT_TITLE_KEY)) }
+        }
     val listsVisible by FavouritesListsSession.visible.collectAsState()
     val downloadsVisible by DownloadsScreenSession.visible.collectAsState()
     val libraryVisible by TrackLibraryScreen.visible.collectAsState()
@@ -1692,14 +1698,11 @@ private fun MapContent(
             // The other results stay on the map under the card.
             searchExpanded = false
             scope.launch {
-                // An opened card moves the map itself.
+                // An opened card moves the map itself. A coordinate row has no
+                // record behind it, so its card holds the point alone (T-0206).
                 if (hit != null && hit.isCoordinate) {
-                    surface.host.animateCamera(CameraUpdate(center = hit.position)).onFailure { error ->
-                        Log.w(TAG, "search result camera move failed: $error")
-                    }
+                    PlaceCardSession.show(pointCard(hit.position))
                 }
-                // A coordinate row is a point, not a place: there is no card
-                // behind it, so the map moves and no card is opened (T-0206).
                 // An online row has no offline record either, so its card is
                 // built from the hit itself and makes no details call (T-0212).
                 // An offline card opens the section that produced the hit,
@@ -1743,6 +1746,11 @@ private fun MapContent(
                         onSelect = selectHit,
                     )
                 }
+                if (!navigationActive) {
+                    // The selected point keeps its pin after its card closes, as long as its distance shows.
+                    val pinned = placeCard ?: selectedPoint?.takeUnless { plannerSheetShown }?.let { remember(it) { pointCard(it) } }
+                    pinned?.let { MapPlacePin(surface, it, viewport, screenOffset) }
+                }
             },
             distanceByTap = container.distanceByTap,
             onDistanceMeasured = { meters -> distance = MapDistance.readout(meters) },
@@ -1750,6 +1758,10 @@ private fun MapContent(
                 val role = plan.pickingRole
                 if (role == null) {
                     container.selectedPoint.select(point)
+                    // The planner's sheet and guidance have no room for a card.
+                    if (!navigationActive && !plannerSheetShown) {
+                        PlaceCardSession.show(pointCard(point))
+                    }
                 } else {
                     scope.launch { setPlanPoint(container, role, point, label = null) }
                 }
@@ -1846,6 +1858,7 @@ private fun MapContent(
                 strings = strings,
                 units = units,
                 isEditing = isEditing,
+                pointShown = placeCard == null,
                 onOpenPicker = { layoutSheet = LayoutSheetOpen(MapLayoutTab.Widgets) },
                 modifier =
                     Modifier
@@ -2244,7 +2257,6 @@ private fun MapContent(
         }
         if (!navigationActive) {
             BackHandler(enabled = placeCard != null) { PlaceCardSession.hide() }
-            placeCard?.let { MapPlacePin(surface, it, viewport, screenOffset) }
             PlaceCardHost(
                 card = placeCard,
                 strings = strings,
@@ -2258,8 +2270,18 @@ private fun MapContent(
                 units = units,
                 onClose = { PlaceCardSession.hide() },
                 onAction = { link ->
-                    container.platformActions.launch(link).onFailure { error ->
-                        Log.w(TAG, "place card action ${link.action} failed: $error")
+                    when (val launched = container.platformActions.launch(link)) {
+                        is Outcome.Failure -> {
+                            Log.w(TAG, "place card action ${link.action} failed: ${launched.error}")
+                            Toast.makeText(context, strings.resolve(PLACE_ACTION_FAILED_KEY), Toast.LENGTH_LONG).show()
+                        }
+
+                        is Outcome.Success -> {
+                            // From Android 13 the system itself confirms a copy.
+                            if (link.action == PlaceCardAction.COPY_COORDINATES && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                Toast.makeText(context, strings.resolve(PLACE_COPIED_KEY), Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                 },
                 onRoute = {
@@ -2267,6 +2289,8 @@ private fun MapContent(
                     val position = place?.position
                     if (position != null) {
                         PlaceCardSession.hide()
+                        // The point is the plan's destination now.
+                        if (position == selectedPoint) container.selectedPoint.clear()
                         // The card timed the walk from this fix, so the plan starts there.
                         // The destination goes first: one undo then asks for another start.
                         val from = lastFix?.position
@@ -3403,6 +3427,11 @@ private fun MapPlacePin(
     val camera by surface.host.camera.collectAsState()
     PlacePin(card = card, camera = camera, viewport = viewport, anchorOffset = anchorOffset)
 }
+
+/** The title of a card with neither a name nor a category. */
+private const val POINT_TITLE_KEY = "place_card_point"
+private const val PLACE_COPIED_KEY = "place_card_copied"
+private const val PLACE_ACTION_FAILED_KEY = "place_card_action_failed"
 
 private suspend fun centerOnSaved(
     surface: MapSurface,

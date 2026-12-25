@@ -13,6 +13,9 @@
     <string name="place_card_saved">Saved</string>
     <string name="place_card_share">Share</string>
     <string name="place_card_open_action">Open in…</string>
+    <string name="place_card_point">Point on the map</string>
+    <string name="place_card_copied">Copied</string>
+    <string name="place_card_action_failed">No app on this phone can open this</string>
     <string name="place_card_time_estimate">≈ %1$s</string>
     <string name="place_card_closes">closes %1$s</string>
     <string name="place_card_opens">opens %1$s</string>

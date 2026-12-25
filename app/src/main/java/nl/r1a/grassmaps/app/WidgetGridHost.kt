@@ -40,13 +40,16 @@ internal fun WidgetGridHost(
     strings: Strings,
     units: UnitSystem,
     isEditing: Boolean,
+    pointShown: Boolean,
     onOpenPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val controller = rememberActiveWidgetController(container)
     val state by controller.state.collectAsState()
     val showsEdit = isEditing && state.isEditable
-    val cells = rememberWidgetCells(container, strings, state.layout, showsEdit, units)
+    // An open place card says how far its own place is; a second distance beside it, to another point, misleads.
+    val layout = if (pointShown || showsEdit) state.layout else state.layout.remove(GridWidget.SelectedPoint)
+    val cells = rememberWidgetCells(container, strings, layout, showsEdit, units)
     WidgetGrid(
         cells = cells,
         isEditing = showsEdit,

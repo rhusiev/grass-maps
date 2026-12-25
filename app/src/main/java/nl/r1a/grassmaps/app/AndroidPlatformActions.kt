@@ -3,6 +3,7 @@ package nl.r1a.grassmaps.app
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -105,8 +106,19 @@ class AndroidPlatformActions(
         if (!isAllowedScheme(parsed.scheme)) {
             return Outcome.Failure(AppError.Unsupported)
         }
-        return launch(Intent(Intent.ACTION_VIEW, parsed))
+        val view = Intent(Intent.ACTION_VIEW, parsed)
+        return launch(if (parsed.scheme.equals(GEO_SCHEME, ignoreCase = true)) otherMapApps(view) else view)
     }
+
+    /**
+     * Grass Maps opens `geo:` links itself. Without the exclusion, "Open in" on
+     * a phone with no other map app, or with this one as the default, would
+     * lead back to this screen.
+     */
+    private fun otherMapApps(view: Intent): Intent =
+        Intent
+            .createChooser(view, null)
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(appContext, MainActivity::class.java)))
 
     private fun writeShareCopy(file: PlatformFile): Outcome<File> =
         try {
@@ -158,6 +170,7 @@ class AndroidPlatformActions(
     private companion object {
         const val CLIP_LABEL = "Grass Maps coordinates"
         const val MIME_TEXT = "text/plain"
+        const val GEO_SCHEME = "geo"
         const val COPY_FAILED = "platform.copy"
         const val SHARE_FAILED = "platform.share_file"
         const val SHARE_DIRECTORY = "shared-tracks"

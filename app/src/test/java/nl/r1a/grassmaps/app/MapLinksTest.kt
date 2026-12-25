@@ -46,6 +46,20 @@ class MapLinksTest {
         }
 
     @Test
+    fun aGeoLinkNamesAPlaceOnceAndAnOsmViewNamesNone() {
+        val links = links(MapSessionHolder())
+
+        links.submit("geo:0,0?q=49.821740,24.023910(Camp)")
+        val place = links.takeLinkedPlace()
+        assertEquals(GeoPoint(49.821740, 24.023910), place?.point)
+        assertEquals("Camp", place?.label)
+        assertNull(links.takeLinkedPlace())
+
+        links.submit("https://www.openstreetmap.org/#map=15/49.84/24.03")
+        assertNull(links.takeLinkedPlace())
+    }
+
+    @Test
     fun aLinkArrivingWhileTheSurfaceIsBoundMovesTheCameraImmediately() =
         runTest {
             val session = MapSessionHolder()

@@ -1358,7 +1358,9 @@ unit tests and the pointer loop is unexercised on a device.
 A one-finger long press selects the map point under the finger (T-0112): the
 finger must stay within the 12 dp touch slop for 500 ms, and a second finger or
 an early move produces no selection. `MapGestures` disables the library's own
-long-press binding for the same one-owner reason. The selection is
+long-press binding for the same one-owner reason. The press opens the card of
+that point, from which the user routes to it, saves or shares it; a pin marks the
+point until the selection ends. A `geo:` link opens the same card. The selection is
 process-scoped, so a recomposition or a rebuilt surface keeps it. The
 `point.info` plugin publishes the distance and the initial bearing (azimuth)
 from the current fix, or the map centre when there is no fix, to the selected
@@ -3120,8 +3122,8 @@ A coordinate typed into the search field is one result row at that point.
 opens a section, so the row appears on a device with no region installed and a
 point outside the installed region still shows and still moves the map. The
 row carries `isCoordinate` and no category, address or brand: nothing about it
-comes from an index, so `details` has no record behind its id and the shell
-moves the camera instead of opening a card. The parser reads decimal, DMS and
+comes from an index, so `details` has no record behind its id. The shell opens
+the card of a bare point, with the coordinates and the actions that need no record. The parser reads decimal, DMS and
 DDM with explicit signs or hemisphere letters, as a prefix or a suffix, with
 symbols or plain spaces. `test-data/search/coordinate-notations.tsv` lists the
 accepted notations and the near misses that must stay refused: three numbers, a

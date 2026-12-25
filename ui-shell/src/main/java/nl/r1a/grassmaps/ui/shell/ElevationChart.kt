@@ -311,17 +311,20 @@ fun ElevationChart(
             }
         } else {
             BasicText(text = content.title.uppercase(locale), style = sectionStyle(palette))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
-                verticalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
-            ) {
-                content.axes.forEach { chip ->
-                    ElevationChip(
-                        label = chip.label,
-                        selected = chip.selected,
-                        palette = palette,
-                        onClick = { onAxis(chip.axis) },
-                    )
+            // One axis is no choice: a line without times has only its distance.
+            if (content.axes.size > 1) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
+                    verticalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
+                ) {
+                    content.axes.forEach { chip ->
+                        ElevationChip(
+                            label = chip.label,
+                            selected = chip.selected,
+                            palette = palette,
+                            onClick = { onAxis(chip.axis) },
+                        )
+                    }
                 }
             }
             if (showColour) {

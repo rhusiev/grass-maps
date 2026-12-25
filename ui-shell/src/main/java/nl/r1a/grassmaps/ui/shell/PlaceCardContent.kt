@@ -223,7 +223,12 @@ fun placeCardContent(
         iconKey = if (card.saved) SearchCategoryIconKey.Pin else searchCategoryIconKey(card.kind),
         contacts = card.contacts.rows(strings),
         accessibility = card.accessibility.rows(strings),
-        attributes = card.attributes.withCodesInWords(strings).rows(strings),
+        // A chain shop's brand is usually its name, which the title already says.
+        attributes =
+            card.attributes
+                .filterNot { entry -> (entry.value as? PlaceCardValue.Text)?.text?.equals(card.name, ignoreCase = true) == true }
+                .withCodesInWords(strings)
+                .rows(strings),
         coordinates = card.coordinates.rows(strings),
         shortcuts = card.shortcuts.shortcutRows(strings),
         saved = saved,

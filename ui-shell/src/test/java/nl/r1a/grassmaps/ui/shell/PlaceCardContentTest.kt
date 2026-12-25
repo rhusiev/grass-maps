@@ -21,6 +21,18 @@ import java.util.Locale
  */
 class PlaceCardContentTest {
     @Test
+    fun aBrandThatRepeatsTheNameIsNotAnotherRow() {
+        fun rows(name: String) =
+            placeCardContent(
+                PlaceCard(name = name, attributes = listOf(entry(Keys.ATTRIBUTE_BRAND, PlaceCardValue.Text("АТБ")))),
+                MapStrings(RESOLVED),
+            ).attributes.map { it.value }
+
+        assertEquals(emptyList<String>(), rows("АТБ"))
+        assertEquals(listOf("АТБ"), rows("АТБ-Маркет"))
+    }
+
+    @Test
     fun everyPresentFieldBecomesARowInItsSection() {
         val card =
             PlaceCard(

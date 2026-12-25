@@ -4,9 +4,11 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.location.LocationManager
 import android.net.Uri
@@ -48,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -90,6 +93,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -1557,10 +1561,25 @@ private fun MapContent(
             centerOnSaved(surface, center, zoom)
         }
     }
+    val locationOn by rememberLocationOn(context)
+    LaunchedEffect(locationOn) {
+        if (locationOn) {
+            locationOffNotice = false
+        } else if (navigationActive) {
+            locationOffNotice = true
+        } else if (container.locationController.mode.value != CameraMode.Free) {
+            locationOffNotice = true
+            container.cameraModes.free().onFailure { error -> Log.w(TAG, "following not stopped: $error") }
+        }
+    }
     // T-0612: one Save path and one Start path. The planner sheet and the
     // read-only card over the map both call these lambdas, so neither view owns
     // a second action.
-    val planStart: () -> Unit = {
+    val planStart: () -> Unit = start@{
+        if (!isLocationOn(context)) {
+            locationOffNotice = true
+            return@start
+        }
         scope.launch {
             val selected = plan.selected
             if (selected == null) {
@@ -1815,6 +1834,11 @@ private fun MapContent(
                     cameraPanned = true
                     panSequence += 1
                     navigationCamera.onManualPan()
+                } else if (container.locationController.mode.value != CameraMode.Free) {
+                    // The user looks elsewhere; following would pull the map back at once.
+                    scope.launch {
+                        container.cameraModes.free().onFailure { error -> Log.w(TAG, "following not stopped: $error") }
+                    }
                 }
             },
             onTap = tap@{ point ->
@@ -2698,6 +2722,7 @@ private fun MapContent(
                 preferUkrainian = LocalConfiguration.current.locales[0].language == "uk",
                 warnings = warningRows,
                 chart = routeChart,
+                rangeStats = { range -> elevationChartSelection(routeProfile, range) },
                 onChartAxis = { axis -> chartAxis = axis },
                 times = routePreviewTimes,
                 alternativeAscentMeters = routeAscents,
@@ -2835,7 +2860,11 @@ private fun MapContent(
                     ),
                 dark = dark,
                 onSelect = { start -> followSheet = openFollowSheet.copy(selected = start) },
-                onStart = {
+                onStart = start@{
+                    if (!isLocationOn(context)) {
+                        locationOffNotice = true
+                        return@start
+                    }
                     scope.launch {
                         val route = openFollowSheet.track.followRoute(openFollowSheet.selected, followPositionNow())
                         if (route == null) {
@@ -4414,6 +4443,7 @@ private fun followButton(
                 label = context.getString(R.string.control_follow_label_follow),
                 contentDescription = context.getString(R.string.control_follow_description_follow),
                 icon = ControlIcon.Locate,
+                active = true,
             )
         }
 
@@ -4423,6 +4453,7 @@ private fun followButton(
                 label = context.getString(R.string.control_follow_label_heading),
                 contentDescription = context.getString(R.string.control_follow_description_heading),
                 icon = ControlIcon.Locate,
+                active = true,
             )
         }
     }
@@ -4989,6 +5020,32 @@ private fun LocationNotice(
                     .wrapContentHeight(),
         )
     }
+}
+
+/** Follows the phone's location switch while the screen is up. */
+@Composable
+private fun rememberLocationOn(context: Context): State<Boolean> {
+    val on = remember(context) { mutableStateOf(isLocationOn(context)) }
+    DisposableEffect(context) {
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    receiverContext: Context,
+                    intent: Intent,
+                ) {
+                    on.value = isLocationOn(context)
+                }
+            }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(LocationManager.MODE_CHANGED_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        on.value = isLocationOn(context)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    return on
 }
 
 /** Whether the phone's location switch is on, whatever this app may read. */

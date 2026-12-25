@@ -30,7 +30,7 @@
     <string name="control_follow_label_free">P</string>
     <string name="control_follow_description_free">Follow position</string>
     <string name="control_follow_label_follow">F</string>
-    <string name="control_follow_description_follow">Following your position. Tap for heading up.</string>
+    <string name="control_follow_description_follow">Following your position. Tap for heading up or to stop.</string>
     <string name="control_follow_label_heading">H</string>
     <string name="control_follow_description_heading">Heading up. Tap to stop following.</string>
     <string name="location_permission_denied">Location is off. Grass Maps needs it only to show where you are. You can turn it on for Grass Maps in Android settings.</string>

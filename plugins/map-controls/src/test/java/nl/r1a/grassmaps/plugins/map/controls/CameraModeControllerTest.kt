@@ -49,6 +49,16 @@ class CameraModeControllerTest {
         }
 
     @Test
+    fun withoutABearingTheCycleGoesFromFollowToFree() =
+        runTest {
+            val controller = controller(RecordingMapHost(), headingDegrees = null)
+            controller.onFix(fix(bearingDegrees = null, speedMetersPerSecond = 0.0))
+
+            assertEquals(Outcome.Success(CameraMode.Follow), controller.cycle())
+            assertEquals(Outcome.Success(CameraMode.Free), controller.cycle())
+        }
+
+    @Test
     fun freeLeavesFollowWithoutMovingToTheFix() =
         runTest {
             val host = RecordingMapHost()

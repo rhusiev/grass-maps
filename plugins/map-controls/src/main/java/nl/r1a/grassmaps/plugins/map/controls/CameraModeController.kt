@@ -48,8 +48,17 @@ class CameraModeController(
      */
     private var recenterPending: Boolean = true
 
-    /** Advances free -> follow -> heading -> free and returns the new mode. */
-    suspend fun cycle(): Outcome<CameraMode> = transition { current -> current.next() }
+    /**
+     * Advances free -> follow -> heading -> free and returns the new mode.
+     * Without a bearing heading would fall back to follow at once and the cycle
+     * would never leave it, so it is skipped.
+     */
+    suspend fun cycle(): Outcome<CameraMode> =
+        transition { current ->
+            val next = current.next()
+            val bearingMissing = latestFix?.let { headingFor(it) == null } ?: false
+            if (next == CameraMode.Heading && bearingMissing) next.next() else next
+        }
 
     /** Toggles between following and free, keeping heading out of the cycle. */
     suspend fun toggle(): Outcome<CameraMode> =

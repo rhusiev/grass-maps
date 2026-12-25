@@ -58,6 +58,8 @@ data class ControlButton(
     val label: String,
     val contentDescription: String,
     val icon: ControlIcon = ControlIcon.Text,
+    /** On, like the follow button while the map follows: drawn inverted, as a selected chip is. */
+    val active: Boolean = false,
 )
 
 /** The chrome text the shell needs but cannot resolve without app resources. */
@@ -147,6 +149,7 @@ fun MapControlBar(
                         onClick = { onInvoke(it.id) },
                         shape = CircleShape,
                         floating = true,
+                        active = it.active,
                     )
                 }
             }
@@ -242,6 +245,7 @@ private fun ArcRow(
                         onClick = { onInvoke(button.id) },
                         shape = CircleShape,
                         floating = true,
+                        active = button.active,
                     )
                 }
             }
@@ -339,11 +343,19 @@ fun MapQuickAccessButton(
         return
     }
     val shape = CircleShape
+    val active = button?.active == true
     val base =
         modifier
             .size(QUICK_ACCESS_SIZE_DP.dp)
             .then(if (isEditing) Modifier else Modifier.floatingSurface(colors, shape))
-            .background(if (button == null) colors.glass else colors.surface, shape)
+            .background(
+                when {
+                    button == null -> colors.glass
+                    active -> colors.ink
+                    else -> colors.surface
+                },
+                shape,
+            )
     Box(
         modifier =
             (
@@ -371,7 +383,11 @@ fun MapQuickAccessButton(
         } else {
             ShellIcon(
                 icon.imageVector(),
-                if (button == null) colors.muted else colors.ink,
+                when {
+                    button == null -> colors.muted
+                    active -> colors.surface
+                    else -> colors.ink
+                },
                 Modifier.size(ICON_SIZE_DP.dp),
             )
         }
@@ -389,6 +405,7 @@ private fun ActionBox(
     shape: RoundedCornerShape,
     wide: Boolean = false,
     floating: Boolean = false,
+    active: Boolean = false,
 ) {
     val colors = LocalShellColors.current
     val drawnShape = if (wide) RoundedCornerShape(BUTTON_CORNER_DP.dp) else shape
@@ -416,7 +433,7 @@ private fun ActionBox(
                 drawn
                     .then(if (floating) Modifier.floatingSurface(colors, drawnShape) else Modifier)
                     .alpha(if (enabled) 1f else DISABLED_ALPHA)
-                    .background(colors.surface, drawnShape),
+                    .background(if (active) colors.ink else colors.surface, drawnShape),
             contentAlignment = Alignment.Center,
         ) {
             if (icon == ControlIcon.Text) {
@@ -433,7 +450,7 @@ private fun ActionBox(
                     modifier = Modifier.clearAndSetSemantics {},
                 )
             } else {
-                ShellIcon(icon.imageVector(), colors.ink, Modifier.size(ICON_SIZE_DP.dp))
+                ShellIcon(icon.imageVector(), if (active) colors.surface else colors.ink, Modifier.size(ICON_SIZE_DP.dp))
             }
         }
     }

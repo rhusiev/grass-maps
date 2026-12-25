@@ -27,22 +27,22 @@ class FollowTrackContentTest {
     }
 
     @Test
-    fun theRowsAreThePlansThreeChoicesInTheDesignsOrderWithTheirWalk() {
+    fun theRowsAreThePlansThreeChoicesWithThePreselectedOneFirstAndTheirWalk() {
         val display = display()
 
         assertEquals(
-            listOf(TrackFollowStart.Start, TrackFollowStart.Reversed, TrackFollowStart.Nearest),
+            listOf(TrackFollowStart.Nearest, TrackFollowStart.Start, TrackFollowStart.Reversed),
             display.rows.map { it.start },
         )
         assertEquals(
-            listOf("From the start", "From the end, reversed", "From the nearest point"),
+            listOf("From the nearest point", "From the start", "From the end, reversed"),
             display.rows.map { it.label },
         )
         assertEquals(
             listOf(
+                "120 m to get there",
                 "1.4 km to get there",
                 "1.4 km to get there · the loop the other way",
-                "120 m to get there",
             ),
             display.rows.map { it.hint },
         )
@@ -55,9 +55,9 @@ class FollowTrackContentTest {
         assertEquals("4.7 mi · ↑719 ft", display.subtitle)
         assertEquals(
             listOf(
+                "394 ft to get there",
                 "4593 ft to get there",
                 "4593 ft to get there · the loop the other way",
-                "394 ft to get there",
             ),
             display.rows.map { it.hint },
         )
@@ -67,7 +67,7 @@ class FollowTrackContentTest {
     fun theNearestPointIsTheSelectedRowWhenTheSheetOpens() {
         val display = display()
 
-        assertEquals(listOf(false, false, true), display.rows.map { it.selected })
+        assertEquals(listOf(true, false, false), display.rows.map { it.selected })
         assertEquals(TrackFollowStart.Nearest, display.rows.single { it.selected }.start)
     }
 
@@ -75,7 +75,7 @@ class FollowTrackContentTest {
     fun theSelectedRowFollowsTheUsersChoice() {
         val display = display(selected = TrackFollowStart.Reversed)
 
-        assertEquals(listOf(false, true, false), display.rows.map { it.selected })
+        assertEquals(listOf(false, false, true), display.rows.map { it.selected })
     }
 
     @Test
@@ -113,11 +113,11 @@ class FollowTrackContentTest {
         assertEquals("Рухатися треком Znesinnia ridges", display.title)
         assertEquals("7,5 км · ↑219 м", display.subtitle)
         assertEquals(
-            listOf("Від початку", "Від кінця, у зворотному напрямку", "Від найближчої точки"),
+            listOf("Від найближчої точки", "Від початку", "Від кінця, у зворотному напрямку"),
             display.rows.map { it.label },
         )
         assertEquals(
-            listOf("1,4 км до старту", "1,4 км до старту · петля в інший бік", "120 м до старту"),
+            listOf("120 м до цього місця", "1,4 км до цього місця", "1,4 км до цього місця · петля в інший бік"),
             display.rows.map { it.hint },
         )
         assertEquals("Почати", display.startLabel)
@@ -199,8 +199,8 @@ class FollowTrackContentTest {
                 "follow_track_from_start" to "Від початку",
                 "follow_track_from_end_reversed" to "Від кінця, у зворотному напрямку",
                 "follow_track_from_nearest" to "Від найближчої точки",
-                "follow_track_to_get_there" to "%1\$s до старту",
-                "follow_track_to_get_there_loop" to "%1\$s до старту · петля в інший бік",
+                "follow_track_to_get_there" to "%1\$s до цього місця",
+                "follow_track_to_get_there_loop" to "%1\$s до цього місця · петля в інший бік",
                 "follow_track_start" to "Почати",
                 "follow_track_close" to "Закрити вибір старту",
                 "unit_distance_metres" to "%1\$s м",

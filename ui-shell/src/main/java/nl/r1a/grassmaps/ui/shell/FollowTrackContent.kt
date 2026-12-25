@@ -74,7 +74,9 @@ data class FollowTrackSheetDisplay(
 /**
  * The sheet's text for one plan. [distanceMeters] and [ascentMeters] are the
  * analysis engine's totals for the whole track, so a sheet opened from the
- * track card repeats the numbers the card already showed.
+ * track card repeats the numbers the card already showed. The preselected start
+ * stands first: at a large font the last row is below the fold, and Start would
+ * then act on a choice nobody sees.
  */
 fun followTrackSheetDisplay(
     plan: TrackFollowPlan,
@@ -95,7 +97,7 @@ fun followTrackSheetDisplay(
         title = strings.resolve(FOLLOW_TITLE_KEY, listOf(trackName)),
         subtitle = subtitleParts.joinToString(META_SEPARATOR),
         rows =
-            plan.options.map { option ->
+            plan.options.sortedByDescending { it.start == plan.defaultStart }.map { option ->
                 FollowTrackStartRow(
                     start = option.start,
                     label = strings.resolve(labelKey(option.start)),

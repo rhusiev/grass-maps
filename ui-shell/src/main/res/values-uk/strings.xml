@@ -363,8 +363,8 @@
     <string name="follow_track_from_start">Від початку</string>
     <string name="follow_track_from_end_reversed">Від кінця, у зворотному напрямку</string>
     <string name="follow_track_from_nearest">Від найближчої точки</string>
-    <string name="follow_track_to_get_there">%1$s до старту</string>
-    <string name="follow_track_to_get_there_loop">%1$s до старту · петля в інший бік</string>
+    <string name="follow_track_to_get_there">%1$s до цього місця</string>
+    <string name="follow_track_to_get_there_loop">%1$s до цього місця · петля в інший бік</string>
     <string name="follow_track_start">Почати</string>
     <string name="follow_track_close">Закрити вибір старту</string>
     <string name="track_library_title">Треки</string>

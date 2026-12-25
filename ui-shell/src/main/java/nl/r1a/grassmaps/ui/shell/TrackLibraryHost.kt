@@ -232,8 +232,17 @@ fun TrackLibraryHost(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
             ) {
-                if (content.undoMessage != null && rememberUndoShown(Triple(content.undoMessage, state.tracks, state.folders))) {
-                    UndoBar(message = content.undoMessage, undo = content.undo, colors = colors, onUndo = onUndo)
+                val notice = rememberUndoNotice(Triple(content.undoMessage, state.tracks, state.folders))
+                if (content.undoMessage != null && notice.shown) {
+                    UndoBar(
+                        message = content.undoMessage,
+                        undo = content.undo,
+                        colors = colors,
+                        onUndo = {
+                            notice.undone()
+                            onUndo()
+                        },
+                    )
                 }
                 if (selectedRow != null) {
                     SelectionBar(

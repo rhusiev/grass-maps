@@ -31,7 +31,6 @@ import kotlinx.coroutines.delay
 import nl.r1a.grassmaps.plugin.ui.api.ListChromeMetrics
 
 private const val UNDO_MESSAGE_MAX_LINES = 2
-private const val UNDO_SHOWN_MS = 10_000L
 private const val CORNER_DP = 14
 private const val PADDING_DP = 14
 private const val PILL_PADDING_DP = 8
@@ -74,17 +73,45 @@ internal fun ListActionButton(
 }
 
 /**
- * Whether an undo notice for [change] still shows: it leaves after
- * [UNDO_SHOWN_MS], and a new change or a new visit shows it again.
+ * The time an undo notice shows. It belongs to the action the user just did on
+ * this screen: it leaves after [UNDO_SHOWN_MS] or with Undo, and a later visit
+ * does not offer to reverse something the user has long moved on from.
  */
-@Composable
-internal fun rememberUndoShown(change: Any?): Boolean {
-    var shown by remember(change) { mutableStateOf(true) }
-    LaunchedEffect(change) {
-        delay(UNDO_SHOWN_MS)
+internal class UndoNotice {
+    var shown by mutableStateOf(false)
+        private set
+    private val openedNanos = System.nanoTime()
+    private var undoneNanos: Long? = null
+
+    /** The user pressed Undo; the change it makes needs no notice of its own. */
+    fun undone() {
         shown = false
+        undoneNanos = System.nanoTime()
     }
-    return shown
+
+    internal suspend fun changed() {
+        val now = System.nanoTime()
+        // The list's stored state arrives just after the screen opens, and it is no action.
+        val byUser = now - openedNanos > SETTLE_NANOS && undoneNanos.let { it == null || now - it > SETTLE_NANOS }
+        shown = byUser
+        if (byUser) {
+            delay(UNDO_SHOWN_MS)
+            shown = false
+        }
+    }
+
+    private companion object {
+        const val UNDO_SHOWN_MS = 10_000L
+        const val SETTLE_NANOS = 1_000_000_000L
+    }
+}
+
+/** The notice of the list whose content is [change]. */
+@Composable
+internal fun rememberUndoNotice(change: Any?): UndoNotice {
+    val notice = remember { UndoNotice() }
+    LaunchedEffect(change) { notice.changed() }
+    return notice
 }
 
 /**

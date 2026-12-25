@@ -193,7 +193,8 @@ internal fun SavedBottomControls(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp)) {
-        undo?.takeIf { rememberUndoShown(undoMessage to content.groups) }?.let { label ->
+        val notice = rememberUndoNotice(undoMessage to content.groups.flatMap { group -> (group.places + group.remaining).map { it.id } })
+        undo?.takeIf { notice.shown }?.let { label ->
             val shell = LocalShellColors.current
             ListUndoBar(
                 message = undoMessage,
@@ -201,7 +202,10 @@ internal fun SavedBottomControls(
                 background = shell.snackbarBackground,
                 ink = inkOn(shell.snackbarBackground, shell),
                 action = shell.snackbarAction,
-                onUndo = onUndo,
+                onUndo = {
+                    notice.undone()
+                    onUndo()
+                },
             )
         }
         SegmentedRow(rows = content.segments, onChoose = onChooseSegment)

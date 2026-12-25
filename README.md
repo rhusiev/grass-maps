@@ -1133,7 +1133,9 @@ Without a stored view it opens over the installed maps (`MapSources.cameraOver`)
 Lviv when a pack covers it, else the middle of the first oblast, else the world.
 A new oblast moves the map only when the map shows no installed oblast yet: to the
 user's position when the pack covers it, else to the oblast (`moveToNewOblast`).
-With no map at all a card beside the controls offers the downloads screen.
+With no map at all a card beside the controls offers the downloads screen. The same
+card names the oblast in the middle of the screen when no installed pack covers it
+from z8 on (`uncoveredPlace`), unless an online map draws there.
 
 Its credit lines (OpenStreetMap contributors, Natural Earth, Protomaps schema)
 are in the manifest and the catalogue. The map's credit pill shows only a

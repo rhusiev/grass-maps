@@ -48,6 +48,9 @@
     <string name="map_region_needs_redownload">Map data needs re-download</string>
     <string name="map_loading">Loading the map…</string>
     <string name="map_no_data">There is no map on this phone yet. Download one region and it works without a connection</string>
+    <string name="map_no_oblast">%1$s: there is no map on this phone yet</string>
+    <string name="map_no_oblast_download">Download</string>
+    <string name="map_no_place">There is no detailed map of this place on this phone</string>
     <string name="map_no_data_download">Download maps</string>
     <string name="dev_tools_title">Development tools</string>
     <string name="dev_tools_replay_active">Replay: on</string>

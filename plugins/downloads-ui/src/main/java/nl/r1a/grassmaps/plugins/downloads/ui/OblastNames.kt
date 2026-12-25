@@ -1,7 +1,7 @@
 package nl.r1a.grassmaps.plugins.downloads.ui
 
 /** One oblast in both languages of the app. */
-internal class OblastName(
+class OblastName(
     val en: String,
     val uk: String,
 )
@@ -11,7 +11,7 @@ internal class OblastName(
  * list carries the same names; this copy names the maps on the phone while the
  * list is out of reach. `OblastNamesTest` holds it to the catalogue.
  */
-internal object OblastNames {
+object OblastNames {
     private val NAMES =
         mapOf(
             "ua-05" to OblastName("Vinnytsia Oblast", "Вінницька область"),

@@ -31,7 +31,7 @@ class MapLoadNoticeTest {
         assertTrue(source.contains("(event is MapEvent.FrameRendered && event.full) || event is MapEvent.Idle"))
         assertTrue(source.contains("mapLoadNotice(bundle.sources.hasMapData, mapDrawn)"))
         assertTrue("a phone without a map gets the way to one", source.contains("onDownload = DownloadsScreenSession::show"))
-        val card = source.substringAfter("loadNotice == MapLoadNotice.NoMapData) {").substringBefore("val noticesBottom")
+        val card = source.substringAfter("val emptyMapCard").substringBefore("val noticesBottom")
         assertTrue("the card leaves the control rail free", card.contains("THUMB_ARC_WIDTH"))
         val placeholder = source.substringAfter("if (loaded == null) {").substringBefore("return")
         assertTrue("the style load shows the loading notice too", placeholder.contains("MapLoadNotice.Loading.text"))

@@ -104,6 +104,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
@@ -204,6 +205,7 @@ import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
 import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
 import nl.r1a.grassmaps.plugins.downloads.ui.DownloadsScreenContent
 import nl.r1a.grassmaps.plugins.downloads.ui.DownloadsUiContract
+import nl.r1a.grassmaps.plugins.downloads.ui.OblastNames
 import nl.r1a.grassmaps.plugins.favourites.layer.FavouritesLayerController
 import nl.r1a.grassmaps.plugins.favourites.layer.MarkerShape
 import nl.r1a.grassmaps.plugins.favourites.layer.favouriteShapeChoices
@@ -2098,15 +2100,28 @@ private fun MapContent(
                 ((bottomChrome?.reachOf(PROFILE_SWITCH_KEY) ?: 0) - navigationBarPx).toDp().coerceAtLeast(0.dp)
             }
         val loadNotice = mapLoadNotice(bundle.sources.hasMapData, mapDrawn)
+        // Beside the controls, not over them: the card stays as long as the map is empty.
+        val emptyMapCard =
+            Modifier
+                .align(Alignment.Center)
+                .padding(
+                    start = BAR_PADDING_DP.dp,
+                    end =
+                        if (layout.arc) {
+                            BAR_PADDING_DP.dp + THUMB_ARC_WIDTH + WIDGET_GRID_GAP_DP.dp
+                        } else {
+                            controlBarEndInset(with(density) { controlBarWidthPx.toDp() })
+                        },
+                )
         if (!navigationActive && loadNotice == MapLoadNotice.NoMapData) {
-            // Beside the controls, not over them: the card stays until a map is installed.
-            NoMapCard(
+            EmptyMapCard(
+                text = stringResource(MapLoadNotice.NoMapData.text),
+                button = stringResource(R.string.map_no_data_download),
                 onDownload = DownloadsScreenSession::show,
-                modifier =
-                    Modifier
-                        .align(Alignment.Center)
-                        .padding(start = BAR_PADDING_DP.dp, end = BAR_PADDING_DP.dp + THUMB_ARC_WIDTH + WIDGET_GRID_GAP_DP.dp),
+                modifier = emptyMapCard,
             )
+        } else if (!navigationActive && !sheetOpen && !searchExpanded && placeCard == null && !onlineTilesEnabled) {
+            UncoveredPlaceCard(container, bundle.sources, emptyMapCard)
         }
         val noticesBottom =
             maxOf(
@@ -4356,9 +4371,54 @@ private fun TrackShareNotice(
     }
 }
 
+@OptIn(FlowPreview::class)
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun NoMapCard(
+private fun UncoveredPlaceCard(
+    container: AppContainer,
+    sources: MapSources,
+    modifier: Modifier,
+) {
+    // A pushed archive or the debug fixture has no border to compare with.
+    if (sources.packs.isEmpty()) {
+        return
+    }
+    val scope = rememberCoroutineScope()
+    val place by
+        produceState<UncoveredPlace?>(initialValue = null, container, sources) {
+            val outlines = container.regionStore?.data?.map { it.outlines } ?: flowOf(emptyList())
+            combine(container.mapSession.camera.debounce(MAP_SETTLE_MILLIS), outlines.distinctUntilChanged()) { camera, borders ->
+                uncoveredPlace(camera, sources.oblasts, borders)
+            }.distinctUntilChanged().flowOn(Dispatchers.Default).collect { value = it }
+        }
+    val shown = place ?: return
+    val name =
+        shown.region?.let { region ->
+            OblastNames.of(region)?.let { if (LocalConfiguration.current.locales[0].language == "uk") it.uk else it.en }
+        }
+    EmptyMapCard(
+        text = if (name != null) stringResource(R.string.map_no_oblast, name) else stringResource(R.string.map_no_place),
+        button = stringResource(if (name != null) R.string.map_no_oblast_download else R.string.map_no_data_download),
+        onDownload = {
+            DownloadsScreenSession.show()
+            shown.region?.let { region ->
+                scope.launch {
+                    container.commandBus
+                        .invoke(DownloadsUiContract.selectRegion, buildJsonObject { put("region", region) })
+                        .onFailure { error -> Log.w(TAG, "region sheet not opened: $error") }
+                }
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+/** Why the map is empty and the way to fill it. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun EmptyMapCard(
+    text: String,
+    button: String,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -4375,7 +4435,7 @@ private fun NoMapCard(
         verticalArrangement = Arrangement.spacedBy(NO_MAP_PADDING_DP.dp),
     ) {
         BasicText(
-            text = stringResource(MapLoadNotice.NoMapData.text),
+            text = text,
             style = TextStyle(color = colors.ink, fontSize = NO_MAP_TEXT_SP.sp),
         )
         Box(
@@ -4390,7 +4450,7 @@ private fun NoMapCard(
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
-                text = stringResource(R.string.map_no_data_download),
+                text = button,
                 style = TextStyle(color = colors.onAccent, fontSize = NO_MAP_TEXT_SP.sp, fontWeight = FontWeight.SemiBold),
             )
         }
@@ -4400,6 +4460,9 @@ private fun NoMapCard(
 /** Clears the library's bottom bar. */
 private const val LIBRARY_NOTICE_BOTTOM_DP = 96
 private const val NO_MAP_CORNER_DP = 20
+
+/** The camera has settled when it did not move for this long. */
+private const val MAP_SETTLE_MILLIS = 400L
 private const val NO_MAP_PADDING_DP = 16
 private const val NO_MAP_WIDTH_DP = 360
 private const val NO_MAP_TEXT_SP = 16

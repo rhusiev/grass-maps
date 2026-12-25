@@ -47,6 +47,9 @@
     <string name="map_region_needs_redownload">Дані мапи потребують повторного завантаження</string>
     <string name="map_loading">Завантаження мапи…</string>
     <string name="map_no_data">На цьому телефоні ще немає мапи. Завантажте одну область, і вона працюватиме без з’єднання</string>
+    <string name="map_no_oblast">%1$s: мапи на цьому телефоні ще немає</string>
+    <string name="map_no_oblast_download">Завантажити</string>
+    <string name="map_no_place">На цьому телефоні немає докладної мапи цього місця</string>
     <string name="map_no_data_download">Завантажити мапи</string>
     <string name="dev_tools_title">Інструменти розробника</string>
     <string name="dev_tools_replay_active">Відтворення: увімкнено</string>

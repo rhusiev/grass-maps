@@ -34,7 +34,7 @@
     <string name="downloads_cancel">Скасувати</string>
     <string name="downloads_close">Закрити</string>
     <string name="downloads_remove_region">Видалити регіон</string>
-    <string name="downloads_remove_question">Видалити мапи, пошук і маршрутизацію цього регіону з телефона?</string>
+    <string name="downloads_remove_question">Видалити цей регіон із телефона?</string>
     <string name="downloads_remove_size">Видалити %1$s</string>
     <string name="downloads_up_to_date">Актуально</string>
     <string name="downloads_downloading">Завантаження %1$d%%</string>

@@ -161,7 +161,7 @@ internal fun RegionSheet(
         title = regionTitle(row, actions.preferUkrainian),
         subtitle = sizeAndDate(row.installedBytes ?: row.bytes, row.dataDate),
         onClose = onClose,
-        footer = { RegionSheetActions(row, actions, onRemove) },
+        footer = { RegionSheetActions(row, actions, onRemove, onClose) },
     ) {
         RowState(row)
         // The map's own Download button opens this sheet, so what holds the download back is said and switched here.
@@ -179,6 +179,7 @@ private fun RegionSheetActions(
     row: DownloadRow,
     actions: RowActions,
     onRemove: (String) -> Unit,
+    onClose: () -> Unit,
 ) {
     val wide = Modifier.fillMaxWidth()
     if (row.transfer != null) {
@@ -205,8 +206,9 @@ private fun RegionSheetActions(
         ActionButton(
             text = stringResource(R.string.downloads_remove_size, sizeText(row.installedBytes ?: row.bytes)),
             onClick = {
-                removing = false
                 onRemove(row.region)
+                // Left open, the sheet would offer the download where the next tap lands.
+                onClose()
             },
             modifier = wide,
             destructive = true,

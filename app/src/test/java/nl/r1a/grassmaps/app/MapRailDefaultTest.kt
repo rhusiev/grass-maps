@@ -12,22 +12,24 @@ import org.junit.Test
 import java.io.File
 
 /**
- * T-0612, final design-aware review P1 6: the default rail sat at the top end,
- * outside the three approved exceptions to the bottom-reach rule. The default
- * now uses the one-thumb arc. This test models the drawn elements of that arc
- * and pins their clearance from every piece of bottom chrome. The earlier
- * top-end reason is obsolete because the arc's faces fan up and left from the
- * slider instead of forming a wide column that can reach Layers.
+ * The rail is a column at the bottom end by default (canon round 9 `k-browse`).
+ * The one-thumb arc is an option. This test models the drawn elements of that
+ * arc and pins their clearance from every piece of bottom chrome.
  */
 class MapRailDefaultTest {
     @Test
-    fun theDefaultRailIsBottomAnchored() {
-        assertTrue("the default rail left the bottom thumb reach", MapButtonLayout.DEFAULT.arc)
+    fun theDefaultRailFitsAboveTheBarOnTheSmallestScreen() {
+        val layout = MapButtonLayout.DEFAULT
+        assertFalse("the arc puts buttons in the middle of the map", layout.arc)
+        assertEquals("the planner stands alone at the start", MapControlCommands.ROUTE_PLANNER, layout.quickAccess?.command)
+        val faces = layout.commands.count { it != MapControlCommands.ZOOM_IN && it != MapControlCommands.ZOOM_OUT } + 1
+        val rail = MapControlMetrics.SLIDER_HEIGHT_DP + faces * (MapControlMetrics.TAP_TARGET_DP + RAIL_GAP_DP)
+        val top = mapBottomInsets(arc = false).layersDp + rail
+        assertTrue("the rail ends $top dp above the navigation bar, under the widgets", top <= SMALLEST_FREE_HEIGHT_DP)
     }
 
     @Test
     fun theBottomRailClearsEveryBottomChromeElement() {
-        assertTrue("the clearance model only describes the arc rail", MapButtonLayout.DEFAULT.arc)
         val rail = railRects()
         val chrome =
             listOf(
@@ -52,7 +54,6 @@ class MapRailDefaultTest {
      */
     @Test
     fun theArcBottomChromeElementsDoNotOverlapEachOther() {
-        assertTrue("the clearance model only describes the arc rail", MapButtonLayout.DEFAULT.arc)
         val chrome =
             listOf(
                 "the map credit" to credit(),
@@ -109,7 +110,7 @@ class MapRailDefaultTest {
     @Test
     fun theCreditReadsOneSharedLiftDecision() {
         val source = File(HOST_FILE).readText()
-        val wiring = source.substringAfter("creditBottomInset =").substringBefore("distanceByTap")
+        val wiring = source.substringAfter("creditBottomInset =").substringBefore("pins = {")
         assertTrue(
             "the credit still computes its own conditional lift",
             wiring.contains("bottomMarks.credit"),
@@ -150,7 +151,6 @@ class MapRailDefaultTest {
 
     @Test
     fun theBottomRailStaysWithinOneThumbReach() {
-        assertTrue("the clearance model only describes the arc rail", MapButtonLayout.DEFAULT.arc)
         val slider = railRects().first().second
         // One bar height above the bar's top edge, not twice the bar's height
         // measured from the screen bottom: the 16 dp bottom inset is separate.
@@ -170,8 +170,8 @@ class MapRailDefaultTest {
             MapButtonLayout.DEFAULT.commands.count { id ->
                 id != MapControlCommands.ZOOM_IN && id != MapControlCommands.ZOOM_OUT
             }
-        assertEquals("the default would draw more faces than the arc model allows", 3, faces)
-        return faces
+        // The free slots can take the planner back in.
+        return faces + 1
     }
 
     /** The slider first, then one box per drawn face, all relative to the screen bottom. */
@@ -277,6 +277,10 @@ class MapRailDefaultTest {
 
     private companion object {
         const val SCREEN_WIDTH_DP = 411
+        const val RAIL_GAP_DP = 8
+
+        // 640 dp less the status bar, three-button navigation and one row of widgets.
+        const val SMALLEST_FREE_HEIGHT_DP = 640 - 24 - 48 - 140
         const val BAR_PADDING_DP = 16
         const val MAP_BOTTOM_BAR_HEIGHT_DP = 58
         const val SHEET_CHEVRON_TARGET_DP = 48

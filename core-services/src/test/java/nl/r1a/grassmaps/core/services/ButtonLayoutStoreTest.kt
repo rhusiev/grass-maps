@@ -90,7 +90,19 @@ class ButtonLayoutStoreTest {
         )
         val store = ButtonLayoutStore(file)
 
-        assertEquals(MapButtonLayout.DEFAULT, store.load(ProfileId("default")))
+        val migrated =
+            MapButtonLayout(
+                listOf(
+                    MapControlCommands.ZOOM_IN,
+                    MapControlCommands.ZOOM_OUT,
+                    MapControlCommands.NORTH_UP,
+                    MapControlCommands.FOLLOW,
+                    MapControlCommands.ROUTE_PLANNER,
+                    null,
+                ),
+            )
+
+        assertEquals(migrated, store.load(ProfileId("default")))
     }
 
     @Test

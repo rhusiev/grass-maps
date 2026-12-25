@@ -337,7 +337,8 @@ class MapSurface internal constructor(
  * by its bottom inset, but never above [marksTopLimit] from the top.
  * [onCreditReach] gets the credit's reach from the bottom, in pixels,
  * [onCreditLineHeight] the closed credit line's height and [onCreditMarkHeight]
- * the height with its open card, in pixels.
+ * the height with its open card, in pixels. [pins] draw over the map and under
+ * the credit, which no mark may cover.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -356,6 +357,7 @@ fun MapSurfaceView(
     onCreditReach: (Int) -> Unit = {},
     onCreditLineHeight: (Int) -> Unit = {},
     onCreditMarkHeight: (Int) -> Unit = {},
+    pins: @Composable () -> Unit = {},
 ) {
     val interactions = remember { MapGestures.interactions() }
     val uiOptions = remember { MapGestures.uiOptions() }
@@ -425,6 +427,7 @@ fun MapSurfaceView(
             // stays empty and the credit line is the only mark on the map.
             overlay = {},
         )
+        pins()
         MapAttributionOverlay(
             style = surface.state.style,
             snapshot = surface.host.displaySnapshot,

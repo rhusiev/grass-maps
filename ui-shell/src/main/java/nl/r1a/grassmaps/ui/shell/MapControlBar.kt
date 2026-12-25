@@ -76,12 +76,13 @@ data class ControlBarLabels(
  * invokes through the supplied callbacks, so the app keeps the command bus and
  * the map host.
  *
- * The bar never moves a button while editing. Normal mode draws the zoom
- * slider pill above the placed buttons in slot order. Edit mode hides the
- * pill and draws every slot in the same order, a free slot as a dashed box,
- * then Add and Done; [ArcEditor] is the edited arc. The round 9 "Edit layout"
- * text button is not in the stack: the layout sheet owns that entry point. The arc arrangement places
- * the placed buttons on [thumbArcOffsets]; the arc's order is the slot order.
+ * Normal mode is the rail of round 9 `k-browse`: separate round faces, [layers]
+ * on top, then the placed buttons in slot order, with the zoom slider pill in
+ * place of the zoom pair at [zoomSlot]. A negative [zoomSlot] puts the pill
+ * last. Edit mode hides the pill and [layers] and draws every slot in the same
+ * order, a free slot as a dashed box, then Add and Done; [ArcEditor] is the
+ * edited arc. The arc arrangement places the buttons on [thumbArcOffsets] and
+ * leaves [layers] to the host.
  * Invoking is disabled while editing, so an edit cannot fire a command.
  */
 @Suppress("ktlint:standard:function-naming")
@@ -98,6 +99,8 @@ fun MapControlBar(
     onZoomChange: (Float) -> Unit,
     onZoomStep: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    zoomSlot: Int = -1,
+    layers: @Composable () -> Unit = {},
 ) {
     val colors = LocalShellColors.current
     if (arc && isEditing) {
@@ -121,6 +124,38 @@ fun MapControlBar(
         }
         return
     }
+    if (!isEditing) {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(RAIL_GAP_DP.dp),
+        ) {
+            val pill: @Composable () -> Unit = {
+                zoomSlider?.let { ZoomSliderPill(it, onZoomChange, onZoomStep, floating = true) }
+            }
+            layers()
+            slots.forEachIndexed { index, button ->
+                if (index == zoomSlot) {
+                    pill()
+                }
+                button?.let {
+                    ActionBox(
+                        label = it.label,
+                        icon = it.icon,
+                        description = it.contentDescription,
+                        enabled = true,
+                        onClick = { onInvoke(it.id) },
+                        shape = CircleShape,
+                        floating = true,
+                    )
+                }
+            }
+            if (zoomSlot !in slots.indices) {
+                pill()
+            }
+        }
+        return
+    }
     val shape = CircleShape
     Column(
         modifier =
@@ -131,40 +166,24 @@ fun MapControlBar(
         verticalArrangement = Arrangement.spacedBy(BUTTON_GAP_DP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (!isEditing && zoomSlider != null) {
-            ZoomSliderPill(zoomSlider, onZoomChange, onZoomStep)
-        }
-        if (isEditing) {
-            slots.forEachIndexed { index, button ->
-                key(index) {
-                    if (button == null) {
-                        EmptySlot(labels.emptySlotDescription, onAdd)
-                    } else {
-                        ActionBox(
-                            label = button.label,
-                            icon = button.icon,
-                            description = button.contentDescription,
-                            enabled = false,
-                            onClick = {},
-                            shape = shape,
-                        )
-                    }
+        slots.forEachIndexed { index, button ->
+            key(index) {
+                if (button == null) {
+                    EmptySlot(labels.emptySlotDescription, onAdd)
+                } else {
+                    ActionBox(
+                        label = button.label,
+                        icon = button.icon,
+                        description = button.contentDescription,
+                        enabled = false,
+                        onClick = {},
+                        shape = shape,
+                    )
                 }
             }
-            AddBox(labels, onAdd)
-            EditBox(editing = true, labels, onEditingChange)
-        } else {
-            slots.filterNotNull().forEach { button ->
-                ActionBox(
-                    label = button.label,
-                    icon = button.icon,
-                    description = button.contentDescription,
-                    enabled = true,
-                    onClick = { onInvoke(button.id) },
-                    shape = shape,
-                )
-            }
         }
+        AddBox(labels, onAdd)
+        EditBox(editing = true, labels, onEditingChange)
     }
 }
 
@@ -435,6 +454,7 @@ private fun ControlIcon.imageVector(): ImageVector =
 private const val BUTTON_CORNER_DP = 8
 private const val BAR_CORNER_DP = 12
 private const val BUTTON_GAP_DP = 4
+private const val RAIL_GAP_DP = 8
 private const val BUTTON_FONT_SP = 18
 private const val QUICK_ACCESS_SIZE_DP = MapControlMetrics.TAP_TARGET_DP
 private const val QUICK_ACCESS_FONT_SP = 16

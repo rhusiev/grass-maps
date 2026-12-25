@@ -276,6 +276,7 @@ import nl.r1a.grassmaps.ui.shell.RoutePlanSheetView
 import nl.r1a.grassmaps.ui.shell.RoutePreviewTime
 import nl.r1a.grassmaps.ui.shell.RouteSummaryCardContent
 import nl.r1a.grassmaps.ui.shell.SavedTileTarget
+import nl.r1a.grassmaps.ui.shell.SearchResultPins
 import nl.r1a.grassmaps.ui.shell.SearchScreenHost
 import nl.r1a.grassmaps.ui.shell.THUMB_ARC_WIDTH
 import nl.r1a.grassmaps.ui.shell.TrackAnalysisPanel
@@ -325,42 +326,16 @@ internal val TRAIL_DARK = StyleId("trail-dark")
 private const val TAG = "GrassMapsMap"
 internal const val BAR_PADDING_DP = 16
 
-/** Clearance above the map credit and the Layers button when the arc is on. */
-private const val QUICK_ACCESS_BOTTOM_CLEARANCE_DP = 72
+/** From this font scale the credit reaches the scale bar, so the bar stands above the credit. */
+private const val SCALE_BAR_ABOVE_CREDIT_FONT_SCALE = 1.3f
 
 // T-0612: Search is the first child of the one bottom bar. It keeps its own
 // 48 dp tap target so opening search is as easy as pressing any other control.
 private const val SEARCH_COLLAPSED_MIN_HEIGHT_DP = 48
 
-/**
- * What the map composes for search. The overlay stays alive after the expanded
- * card closes, because its result markers must remain on the map until the
- * results are cleared or replaced (train 101 follow-up). Only navigation hides
- * the overlay. The collapsed mode draws no card and no old search pill: the
- * single bottom bar owns the way back into search.
- */
-internal enum class SearchOverlayMode {
-    HIDDEN,
-    MARKERS_ONLY,
-    EXPANDED,
-}
-
-internal fun searchOverlayMode(
-    navigationActive: Boolean,
-    searchExpanded: Boolean,
-): SearchOverlayMode =
-    when {
-        navigationActive -> SearchOverlayMode.HIDDEN
-        searchExpanded -> SearchOverlayMode.EXPANDED
-        else -> SearchOverlayMode.MARKERS_ONLY
-    }
-
 /** The canon bottom bar: 58 dp high, with 42 dp profile faces in 48 dp targets. */
 internal const val MAP_BOTTOM_BAR_HEIGHT_DP = 58
 private const val MAP_CREDIT_CLEARANCE_DP = 12
-
-/** The scale bar sits above Layers and clear of the Settings button. */
-private const val SCALE_BAR_GAP_DP = 24
 
 /** How often a by-sun theme recomputes the day boundary (T-0111). */
 private const val SUN_REFRESH_MILLIS = 30_000L
@@ -471,23 +446,17 @@ internal data class MapBottomInsets(
 )
 
 /**
- * Layers clears the permanent bottom bar: a 48 dp chevron plus its 16 dp credit
- * spacer, less the 4 dp drop, and an [LAYERS_GAP_DP] gap. The default rail uses
- * the one-thumb arc at the bottom end, so Layers centres above the bar and the
- * scale bar rises above the bar's top edge to stay readable beside the chevron.
- * A profile that switches the arc off puts the rail at the top end and stacks
- * the scale bar above Layers instead.
+ * The rail clears the permanent bottom bar: a 48 dp chevron plus its 16 dp
+ * credit spacer, less the 4 dp drop, and an [LAYERS_GAP_DP] gap. Layers is the
+ * rail's top button, and the scale bar stands beside the rail. With the
+ * one-thumb arc, Layers centres above the bar instead, and the scale bar takes
+ * the end under the arc.
  */
 internal fun mapBottomInsets(arc: Boolean): MapBottomInsets {
     val barReach = SHEET_CHEVRON_TARGET_DP + PROFILE_SWITCH_CREDIT_GAP_DP - PROFILE_SWITCH_DROP_DP
     val layers = BAR_PADDING_DP + barReach + LAYERS_GAP_DP
     val barTop = BAR_PADDING_DP - PROFILE_SWITCH_DROP_DP + MAP_BOTTOM_BAR_HEIGHT_DP
-    val scaleBar =
-        if (arc) {
-            barTop + LAYERS_GAP_DP
-        } else {
-            layers + LAYERS_BUTTON_HEIGHT_DP + SCALE_BAR_GAP_DP
-        }
+    val scaleBar = if (arc) barTop + LAYERS_GAP_DP else layers
     val notices = if (arc) layers + LAYERS_BUTTON_HEIGHT_DP + BANNER_STACK_GAP_DP else 0
     return MapBottomInsets(layersDp = layers, scaleBarDp = scaleBar, noticesDp = notices)
 }
@@ -496,34 +465,10 @@ internal fun mapBottomInsets(arc: Boolean): MapBottomInsets {
 internal const val ROUTE_CARD_TOP_DP = 8
 
 /**
- * The top-anchored control bar is measured in pixels. Leave its width, its own
- * screen padding and one gap on the end side so a neighbour cannot slide under
- * it (T-0612). The widget grid and the route card share this rule.
+ * The room the end-side control bar takes, with its screen padding and one gap.
+ * A tall widget grid or the scale bar stops before it (T-0612).
  */
-internal fun topControlBarEndInset(controlBarWidth: Dp): Dp = controlBarWidth + (BAR_PADDING_DP + WIDGET_GRID_GAP_DP).dp
-
-/** Horizontal insets of the over-map route card (T-0612). */
-internal data class RouteCardInsets(
-    val start: Dp,
-    val end: Dp,
-)
-
-/**
- * Placement model for the route card. The non-arc bar is anchored at the top
- * end, so the card reserves its measured width there through the shared inset
- * rule. The arc bar is anchored at the bottom end, out of the card's reach, so
- * the card keeps the symmetric screen padding. The width is in dp, so a larger
- * font scale wraps the text inside the same bounds instead of pushing content
- * under the bar.
- */
-internal fun routeCardInsets(
-    controlBarWidth: Dp,
-    arc: Boolean,
-): RouteCardInsets =
-    RouteCardInsets(
-        start = BAR_PADDING_DP.dp,
-        end = if (arc) BAR_PADDING_DP.dp else topControlBarEndInset(controlBarWidth),
-    )
+internal fun controlBarEndInset(controlBarWidth: Dp): Dp = controlBarWidth + (BAR_PADDING_DP + WIDGET_GRID_GAP_DP).dp
 
 /**
  * Whether the planner sheet is composed for the plan's state (T-0612). A ready
@@ -715,7 +660,13 @@ internal fun MapScreen(
     // surface survives the change (T-0111).
     val baseContext = LocalContext.current
     val currentConfiguration = LocalConfiguration.current
-    val locale = remember(screenSettings.language) { uiLocale(screenSettings.language, Locale.getDefault()) }
+    // Numbers, day names and the routing engine's turn texts read the process
+    // default, so it follows the app language. The phone's own locale comes from
+    // the configuration, which the default no longer tells.
+    val locale =
+        remember(screenSettings.language, currentConfiguration) {
+            uiLocale(screenSettings.language, currentConfiguration.locales[0]).also(Locale::setDefault)
+        }
     val localizedContext =
         remember(baseContext, currentConfiguration, locale) {
             val configuration = Configuration(currentConfiguration)
@@ -1126,7 +1077,7 @@ private fun MapContent(
     }
     val managerVisible by PluginManagerScreenSession.visible.collectAsState()
     val backupVisible by BackupScreenSession.visible.collectAsState()
-    val settingsVisible by ScreenSettingsSession.visible.collectAsState()
+    val serverFormVisible by ScreenSettingsSession.visible.collectAsState()
     val settingsIndexVisible by SettingsIndexSession.visible.collectAsState()
     val sheetOpenLabel = stringResource(R.string.map_bottom_bar_open_sheet)
     val settingsIndexPage = remember(strings) { settingsIndexContent(strings) }
@@ -1658,7 +1609,7 @@ private fun MapContent(
             floor = if (sheetReachPx > 0) creditSheetFloor else screenHeight - creditInset - bottomMarks.credit,
             shared = sheetReachPx > 0 || navigationActive,
         )
-    // Without the arc, Layers and the scale bar stand at the bottom end.
+    // Without the arc, the rail and the scale bar stand at the bottom end.
     val creditOpenToEnd = !navigationActive && (layout.arc || sheetReachPx > 0)
     // Without a sheet only the open card needs the widgets' place: pushed below tall
     // widgets, its closing line slid under the bottom bar.
@@ -1677,6 +1628,44 @@ private fun MapContent(
             widgetsYield -> topEdge + CREDIT_MIN_GAP_DP.dp
             else -> widgetsBottom + WIDGET_GRID_GAP_DP.dp
         }
+    val selectHit: (String) -> Unit = { placeId ->
+        val hit = searchState.hits.firstOrNull { it.id == placeId }
+        val role = plan.pickingRole
+        if (hit != null && role != null) {
+            clearSearch()
+            scope.launch {
+                setPlanPoint(container, role, hit.position, label = placeTitle(hit.name, hit.kind, strings))
+            }
+        } else {
+            // The other results stay on the map under the card.
+            searchExpanded = false
+            scope.launch {
+                // An opened card moves the map itself.
+                if (hit != null && hit.isCoordinate) {
+                    surface.host.animateCamera(CameraUpdate(center = hit.position)).onFailure { error ->
+                        Log.w(TAG, "search result camera move failed: $error")
+                    }
+                }
+                // A coordinate row is a point, not a place: there is no card
+                // behind it, so the map moves and no card is opened (T-0206).
+                // An online row has no offline record either, so its card is
+                // built from the hit itself and makes no details call (T-0212).
+                // An offline card opens the section that produced the hit,
+                // which may not be the active one.
+                if (hit != null && !hit.isCoordinate) {
+                    val shown =
+                        if (hit.source == PlaceSource.ONLINE) {
+                            container.showPlaceCard(hit)
+                        } else {
+                            container.showPlaceCard(hit.regionBuild, placeId)
+                        }
+                    shown.onFailure { error ->
+                        Log.w(TAG, "search result card failed: $error")
+                    }
+                }
+            }
+        }
+    }
     Box(Modifier.fillMaxSize().onSizeChanged { viewport = it }) {
         MapSurfaceView(
             surface = surface,
@@ -1688,6 +1677,21 @@ private fun MapContent(
             onCreditReach = { reach -> creditReachPx = reach },
             onCreditLineHeight = { height -> creditLinePx = height },
             onCreditMarkHeight = { height -> creditMarkPx = height },
+            pins = {
+                // A planned route owns the map, except while the user picks one
+                // of its points from the results.
+                if (!navigationActive && (!plannerSheetShown || plan.pickingRole != null)) {
+                    SearchPins(
+                        surface = surface,
+                        state = searchState,
+                        viewport = viewport,
+                        anchorOffset = screenOffset,
+                        openedPlace = placeCard?.position,
+                        strings = strings,
+                        onSelect = selectHit,
+                    )
+                }
+            },
             distanceByTap = container.distanceByTap,
             onDistanceMeasured = { meters -> distance = MapDistance.readout(meters) },
             onPointSelected = { point ->
@@ -1795,7 +1799,7 @@ private fun MapContent(
                         .padding(
                             start = BAR_PADDING_DP.dp,
                             top = widgetGridTopInset(routeCardHeightPx.takeIf { routeCardShown }?.let { with(density) { it.toDp() } }),
-                            end = topControlBarEndInset(with(density) { controlBarWidthPx.toDp() }),
+                            end = controlBarEndInset(with(density) { controlBarWidthPx.toDp() }),
                         ).onGloballyPositioned { grid -> widgetsBottomPx = grid.boundsInRoot().bottom.roundToInt() }
                         .placedWhen(!widgetsYield),
             )
@@ -1803,7 +1807,6 @@ private fun MapContent(
         // T-0612: the read-only card over the map holds the route's ends only.
         // Its measured height moves the widget grid below it.
         if (routeCardShown) {
-            val cardInsets = routeCardInsets(with(density) { controlBarWidthPx.toDp() }, layout.arc)
             RouteSummaryCardContent(
                 card = routeSummaryCard(shownPlan),
                 strings = strings,
@@ -1812,16 +1815,18 @@ private fun MapContent(
                         .align(Alignment.TopCenter)
                         .statusBarsPadding()
                         .padding(
-                            start = cardInsets.start,
+                            start = BAR_PADDING_DP.dp,
                             top = ROUTE_CARD_TOP_DP.dp,
-                            end = cardInsets.end,
+                            end = BAR_PADDING_DP.dp,
                         ).onSizeChanged { routeCardHeightPx = it.height },
             )
         }
         val bottomInsets = mapBottomInsets(layout.arc)
+        val navigationBarPx = WindowInsets.navigationBars.getBottom(density)
+        val creditLift = with(density) { (creditReachPx - navigationBarPx).toDp().coerceAtLeast(0.dp) }
         // A sheet covers the map the bar measures, so the scale bar would only
         // sit on the sheet's own controls. It returns when the sheet closes.
-        if (!navigationActive && (bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0) == 0) {
+        if (!navigationActive && !searchExpanded && (bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0) == 0) {
             MapScaleOverlay(
                 surface = surface,
                 settings = unitStore,
@@ -1829,32 +1834,44 @@ private fun MapContent(
                     Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
-                        .padding(end = BAR_PADDING_DP.dp, bottom = bottomInsets.scaleBarDp.dp),
+                        .padding(
+                            end =
+                                if (layout.arc) {
+                                    BAR_PADDING_DP.dp
+                                } else {
+                                    controlBarEndInset(with(density) { controlBarWidthPx.toDp() })
+                                },
+                            bottom =
+                                maxOf(
+                                    bottomInsets.scaleBarDp.dp,
+                                    if (density.fontScale >= SCALE_BAR_ABOVE_CREDIT_FONT_SCALE) creditLift + CREDIT_MIN_GAP_DP.dp else 0.dp,
+                                ),
+                        ),
             )
         }
-        // The bar is composed below, so Layers must clear it through this inset
-        // instead of relying on draw order. The default arc rail occupies the
-        // bottom end, so Layers centres over the bar; MapRailDefaultTest proves
-        // the rail's slider and faces clear this button and the other chrome.
-        if (!navigationActive && !bottomSheetShown) {
+        val layersButton: @Composable () -> Unit = {
+            LayersButton(
+                open = layersOpen,
+                onToggle = {
+                    searchExpanded = false
+                    layersOpen = !layersOpen
+                },
+            )
+        }
+        // The arc has no place for Layers, so it centres over the bar. The bar is
+        // composed below, so Layers must clear it through this inset.
+        if (layout.arc && !navigationActive && !bottomSheetShown) {
             Box(
                 modifier =
                     Modifier
-                        .align(if (layout.arc) Alignment.BottomCenter else Alignment.BottomEnd)
+                        .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(horizontal = BAR_PADDING_DP.dp)
                         .padding(bottom = bottomInsets.layersDp.dp),
             ) {
-                LayersButton(
-                    open = layersOpen,
-                    onToggle = {
-                        searchExpanded = false
-                        layersOpen = !layersOpen
-                    },
-                )
+                layersButton()
             }
         }
-        if (mapControlsShown(navigationActive, plan.status, sheetOpen, creditCardOpen)) {
+        if (mapControlsShown(navigationActive, plan.status, sheetOpen || searchExpanded, creditCardOpen)) {
             val dispatchMapButton: (CommandId, JsonObject) -> Unit = { id, params ->
                 dispatchLayoutButton(
                     id = id,
@@ -1892,22 +1909,16 @@ private fun MapContent(
                 zoomSlider = zoomSlider,
                 onZoomChange = dispatchZoom,
                 onZoomStep = stepZoom,
-                // The default layout is the bottom thumb arc; only a profile
-                // that switches the arc off returns to the top-end column.
                 modifier =
-                    (
-                        if (layout.arc) {
-                            Modifier
-                                .align(Alignment.BottomEnd)
-                                .aboveBottomSheet()
-                                .padding(end = BAR_PADDING_DP.dp, bottom = ARC_BOTTOM_CLEARANCE_DP.dp)
-                        } else {
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .statusBarsPadding()
-                                .padding(BAR_PADDING_DP.dp)
-                        }
-                    ).onSizeChanged { controlBarWidthPx = it.width },
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .aboveBottomSheet()
+                        .padding(
+                            end = BAR_PADDING_DP.dp,
+                            bottom = (if (layout.arc) ARC_BOTTOM_CLEARANCE_DP else bottomInsets.layersDp).dp,
+                        ).onSizeChanged { controlBarWidthPx = it.width },
+                zoomSlot = layout.slots.indexOfFirst { it == MapControlCommands.ZOOM_IN || it == MapControlCommands.ZOOM_OUT },
+                layers = layersButton,
             )
             MapQuickAccessButton(
                 button = layout.quickAccess?.let { binding -> controlButton(binding.command, context, cameraMode) },
@@ -1925,7 +1936,7 @@ private fun MapContent(
                     Modifier
                         .align(Alignment.BottomStart)
                         .aboveBottomSheet()
-                        .padding(start = BAR_PADDING_DP.dp, bottom = QUICK_ACCESS_BOTTOM_CLEARANCE_DP.dp),
+                        .padding(start = BAR_PADDING_DP.dp, bottom = maxOf(bottomInsets.layersDp.dp, creditLift + CREDIT_MIN_GAP_DP.dp)),
             )
         }
         // The approved single bar: Search, the three pinned dots and the grid,
@@ -1999,12 +2010,10 @@ private fun MapContent(
         // occupies above it, so a notice never lands on top of the bar. A
         // centred Layers button and the credit line lift them further, so a
         // notice never covers either.
-        val navigationBarPx = WindowInsets.navigationBars.getBottom(density)
         val switcherLift =
             with(density) {
                 ((bottomChrome?.reachOf(PROFILE_SWITCH_KEY) ?: 0) - navigationBarPx).toDp().coerceAtLeast(0.dp)
             }
-        val creditLift = with(density) { (creditReachPx - navigationBarPx).toDp().coerceAtLeast(0.dp) }
         val noticesBottom =
             maxOf(
                 BAR_PADDING_DP.dp + switcherLift + BANNER_STACK_GAP_DP.dp,
@@ -2075,8 +2084,7 @@ private fun MapContent(
                     .padding(start = BAR_PADDING_DP.dp, end = BAR_PADDING_DP.dp + THUMB_ARC_WIDTH + WIDGET_GRID_GAP_DP.dp),
             )
         }
-        val searchMode = searchOverlayMode(navigationActive, searchExpanded)
-        if (searchMode != SearchOverlayMode.HIDDEN) {
+        if (!navigationActive) {
             val setOnlineSearch: (Boolean) -> Unit = { enabled ->
                 scope.launch {
                     container.setOnlineSearchEnabled(enabled).onFailure { error ->
@@ -2088,12 +2096,9 @@ private fun MapContent(
             SearchOverlay(
                 surface = surface,
                 state = searchState,
-                expanded = searchMode == SearchOverlayMode.EXPANDED,
+                expanded = searchExpanded,
                 showCollapsedField = false,
                 onExpandedChange = { searchExpanded = it },
-                viewport = viewport,
-                anchorOffset = screenOffset,
-                openedPlace = placeCard?.position,
                 onQueryChange = { text ->
                     searchSequence[0] += 1
                     val sequence = searchSequence[0]
@@ -2114,44 +2119,7 @@ private fun MapContent(
                             }
                     }
                 },
-                onSelect = { placeId ->
-                    val hit = searchState.hits.firstOrNull { it.id == placeId }
-                    val role = plan.pickingRole
-                    if (hit != null && role != null) {
-                        clearSearch()
-                        scope.launch {
-                            setPlanPoint(container, role, hit.position, label = placeTitle(hit.name, hit.kind, strings))
-                        }
-                    } else {
-                        // The other results stay on the map under the card.
-                        searchExpanded = false
-                        scope.launch {
-                            // An opened card moves the map itself.
-                            if (hit != null && hit.isCoordinate) {
-                                surface.host.animateCamera(CameraUpdate(center = hit.position)).onFailure { error ->
-                                    Log.w(TAG, "search result camera move failed: $error")
-                                }
-                            }
-                            // A coordinate row is a point, not a place: there is no card
-                            // behind it, so the map moves and no card is opened (T-0206).
-                            // An online row has no offline record either, so its card is
-                            // built from the hit itself and makes no details call (T-0212).
-                            // An offline card opens the section that produced the hit,
-                            // which may not be the active one.
-                            if (hit != null && !hit.isCoordinate) {
-                                val shown =
-                                    if (hit.source == PlaceSource.ONLINE) {
-                                        container.showPlaceCard(hit)
-                                    } else {
-                                        container.showPlaceCard(hit.regionBuild, placeId)
-                                    }
-                                shown.onFailure { error ->
-                                    Log.w(TAG, "search result card failed: $error")
-                                }
-                            }
-                        }
-                    }
-                },
+                onSelect = selectHit,
                 onSubmit = { text ->
                     searchSequence[0] += 1
                     val sequence = searchSequence[0]
@@ -3032,7 +3000,7 @@ private fun MapContent(
         if (!navigationActive) {
             ProfilesScreenHost(container)
         }
-        if (settingsVisible && !navigationActive) {
+        if (serverFormVisible && !navigationActive) {
             BackHandler { ScreenSettingsSession.hide() }
             val sunSummary =
                 remember(sunTimes) {
@@ -3610,6 +3578,30 @@ private fun BottomBarChevron(
     }
 }
 
+/** The search results' pins. This leaf reads the camera, so a pan re-runs the pins alone. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun SearchPins(
+    surface: MapSurface,
+    state: SearchScreenState,
+    viewport: IntSize,
+    anchorOffset: ScreenOffset,
+    openedPlace: GeoPoint?,
+    strings: Strings,
+    onSelect: (String) -> Unit,
+) {
+    val camera by surface.host.camera.collectAsState()
+    SearchResultPins(
+        hits = state.hits,
+        camera = camera,
+        viewport = viewport,
+        anchorOffset = anchorOffset,
+        openedPlace = openedPlace,
+        strings = strings,
+        onSelect = onSelect,
+    )
+}
+
 /**
  * The search field and its result markers. The markers are projected from the
  * map's own camera, so this leaf is the one place that collects it: a pan
@@ -3645,9 +3637,6 @@ private fun SearchOverlay(
     expanded: Boolean,
     showCollapsedField: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    viewport: IntSize,
-    anchorOffset: ScreenOffset,
-    openedPlace: GeoPoint?,
     onQueryChange: (String) -> Unit,
     onSelect: (String) -> Unit,
     onSubmit: (String) -> Unit,
@@ -3675,9 +3664,6 @@ private fun SearchOverlay(
         loading = state.status == SearchScreenStatus.LOADING,
         failed = state.status == SearchScreenStatus.FAILED,
         camera = camera,
-        viewport = viewport,
-        anchorOffset = anchorOffset,
-        openedPlace = openedPlace,
         onQueryChange = onQueryChange,
         onSelect = onSelect,
         onSubmit = onSubmit,
@@ -3701,8 +3687,7 @@ private fun SearchOverlay(
         modifier = Modifier.fillMaxSize(),
         // The host anchors the open card in the bottom thumb area and pads it
         // clear of the keyboard. The closed field belongs to the single bottom
-        // bar, so the host suppresses its own collapsed pill; only the markers
-        // remain while the card is closed.
+        // bar, so the host suppresses its own collapsed pill.
         cardModifier =
             Modifier
                 .navigationBarsPadding()

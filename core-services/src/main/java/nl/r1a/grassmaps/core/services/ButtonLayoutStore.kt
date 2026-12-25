@@ -117,7 +117,7 @@ class ButtonLayoutStore(
         when (value) {
             is JsonArray -> {
                 val order =
-                    readCommands(value)?.takeIf { it.size == MapControlCommands.DEFAULT_ORDER.size }
+                    readCommands(value)?.takeIf { it.size == ORDER_ONLY_SIZE }
                         ?: return null
                 MapButtonLayout(order + List(MapButtonLayout.SLOT_COUNT - order.size) { null })
             }
@@ -242,6 +242,9 @@ class ButtonLayoutStore(
         const val COMMAND = "command"
         const val PARAMETERS = "params"
         const val ARC = "arc"
+
+        /** The first format stored only an order, always of five buttons. */
+        const val ORDER_ONLY_SIZE = 5
         const val TEMPORARY_SUFFIX = ".tmp"
         const val ERROR_ID = "core.services.button_layout"
     }

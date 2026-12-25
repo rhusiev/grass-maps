@@ -50,10 +50,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
@@ -92,19 +94,15 @@ private val SEARCH_EXPANDED_ANCHOR: Alignment = Alignment.BottomCenter
  * row's name; those are the two events the shell may store. [onSelect] and
  * [onPick] both fire on a row tap, one for the place and one for the history.
  *
- * Markers draw under the field and use [SearchMarkerProjection], which is the
- * map's own Web-Mercator model. [camera] and [viewport] are the live map
- * values, and [anchorOffset] is the same position offset the map host was given,
- * so a puck that sits off-centre keeps its markers under it. [openedPlace] gets
- * no marker, because its own [PlacePin] stands there.
+ * The results' pins on the map are [SearchResultPins], which the app composes
+ * under its map buttons. [camera] is the live map camera.
  *
  * [cardModifier] adds edge padding to the field and the list; the app gives the
  * open list a top anchor and the closed field bottom-bar padding.
  * [collapsedAnchor] places only the closed field in this Box, so the open list
  * keeps its readable position above the keyboard. A host with
  * [showCollapsedField] false draws no closed field at all; the app's single
- * bottom bar supplies that entry point, and only the markers stay over the map.
- * The markers always use the full map viewport.
+ * bottom bar supplies that entry point.
  * [onCollapsedCardSize] receives the size of the closed field, so a screen can
  * place its own elements below it at any font scale. When no offline index is
  * mounted, the line under the field offers [onOpenDownloads] as the next step;
@@ -130,9 +128,6 @@ fun SearchScreenHost(
     loading: Boolean,
     failed: Boolean,
     camera: Camera,
-    viewport: IntSize,
-    anchorOffset: ScreenOffset,
-    openedPlace: GeoPoint? = null,
     onQueryChange: (String) -> Unit,
     onSelect: (String) -> Unit,
     onSubmit: (String) -> Unit,
@@ -200,19 +195,6 @@ fun SearchScreenHost(
     val focusRequester = remember { FocusRequester() }
 
     Box(modifier = modifier.fillMaxSize()) {
-        content.markers.filter { it.position != openedPlace }.forEach { marker ->
-            SearchMarkerDot(
-                marker = marker,
-                camera = camera,
-                viewport = viewport,
-                anchorOffset = anchorOffset,
-                description =
-                    content.rows
-                        .first { it.id == marker.id }
-                        .title(strings),
-                onSelect = { onSelect(marker.id) },
-            )
-        }
         if (!expanded) {
             if (showCollapsedField) {
                 BasicText(
@@ -331,9 +313,16 @@ fun SearchScreenHost(
                             typed = ""
                             onClear()
                         }
+                        // An earlier query opens selected, so the first key replaces it.
+                        var field by remember { mutableStateOf(TextFieldValue(typed, TextRange(0, typed.length))) }
                         BasicTextField(
-                            value = typed,
-                            onValueChange = type,
+                            value = if (field.text == typed) field else TextFieldValue(typed, TextRange(typed.length)),
+                            onValueChange = { changed ->
+                                field = changed
+                                if (changed.text != typed) {
+                                    type(changed.text)
+                                }
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { onSubmit(typed) }),
@@ -344,7 +333,7 @@ fun SearchScreenHost(
                                     .weight(WEIGHT_ONE)
                                     .focusRequester(focusRequester)
                                     .semantics { contentDescription = content.labels.hint },
-                            decorationBox = { field ->
+                            decorationBox = { innerField ->
                                 Box(
                                     modifier = Modifier.heightIn(min = FIELD_HEIGHT_DP.dp),
                                     contentAlignment = Alignment.CenterStart,
@@ -360,7 +349,7 @@ fun SearchScreenHost(
                                             modifier = Modifier.clearAndSetSemantics {},
                                         )
                                     }
-                                    field()
+                                    innerField()
                                 }
                             },
                         )
@@ -558,6 +547,44 @@ private fun CategoryBadge(
         contentAlignment = Alignment.Center,
     ) {
         ShellIcon(icon = icon, tint = tint, modifier = Modifier.size(CATEGORY_ICON_GLYPH_DP.dp))
+    }
+}
+
+/**
+ * The results' pins, one per hit, for as long as the hits stand. They belong
+ * under the map buttons, so a pin never covers a control.
+ *
+ * [SearchMarkerProjection] is the map's own Web-Mercator model. [camera] and
+ * [viewport] are the live map values, and [anchorOffset] is the same position
+ * offset the map host was given. [openedPlace] gets no pin, because its own
+ * [PlacePin] stands there.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+fun SearchResultPins(
+    hits: List<PlaceHit>,
+    camera: Camera,
+    viewport: IntSize,
+    anchorOffset: ScreenOffset,
+    openedPlace: GeoPoint?,
+    strings: Strings,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val view = remember(hits) { searchResultView(hits) }
+    Box(modifier = modifier.fillMaxSize()) {
+        view.markers.zip(view.rows).forEach { (marker, row) ->
+            if (marker.position != openedPlace) {
+                SearchMarkerDot(
+                    marker = marker,
+                    camera = camera,
+                    viewport = viewport,
+                    anchorOffset = anchorOffset,
+                    description = row.title(strings),
+                    onSelect = { onSelect(marker.id) },
+                )
+            }
+        }
     }
 }
 

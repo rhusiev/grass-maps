@@ -5,30 +5,21 @@ import nl.r1a.grassmaps.plugin.api.provider.PlaceHit
 import nl.r1a.grassmaps.plugin.api.provider.PlaceSource
 import nl.r1a.grassmaps.ui.shell.searchResultView
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /**
- * Train 101 follow-up: collapsing the expanded search card took the result
- * markers off the map, because `MapScreen` composed `SearchOverlay` only while
- * `searchExpanded` was true. The overlay must stay composed after the card
- * closes, drawing only its markers, until the results are cleared or replaced.
- *
- * `SearchOverlay` is a private Composable, so a JVM test cannot render it. The
- * first two tests pin the source shape that caused the regression; the clear
- * test pins the pure derivation that feeds the markers.
+ * Train 101 follow-up: collapsing the expanded search card took the result pins
+ * off the map. The pins must stay after the card closes, until the results are
+ * cleared or replaced, and they must stand under the map buttons: a pin once
+ * covered the zoom pill. Source-checked, because `MapScreen` cannot run in a JVM test.
  */
 class SearchMarkerPersistenceTest {
     private val source = File(MAP_SCREEN_FILE).readText()
 
     @Test
     fun markersSurviveCollapseAndClearRemovesThem() {
-        assertFalse(
-            "the overlay is still gated on searchExpanded, so its markers vanish when the card closes",
-            source.contains("if (!navigationActive && searchExpanded) {"),
-        )
         val hits = listOf(hit("lviv", "Площа Ринок", 49.8413, 24.0312))
         assertEquals(listOf("lviv"), searchResultView(hits).markers.map { it.id })
         assertTrue(
@@ -38,27 +29,21 @@ class SearchMarkerPersistenceTest {
     }
 
     @Test
-    fun collapsingTheCardSwitchesToMarkersOnlyInsteadOfHidingTheOverlay() {
+    fun thePinsStandUnderTheMapButtonsAndDoNotDependOnTheCard() {
+        val pins = source.indexOf("                    SearchPins(")
+        assertTrue("the pins are missing", pins > 0)
+        assertTrue("a pin covers a map button", pins < source.indexOf("            MapControlBar("))
+        val gate =
+            source
+                .substring(0, pins)
+                .trimEnd()
+                .lines()
+                .last()
+                .trim()
         assertEquals(
-            "the collapsed card must still compose the markers",
-            SearchOverlayMode.MARKERS_ONLY,
-            searchOverlayMode(navigationActive = false, searchExpanded = false),
-        )
-        assertEquals(
-            SearchOverlayMode.EXPANDED,
-            searchOverlayMode(navigationActive = false, searchExpanded = true),
-        )
-    }
-
-    @Test
-    fun navigationHidesTheOverlayAndItsMarkers() {
-        assertEquals(
-            SearchOverlayMode.HIDDEN,
-            searchOverlayMode(navigationActive = true, searchExpanded = true),
-        )
-        assertEquals(
-            SearchOverlayMode.HIDDEN,
-            searchOverlayMode(navigationActive = true, searchExpanded = false),
+            "a trip or a planned route no longer hides the pins",
+            "if (!navigationActive && (!plannerSheetShown || plan.pickingRole != null)) {",
+            gate,
         )
     }
 

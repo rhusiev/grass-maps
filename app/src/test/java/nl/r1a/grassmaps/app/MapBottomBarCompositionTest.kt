@@ -62,7 +62,6 @@ class MapBottomBarCompositionTest {
         assertTrue("the search target is under 48 dp", constant("SEARCH_COLLAPSED_MIN_HEIGHT_DP") >= 48)
         assertTrue("the chevron target is under 48 dp", constant("SHEET_CHEVRON_TARGET_DP") >= 48)
         assertTrue("the credit gap was removed", constant("MAP_CREDIT_CLEARANCE_DP") >= 12)
-        assertTrue("the scale-bar gap was removed", constant("SCALE_BAR_GAP_DP") >= 24)
         assertTrue("the Layers button height changed", constant("LAYERS_BUTTON_HEIGHT_DP") == 48)
         assertTrue("the Layers gap was removed", constant("LAYERS_GAP_DP") >= 8)
         val bar = source.substringAfter("private fun MapBottomBar(").substringBefore("\n}\n")

@@ -2,8 +2,8 @@ package nl.r1a.grassmaps.core.services
 
 import nl.r1a.grassmaps.plugin.api.contract.CommandId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MapButtonLayoutTest {
@@ -20,26 +20,13 @@ class MapButtonLayoutTest {
         )
 
     @Test
-    fun theDefaultLayoutHasOneFreeSlot() {
-        assertEquals(MapButtonLayout.SLOT_COUNT, MapButtonLayout.DEFAULT.slots.size)
-        assertEquals(1, MapButtonLayout.DEFAULT.slots.count { it == null })
-        assertEquals(MapControlCommands.DEFAULT_ORDER, MapButtonLayout.DEFAULT.commands)
-    }
-
-    @Test
-    fun theDefaultRailIsBottomAnchored() {
-        assertTrue(
-            "a top-end default is outside the bottom-reach rule (T-0612, final design-aware review P1 6)",
-            MapButtonLayout.DEFAULT.arc,
-        )
-    }
-
-    @Test
-    fun aBareLayoutUsesTheBottomArcToo() {
-        assertTrue(
-            "a layout built without an arc flag must stay in the bottom reach",
-            MapButtonLayout(MapControlCommands.DEFAULT_ORDER + null).arc,
-        )
+    fun theDefaultIsTheBottomColumnWithThePlannerAtHand() {
+        val default = MapButtonLayout.DEFAULT
+        assertEquals(MapButtonLayout.SLOT_COUNT, default.slots.size)
+        assertEquals(MapControlCommands.DEFAULT_ORDER, default.commands)
+        assertEquals(MapControlCommands.ROUTE_PLANNER, default.quickAccess?.command)
+        assertFalse("the arc is an option, off by default", default.arc)
+        assertFalse(MapButtonLayout(default.slots).arc)
     }
 
     @Test
@@ -113,7 +100,7 @@ class MapButtonLayoutTest {
         assertEquals(
             MapControlCommands.CONFIGURABLE.toSet(),
             MapControlCommands.DEFAULT_ORDER.toSet() +
-                setOf(MapControlCommands.SAVED, MapControlCommands.TRACKS),
+                setOf(MapControlCommands.ROUTE_PLANNER, MapControlCommands.SAVED, MapControlCommands.TRACKS),
         )
         assertEquals(CommandId("app.map.saved"), MapControlCommands.SAVED)
     }

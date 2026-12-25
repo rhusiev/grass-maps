@@ -30,12 +30,11 @@ class MapLayoutMappingTest {
                 MapControlCommands.ZOOM_OUT,
                 MapControlCommands.NORTH_UP,
                 MapControlCommands.FOLLOW,
-                MapControlCommands.ROUTE_PLANNER,
             ),
             content.buttons.filter { it.shown }.map { item -> CommandId(item.key) },
         )
         assertEquals(
-            listOf(MapControlCommands.SAVED, MapControlCommands.TRACKS),
+            listOf(MapControlCommands.ROUTE_PLANNER, MapControlCommands.SAVED, MapControlCommands.TRACKS),
             content.buttons.filterNot { it.shown }.map { item -> CommandId(item.key) },
         )
     }
@@ -70,7 +69,7 @@ class MapLayoutMappingTest {
 
         assertFalse(content.buttons.single { it.key == MapControlCommands.NORTH_UP.value }.shown)
         assertTrue(content.buttons.single { it.key == MapControlCommands.ZOOM_IN.value }.shown)
-        assertEquals(0, layout.slots.indexOf(MapControlCommands.ZOOM_IN))
+        assertEquals(1, layout.slots.indexOf(MapControlCommands.ZOOM_IN))
         assertEquals(3, layout.slots.indexOf(MapControlCommands.FOLLOW))
     }
 

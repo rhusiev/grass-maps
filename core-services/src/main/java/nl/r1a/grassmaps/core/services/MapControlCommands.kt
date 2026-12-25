@@ -28,6 +28,6 @@ object MapControlCommands {
     val CONFIGURABLE: List<CommandId> =
         listOf(ZOOM_IN, ZOOM_OUT, NORTH_UP, FOLLOW, ROUTE_PLANNER, SAVED, TRACKS)
 
-    /** The order a profile uses until it saves its own. */
-    val DEFAULT_ORDER: List<CommandId> = listOf(ZOOM_IN, ZOOM_OUT, NORTH_UP, FOLLOW, ROUTE_PLANNER)
+    /** The rail from top to bottom until a profile saves its own (canon round 9 `k-browse`). */
+    val DEFAULT_ORDER: List<CommandId> = listOf(NORTH_UP, ZOOM_IN, ZOOM_OUT, FOLLOW)
 }

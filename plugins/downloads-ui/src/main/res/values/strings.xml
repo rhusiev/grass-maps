@@ -82,7 +82,7 @@
     <string name="downloads_update">Update</string>
     <string name="downloads_update_size">Update · %1$s</string>
     <string name="downloads_retry">Retry</string>
-    <string name="downloads_switch_off_detail">Off. The maps on this phone keep working</string>
+    <string name="downloads_switch_off_detail">Off. The maps on this phone keep working.</string>
     <string name="downloads_server">Map server</string>
     <string name="downloads_token_set">token set</string>
 </resources>

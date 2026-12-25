@@ -82,7 +82,7 @@
     <string name="downloads_update">Оновити</string>
     <string name="downloads_update_size">Оновити · %1$s</string>
     <string name="downloads_retry">Повторити</string>
-    <string name="downloads_switch_off_detail">Вимкнено. Мапи на цьому телефоні працюють далі</string>
+    <string name="downloads_switch_off_detail">Вимкнено. Мапи на цьому телефоні працюють далі.</string>
     <string name="downloads_server">Сервер мап</string>
     <string name="downloads_token_set">токен задано</string>
 </resources>

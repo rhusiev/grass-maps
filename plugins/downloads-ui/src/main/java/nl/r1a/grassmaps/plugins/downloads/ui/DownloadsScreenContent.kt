@@ -91,7 +91,8 @@ fun DownloadsScreenContent(
 ) {
     val colors = LocalShellColors.current
     val actions = RowActions(state, preferUkrainian, onOpenRegion, onDownload, onCancel)
-    Box(modifier = modifier.listScreen(colors, stringResource(R.string.downloads_title))) {
+    val title = stringResource(R.string.downloads_title)
+    Box(modifier = modifier.listScreen(colors, title)) {
         Column(
             modifier =
                 Modifier
@@ -102,7 +103,7 @@ fun DownloadsScreenContent(
         ) {
             ListScreenHeader(
                 colors = colors,
-                title = stringResource(R.string.downloads_title),
+                title = title,
                 subtitle = headerSubtitle(state, freeBytes),
                 backLabel = stringResource(R.string.downloads_close),
                 onBack = onClose,

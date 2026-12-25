@@ -355,7 +355,7 @@
     <string name="settings.index.row.plugins">Plugins</string>
     <string name="settings.index.row.backup">Backup</string>
     <string name="settings.index.summary.profiles">Walk, Bike, Hike and your own</string>
-    <string name="settings.index.summary.language">English · Українська</string>
+    <string name="settings.index.summary.language">English</string>
     <string name="settings.index.summary.appearance">Theme, night map, screen and motion</string>
     <string name="settings.index.summary.downloads">Regions, updates and the map server</string>
     <string name="settings.index.summary.saved">Places in groups, on or off the map</string>

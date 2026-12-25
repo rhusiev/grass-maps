@@ -12,7 +12,7 @@
     <string name="favourites_layer_shape_octagon">Octagon</string>
     <string name="favourites_layer_group_show">Show %1$s</string>
     <string name="favourites_layer_group_hide">Hide %1$s</string>
-    <string name="favourites_layer_no_groups">No saved lists yet</string>
+    <string name="favourites_layer_no_groups">Make a list in Saved to show or hide it here</string>
     <string name="favourites_layer_on">On</string>
     <string name="favourites_layer_off">Off</string>
 </resources>

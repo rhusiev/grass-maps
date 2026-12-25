@@ -12,7 +12,7 @@
     <string name="favourites_layer_shape_octagon">Восьмикутник</string>
     <string name="favourites_layer_group_show">Показати %1$s</string>
     <string name="favourites_layer_group_hide">Приховати %1$s</string>
-    <string name="favourites_layer_no_groups">Ще немає списків збереженого</string>
+    <string name="favourites_layer_no_groups">Створіть список у збереженому, щоб вмикати його тут</string>
     <string name="favourites_layer_on">Увімкнено</string>
     <string name="favourites_layer_off">Вимкнено</string>
 </resources>

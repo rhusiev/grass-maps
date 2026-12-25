@@ -58,12 +58,18 @@ class TrackAnalysisContentTest {
     }
 
     @Test
-    fun aTrackWithoutTimingKeepsTheTilesAndDropsTheTimeParts() {
-        val summary = SUMMARY.copy(movingMillis = null, durationMillis = null, maxSpeedMetersPerSecond = null)
+    fun aTrackWithoutTimingDropsTheTimeTilesAndParts() {
+        val summary =
+            SUMMARY.copy(
+                movingMillis = null,
+                durationMillis = null,
+                averageSpeedMetersPerSecond = null,
+                maxSpeedMetersPerSecond = null,
+            )
 
         val display = display(summary)
 
-        assertEquals("-", display.tiles[2].value)
+        assertEquals(2, display.tiles.size)
         assertEquals("↓219 m", display.meta)
     }
 

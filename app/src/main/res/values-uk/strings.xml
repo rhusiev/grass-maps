@@ -378,7 +378,7 @@
     <string name="settings.index.row.plugins">Плагіни</string>
     <string name="settings.index.row.backup">Резервна копія</string>
     <string name="settings.index.summary.profiles">Пішки, Велосипед, Похід і ваші власні</string>
-    <string name="settings.index.summary.language">English · Українська</string>
+    <string name="settings.index.summary.language">Українська</string>
     <string name="settings.index.summary.appearance">Тема, нічна мапа, екран і рух</string>
     <string name="settings.index.summary.downloads">Області, оновлення та сервер мап</string>
     <string name="settings.index.summary.saved">Місця у групах, на мапі чи приховані</string>

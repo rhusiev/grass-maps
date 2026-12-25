@@ -118,7 +118,7 @@ fun trackAnalysisDisplay(
     units: UnitSystem = UnitSystem.Metric,
 ): TrackAnalysisDisplay {
     val tiles =
-        listOf(
+        listOfNotNull(
             TrackAnalysisTile(
                 label = strings.resolve(DISTANCE_KEY),
                 value = UnitText.distance(summary.distanceMeters, units, strings, locale),
@@ -127,17 +127,14 @@ fun trackAnalysisDisplay(
                 label = strings.resolve(ASCENT_KEY),
                 value = UnitText.elevation(summary.ascentMeters, units, strings),
             ),
-            TrackAnalysisTile(
-                label = strings.resolve(MOVING_KEY),
-                value = summary.movingMillis?.let { millis -> durationText(millis / MILLIS_PER_SECOND, strings) } ?: NO_VALUE,
-            ),
-            TrackAnalysisTile(
-                label = strings.resolve(SPEED_KEY),
-                value =
-                    summary.averageSpeedMetersPerSecond?.let { speed ->
-                        speedText(speed, units, strings, locale)
-                    } ?: NO_VALUE,
-            ),
+            // A drawn track has no times, so it has no time or speed to show.
+            summary.movingMillis?.let { TrackAnalysisTile(strings.resolve(MOVING_KEY), durationText(it / MILLIS_PER_SECOND, strings)) },
+            summary.averageSpeedMetersPerSecond?.let {
+                TrackAnalysisTile(
+                    strings.resolve(SPEED_KEY),
+                    speedText(it, units, strings, locale),
+                )
+            },
         )
     val meta = metaLine(summary, strings, locale, units)
     return TrackAnalysisDisplay(

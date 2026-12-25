@@ -3894,9 +3894,10 @@ binary or XML share; it then reads the document and refuses it with a notice
 instead of guessing.
 
 A GPX opened from a file manager or a browser takes the same way in, through two
-`ACTION_VIEW` filters for `content:` URIs. One takes the GPX types. The other
-takes the generic types only for a path that ends in `.gpx`, so the app does not
-offer to open every file.
+`ACTION_VIEW` filters for `content:` URIs. One takes the GPX types and
+`application/octet-stream`: Android's Downloads hands a GPX over with that type
+and a number for a name. The other takes the XML types only for a path that ends
+in `.gpx`. The cost is again that the app appears for another binary file.
 
 `TrackShareIntent` in `app` is the rule and names no Android type. The stream
 extra names the document, the data URI is the fallback a sender uses instead,

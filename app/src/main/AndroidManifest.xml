@@ -55,9 +55,10 @@
                 <data android:mimeType="text/xml" />
             </intent-filter>
             <!-- A GPX opened from a file manager or a browser takes the same
-                 way in as a shared one. Before Android 11 such a file has no
-                 type of its own, so a generic type counts only for a name that
-                 ends in .gpx: the app does not offer to open every file. -->
+                 way in as a shared one. Android's Downloads hands it over
+                 as application/octet-stream with a number for a name, so that
+                 type counts without a name too. An XML type counts only for a
+                 name that ends in .gpx. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -65,12 +66,12 @@
                 <data android:mimeType="application/gpx+xml" />
                 <data android:mimeType="application/x-gpx+xml" />
                 <data android:mimeType="application/gpx" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:host="*" />
-                <data android:mimeType="application/octet-stream" />
                 <data android:mimeType="application/xml" />
                 <data android:mimeType="text/xml" />
                 <data android:pathPattern=".*\\.gpx" />

@@ -40,6 +40,8 @@ class TrackLibraryPluralStringsTest {
     @Test
     fun ukrainianUsesSingularFewAndMany() {
         assertEquals("Збережено · 1 трек у 1 теці", subtitle(ukrainian, tracks = 1, folders = 1))
+        assertEquals("Збережено · 1 трек", subtitle(ukrainian, tracks = 1, folders = 0))
+        assertEquals("Збережено · 2 треки", subtitle(ukrainian, tracks = 2, folders = 0))
         assertEquals("Збережено · 2 треки у 2 теках", subtitle(ukrainian, tracks = 2, folders = 2))
         assertEquals("Збережено · 5 треків у 5 теках", subtitle(ukrainian, tracks = 5, folders = 5))
 
@@ -107,6 +109,7 @@ class TrackLibraryPluralStringsTest {
         tracks: Int,
         folders: Int,
     ): String {
+        if (folders == 0) return strings.resolveQuantity(TRACK_LIBRARY_SUBTITLE_NO_FOLDER_KEY, tracks, listOf(tracks.toString()))
         val folderPhrase = strings.resolveQuantity(TRACK_LIBRARY_FOLDERS_KEY, folders, listOf(folders.toString()))
         return strings.resolveQuantity(TRACK_LIBRARY_SUBTITLE_KEY, tracks, listOf(tracks.toString(), folderPhrase))
     }

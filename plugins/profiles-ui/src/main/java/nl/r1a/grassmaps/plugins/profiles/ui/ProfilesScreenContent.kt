@@ -43,7 +43,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ListRow
 import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
-import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import nl.r1a.grassmaps.plugin.ui.api.listScreen
 
 /**
  * The profiles screen (T-0602), drawn from the published state.
@@ -74,7 +74,7 @@ fun ProfilesScreenContent(
         run()
         actions += 1
     }
-    Box(modifier = modifier.fillMaxSize().background(listScreenBackground(LocalShellColors.current))) {
+    Box(modifier = modifier.fillMaxSize().listScreen(LocalShellColors.current, stringResource(R.string.profiles_title))) {
         Page(state, page, onNavigate, onReset = { profile -> act { onReset(profile) } })
         Notice(state.undo, state, actions, onUndo = { act(onUndo) })
         when (page) {

@@ -4,6 +4,7 @@ import nl.r1a.grassmaps.plugin.ui.api.DarkShellColors
 import nl.r1a.grassmaps.plugin.ui.api.LightShellColors
 import nl.r1a.grassmaps.plugin.ui.api.contrastRatio
 import nl.r1a.grassmaps.plugin.ui.api.inkOn
+import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,7 +14,7 @@ class TrackLibraryTokensTest {
     @Test
     fun theLightPaletteIsTheLightTokenSet() {
         val palette = trackLibraryPalette(dark = false)
-        assertEquals("round 8 x-tracks draws the light list on white", LightShellColors.surface, palette.background)
+        assertEquals("round 8 x-tracks draws the light list on white", LightShellColors.surface, listScreenBackground(LightShellColors))
         assertEquals(LightShellColors.surface, palette.surface)
         assertEquals(LightShellColors.soft, palette.field)
         assertEquals(LightShellColors.selectedChip, palette.selectedSurface)
@@ -26,7 +27,7 @@ class TrackLibraryTokensTest {
     @Test
     fun theDarkPaletteIsTheDarkTokenSet() {
         val palette = trackLibraryPalette(dark = true)
-        assertEquals(DarkShellColors.map, palette.background)
+        assertEquals(DarkShellColors.map, listScreenBackground(DarkShellColors))
         assertEquals(DarkShellColors.surface, palette.surface)
         assertEquals(DarkShellColors.soft, palette.field)
         assertEquals(DarkShellColors.selectedChip, palette.selectedSurface)

@@ -79,7 +79,7 @@ import nl.r1a.grassmaps.plugin.ui.api.chipOutline
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
 import nl.r1a.grassmaps.plugin.ui.api.inkOn
-import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import nl.r1a.grassmaps.plugin.ui.api.listScreen
 import nl.r1a.grassmaps.plugin.ui.api.shellColors
 
 /**
@@ -155,7 +155,7 @@ fun TrackLibraryHost(
     BackHandler(enabled = sheet != LibrarySheet.NONE || selectedRow != null) {
         if (sheet != LibrarySheet.NONE) sheet = LibrarySheet.NONE else selectedTrackId = null
     }
-    Box(modifier = modifier.fillMaxSize().background(colors.background)) {
+    Box(modifier = modifier.fillMaxSize().listScreen(shell, content.title)) {
         Column(
             modifier =
                 Modifier
@@ -1091,7 +1091,6 @@ private fun Line(
 
 /** The light and dark tokens of the library screen. */
 internal data class TrackLibraryPalette(
-    val background: Color,
     val surface: Color,
     val field: Color,
     val selectedSurface: Color,
@@ -1111,7 +1110,6 @@ internal data class TrackLibraryPalette(
 internal fun trackLibraryPalette(dark: Boolean): TrackLibraryPalette {
     val tokens = shellColors(dark)
     return TrackLibraryPalette(
-        background = listScreenBackground(tokens),
         surface = tokens.surface,
         field = tokens.soft,
         selectedSurface = tokens.selectedChip,

@@ -201,9 +201,9 @@ fun trackLibraryContent(
         title = strings.resolve(TRACK_LIBRARY_TITLE_KEY),
         subtitle =
             strings.resolveQuantity(
-                TRACK_LIBRARY_SUBTITLE_KEY,
+                if (folderCount == 0) TRACK_LIBRARY_SUBTITLE_NO_FOLDER_KEY else TRACK_LIBRARY_SUBTITLE_KEY,
                 state.tracks.size,
-                listOf(state.tracks.size.toString(), foldersPhrase),
+                listOfNotNull(state.tracks.size.toString(), foldersPhrase.takeIf { folderCount > 0 }),
             ),
         close = strings.resolve(TRACK_LIBRARY_CLOSE_KEY),
         undo = strings.resolve(TRACK_LIBRARY_UNDO_KEY),
@@ -468,6 +468,7 @@ private fun dateText(
 internal const val TRACK_LIBRARY_TITLE_KEY = "track_library_title"
 internal const val TRACK_LIBRARY_CLOSE_KEY = "track_library_close"
 internal const val TRACK_LIBRARY_SUBTITLE_KEY = "track_library_subtitle"
+internal const val TRACK_LIBRARY_SUBTITLE_NO_FOLDER_KEY = "track_library_subtitle_no_folder"
 internal const val TRACK_LIBRARY_FOLDERS_KEY = "track_library_folders"
 internal const val TRACK_LIBRARY_ALL_TRACKS_KEY = "track_library_all_tracks"
 internal const val TRACK_LIBRARY_NEW_FOLDER_KEY = "track_library_new_folder"

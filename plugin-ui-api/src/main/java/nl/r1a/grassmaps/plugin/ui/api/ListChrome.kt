@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -188,6 +189,15 @@ fun ListIconButton(
 
 /** A full list screen's background: white on light, the dark map tone on dark (round 9 `k-saved`). */
 fun listScreenBackground(colors: ShellColors): Color = if (colors.dark) colors.map else colors.surface
+
+/**
+ * A full-screen page's surface. The pane title makes a screen reader announce
+ * [title] and skip the map controls the page covers.
+ */
+fun Modifier.listScreen(
+    colors: ShellColors,
+    title: String,
+): Modifier = background(listScreenBackground(colors)).semantics { paneTitle = title }
 
 /** Chrome metrics shared by the list bottom bar and the Saved rows. */
 object ListChromeMetrics {

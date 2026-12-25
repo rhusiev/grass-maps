@@ -59,7 +59,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
-import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import nl.r1a.grassmaps.plugin.ui.api.listScreen
 import nl.r1a.grassmaps.plugin.ui.api.switchOutline
 
 private val SURFACE: Color
@@ -182,7 +182,7 @@ internal fun BackupScreenContent(
     onClose: () -> Unit,
     onReset: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(listScreenBackground(LocalShellColors.current))) {
+    Box(Modifier.fillMaxSize().listScreen(LocalShellColors.current, stringResource(R.string.backup_title))) {
         Column(
             modifier =
                 Modifier

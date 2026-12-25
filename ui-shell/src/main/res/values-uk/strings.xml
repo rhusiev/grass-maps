@@ -360,6 +360,12 @@
         <item quantity="many">Збережено · %1$s треків у %2$s</item>
         <item quantity="other">Збережено · %1$s треків у %2$s</item>
     </plurals>
+    <plurals name="track_library_subtitle_no_folder">
+        <item quantity="one">Збережено · %1$s трек</item>
+        <item quantity="few">Збережено · %1$s треки</item>
+        <item quantity="many">Збережено · %1$s треків</item>
+        <item quantity="other">Збережено · %1$s треків</item>
+    </plurals>
     <plurals name="track_library_folders">
         <item quantity="one">%1$s теці</item>
         <item quantity="few">%1$s теках</item>

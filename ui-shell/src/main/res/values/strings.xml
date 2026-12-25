@@ -327,6 +327,10 @@
         <item quantity="one">Saved · %1$s track in %2$s</item>
         <item quantity="other">Saved · %1$s tracks in %2$s</item>
     </plurals>
+    <plurals name="track_library_subtitle_no_folder">
+        <item quantity="one">Saved · %1$s track</item>
+        <item quantity="other">Saved · %1$s tracks</item>
+    </plurals>
     <plurals name="track_library_folders">
         <item quantity="one">%1$s folder</item>
         <item quantity="other">%1$s folders</item>

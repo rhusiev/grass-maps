@@ -37,7 +37,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ListSwitchTrack
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.chipOutline
 import nl.r1a.grassmaps.plugin.ui.api.inkOn
-import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import nl.r1a.grassmaps.plugin.ui.api.listScreen
 import nl.r1a.grassmaps.plugin.ui.api.shellColors
 
 private const val ROW_TITLE_SP = 15
@@ -65,7 +65,7 @@ internal fun ScreenSettingsHost(
     modifier: Modifier = Modifier,
 ) {
     val colors = shellColors(dark)
-    Box(modifier = modifier.fillMaxSize().background(listScreenBackground(colors))) {
+    Box(modifier = modifier.fillMaxSize().listScreen(colors, content.title)) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             ListScreenHeader(
                 colors = colors,

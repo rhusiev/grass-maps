@@ -54,7 +54,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.chipOutline
-import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import nl.r1a.grassmaps.plugin.ui.api.listScreen
 import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
 import nl.r1a.grassmaps.plugin.ui.api.shellColors
 
@@ -98,7 +98,7 @@ fun AlertsScreenHost(
     val content = alertsPageContent(state, strings)
     val picker = alertsPlacePickerContent(state.chosenPlaceKinds, strings)
     var pickerOpen by remember { mutableStateOf(false) }
-    Box(modifier = modifier.fillMaxSize().background(listScreenBackground(colors))) {
+    Box(modifier = modifier.fillMaxSize().listScreen(colors, content.title)) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             ListScreenHeader(
                 colors = colors,

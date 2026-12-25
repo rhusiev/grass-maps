@@ -1,6 +1,5 @@
 package nl.r1a.grassmaps.app
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -31,7 +31,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.ListSectionLabel
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
-import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import nl.r1a.grassmaps.plugin.ui.api.listScreen
 import nl.r1a.grassmaps.plugin.ui.api.shellColors
 import nl.r1a.grassmaps.plugins.profiles.ui.R as ProfileIcons
 
@@ -52,13 +52,14 @@ internal fun SettingsIndexHost(
     modifier: Modifier = Modifier,
 ) {
     val colors = shellColors(dark)
+    val focus = LocalFocusManager.current
     var query by remember { mutableStateOf("") }
     val visible = content.filtered(query)
     Column(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(listScreenBackground(colors))
+                .listScreen(colors, content.title)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding(),
@@ -93,7 +94,11 @@ internal fun SettingsIndexHost(
                         tint = indexTint(row, colors),
                         title = row.title,
                         detail = row.summary,
-                        onClick = { onOpen(row.target) },
+                        onClick = {
+                            // This page stays under the opened one and would keep its keyboard up there.
+                            focus.clearFocus()
+                            onOpen(row.target)
+                        },
                         end = { ListChevron() },
                     )
                 }

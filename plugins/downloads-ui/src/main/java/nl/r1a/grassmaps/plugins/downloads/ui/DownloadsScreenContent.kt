@@ -1,6 +1,5 @@
 package nl.r1a.grassmaps.plugins.downloads.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +46,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ListSectionLabel
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.dashedOutline
-import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import nl.r1a.grassmaps.plugin.ui.api.listScreen
 
 /**
  * The downloads screen (T-0504, canon round 7 `d-downloads`), drawn from the
@@ -92,7 +91,7 @@ fun DownloadsScreenContent(
 ) {
     val colors = LocalShellColors.current
     val actions = RowActions(state, preferUkrainian, onOpenRegion, onDownload, onCancel)
-    Box(modifier = modifier.background(listScreenBackground(colors))) {
+    Box(modifier = modifier.listScreen(colors, stringResource(R.string.downloads_title))) {
         Column(
             modifier =
                 Modifier

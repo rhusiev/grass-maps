@@ -1,7 +1,6 @@
 package nl.r1a.grassmaps.plugins.manager
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +29,7 @@ import nl.r1a.grassmaps.plugin.api.model.PluginStatus
 import nl.r1a.grassmaps.plugin.ui.api.ListBottomBar
 import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
-import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import nl.r1a.grassmaps.plugin.ui.api.listScreen
 
 /**
  * The plugin manager screen (T-0607): the switchable plugins in sections, each
@@ -57,7 +56,7 @@ fun PluginManagerScreen(
             pluginSections(statuses, resolve).flatMap { it.rows }.firstOrNull { it.status.pluginId == id }
         }
 
-    Box(modifier = modifier.fillMaxSize().background(listScreenBackground(LocalShellColors.current))) {
+    Box(modifier = modifier.fillMaxSize().listScreen(LocalShellColors.current, stringResource(R.string.plugin_manager_title))) {
         Column(
             modifier =
                 Modifier

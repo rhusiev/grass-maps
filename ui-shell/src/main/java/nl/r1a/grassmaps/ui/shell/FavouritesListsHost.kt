@@ -1,7 +1,6 @@
 package nl.r1a.grassmaps.ui.shell
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +33,7 @@ import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.unit.UnitText
 import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
-import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
+import nl.r1a.grassmaps.plugin.ui.api.listScreen
 import java.util.Locale
 
 /**
@@ -116,7 +115,7 @@ fun FavouritesListsHost(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(listScreenBackground(LocalShellColors.current))
+                .listScreen(LocalShellColors.current, strings.resolve(SAVED_TITLE_KEY))
                 .pointerInput(Unit) { detectTapGestures(onTap = {}) },
         contentAlignment = Alignment.TopCenter,
     ) {

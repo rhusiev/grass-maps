@@ -38,6 +38,13 @@ class TrackLibraryContentTest {
     }
 
     @Test
+    fun aLibraryWithoutFoldersDoesNotCountThem() {
+        val state = STATE.copy(folders = emptyList())
+
+        assertEquals("Saved · 2 tracks", trackLibraryContent(state, strings(ENGLISH, APP_ENGLISH), Locale.ENGLISH).subtitle)
+    }
+
+    @Test
     fun theListRowCarriesTheFormattedNumbersTheDateAndTheList() {
         val row = content().rows.first()
 

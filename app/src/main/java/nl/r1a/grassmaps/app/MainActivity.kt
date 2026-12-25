@@ -137,6 +137,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         container.navigationStartNotices.unbind(this)
+        container.storeCamera()
         super.onStop()
     }
 

@@ -1,5 +1,7 @@
 package nl.r1a.grassmaps.regions
 
+import nl.r1a.grassmaps.plugin.api.model.BoundingBox
+
 /**
  * The component kind a logical map source reads from. The source ids of
  * T-0020 (`world`, `region`, `contours`) name zoom bands, not files: `world`
@@ -41,6 +43,9 @@ class RegionTileSources private constructor(
         val version: String,
         private val archives: Map<TileKind, PmtilesArchive>,
     ) {
+        /** The box the pack's map covers, or null when the pack has no map. */
+        val mapBounds: BoundingBox? get() = archives[TileKind.MAP]?.bounds
+
         internal fun archive(kind: TileKind): PmtilesArchive? = archives[kind]
     }
 

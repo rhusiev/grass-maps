@@ -51,6 +51,9 @@ class MapSessionHolder {
         latestCamera.value = camera
     }
 
+    /** The camera a bound host published last, or null before the first one. */
+    fun cameraOrNull(): Camera? = latestCamera.value
+
     /** The newest bound host, or null when no surface is composed. */
     fun hostOrNull(): MapHost? = hosts.lastOrNull()
 }

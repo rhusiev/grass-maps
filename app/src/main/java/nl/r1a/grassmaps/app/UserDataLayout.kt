@@ -15,6 +15,9 @@ internal object UserDataLayout {
     const val SEARCH_HISTORY_PATH = "history/search-history.json"
     const val ROUTE_HISTORY_PATH = "history/route-history.json"
 
+    /** Where the user left the map. A view, not user data, so no backup carries it. */
+    const val LAST_CAMERA_PATH = "settings/last-camera"
+
     /** The per-profile stores, one versioned file each (architecture sections 11 and 20). */
     const val PROFILES_DIRECTORY = "profiles"
     const val ROUTING_OPTIONS_PATH = "$PROFILES_DIRECTORY/routing-options.json"

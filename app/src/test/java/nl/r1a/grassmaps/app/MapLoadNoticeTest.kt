@@ -30,7 +30,9 @@ class MapLoadNoticeTest {
         val source = File("src/main/java/nl/r1a/grassmaps/app/MapScreen.kt").readText()
         assertTrue(source.contains("(event is MapEvent.FrameRendered && event.full) || event is MapEvent.Idle"))
         assertTrue(source.contains("mapLoadNotice(bundle.sources.hasMapData, mapDrawn)"))
-        assertTrue("a phone without a map gets the way to one", source.contains("NoMapCard(onDownload = DownloadsScreenSession::show)"))
+        assertTrue("a phone without a map gets the way to one", source.contains("onDownload = DownloadsScreenSession::show"))
+        val card = source.substringAfter("loadNotice == MapLoadNotice.NoMapData) {").substringBefore("val noticesBottom")
+        assertTrue("the card leaves the control rail free", card.contains("THUMB_ARC_WIDTH"))
         val placeholder = source.substringAfter("if (loaded == null) {").substringBefore("return")
         assertTrue("the style load shows the loading notice too", placeholder.contains("MapLoadNotice.Loading.text"))
     }

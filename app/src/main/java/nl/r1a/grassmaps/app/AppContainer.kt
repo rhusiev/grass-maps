@@ -86,6 +86,7 @@ import nl.r1a.grassmaps.plugin.api.host.RoutingOptionsAccess
 import nl.r1a.grassmaps.plugin.api.host.StreamAccess
 import nl.r1a.grassmaps.plugin.api.manifest.GeneratedCommand
 import nl.r1a.grassmaps.plugin.api.model.BuiltInProfiles
+import nl.r1a.grassmaps.plugin.api.model.Camera
 import nl.r1a.grassmaps.plugin.api.model.InstalledPack
 import nl.r1a.grassmaps.plugin.api.model.MobileDataPolicy
 import nl.r1a.grassmaps.plugin.api.model.ProfileId
@@ -440,6 +441,21 @@ class AppContainer(
         userDataRootProvider()?.let { root ->
             ActiveProfileFile(File(root, UserDataLayout.ACTIVE_PROFILE_PATH)) { message -> Log.w(PROFILES_TAG, message) }
         }
+    }
+
+    private val lastCameraFile: LastCameraFile? by lazy {
+        userDataRootProvider()?.let { root ->
+            LastCameraFile(File(root, UserDataLayout.LAST_CAMERA_PATH)) { message -> Log.w(LAST_CAMERA_TAG, message) }
+        }
+    }
+
+    /** Where the user left the map in the last run. Reads a file: never on Main. */
+    fun lastCamera(): Camera? = lastCameraFile?.read()
+
+    /** Keeps the current view for the next start. The Activity calls it when it leaves the screen. */
+    fun storeCamera() {
+        val camera = mapSession.cameraOrNull() ?: return
+        processScope.launch(Dispatchers.IO) { lastCameraFile?.write(camera) }
     }
 
     /** Continues on the profile of the last run. A profile deleted since then leaves the default. Reads files: never on Main. */
@@ -1624,6 +1640,7 @@ class AppContainer(
         const val PROXIMITY_ALERTS_TAG = "GrassMapsProximityAlerts"
         const val ALERTS_TAG = "GrassMapsAlerts"
         const val TRACK_LAYER_TAG = "GrassMapsTracks"
+        const val LAST_CAMERA_TAG = "GrassMapsLastCamera"
         const val REGION_OUTLINES_TAG = "GrassMapsRegionOutlines"
         const val ROUTE_LAYER_TAG = "GrassMapsRoute"
         const val TRACK_LIBRARY_INDEX = ".library.json"

@@ -2,6 +2,7 @@ package nl.r1a.grassmaps.app
 
 import android.content.Context
 import nl.r1a.grassmaps.map.MapTileSource
+import nl.r1a.grassmaps.plugin.api.model.BoundingBox
 import nl.r1a.grassmaps.plugin.api.model.Camera
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.InstalledPack
@@ -56,6 +57,8 @@ internal class MapSources private constructor(
     val problemRegion: String?,
     /** The packs these sources serve, by region id and version, in tile-ownership order. */
     val packs: List<ServedPack>,
+    /** The box each installed oblast covers, by region id. The world overview is not one of them. */
+    val oblasts: Map<String, BoundingBox> = emptyMap(),
 ) {
     fun uri(id: SourceId): String? = uris[id]
 
@@ -79,6 +82,10 @@ internal class MapSources private constructor(
 
         /** Chosen, not derived: the overview alone draws only up to z7. */
         internal val WORLD_CAMERA = Camera(center = GeoPoint(49.0, 31.0), zoom = 4.0)
+
+        /** Shows the middle of an oblast with its towns. Chosen; an oblast pack draws nothing below z8. */
+        private const val OBLAST_ZOOM = 9.0
+
         private val FIXTURE_CAMERA = Camera(center = GeoPoint(49.9500, 23.9450), zoom = 13.0)
 
         fun resolve(
@@ -108,10 +115,11 @@ internal class MapSources private constructor(
             val packs = packsOf(mounts)
             val tiles = mounts?.let { RegionTileSources.open(it.installed) } ?: RegionTileSources.empty()
             if (tiles.has(TileKind.MAP)) {
+                val oblasts = oblastsOf(tiles)
                 return MapSources(
                     uris = emptyMap(),
                     tileSources = tileSourcesOf(tiles),
-                    camera = if (isWorldOnly(tiles)) WORLD_CAMERA else LVIV_CAMERA,
+                    camera = cameraOver(oblasts.values),
                     regionName = packName(tiles),
                     hasContours = tiles.has(TileKind.CONTOURS),
                     // A broken pack is reported even when the others mounted, so
@@ -119,6 +127,7 @@ internal class MapSources private constructor(
                     regionProblem = problem?.problem,
                     problemRegion = problem?.region,
                     packs = packs,
+                    oblasts = oblasts,
                 )
             }
             val lviv = directories.map { File(it, LVIV_ARCHIVE) }.firstOrNull { it.isUsable() }
@@ -139,7 +148,12 @@ internal class MapSources private constructor(
             return MapSources(
                 uris = uris,
                 tileSources = emptyMap(),
-                camera = if (lviv != null) LVIV_CAMERA else FIXTURE_CAMERA,
+                camera =
+                    when {
+                        lviv != null -> LVIV_CAMERA
+                        region != null -> FIXTURE_CAMERA
+                        else -> WORLD_CAMERA
+                    },
                 regionName = name,
                 hasContours = contours != null,
                 regionProblem = problem?.problem,
@@ -176,7 +190,25 @@ internal class MapSources private constructor(
             return sources
         }
 
-        private fun isWorldOnly(tiles: RegionTileSources): Boolean = tiles.regions.all { it == RegionIdentifiers.WORLD_REGION }
+        private fun oblastsOf(tiles: RegionTileSources): Map<String, BoundingBox> =
+            tiles.packs
+                .filter { it.region != RegionIdentifiers.WORLD_REGION }
+                .mapNotNull { pack -> pack.mapBounds?.let { pack.region to it } }
+                .toMap()
+
+        /** Where a map with these oblasts opens when the user has not left it anywhere yet. */
+        internal fun cameraOver(oblasts: Collection<BoundingBox>): Camera =
+            when {
+                oblasts.isEmpty() -> WORLD_CAMERA
+                oblasts.any { it.contains(LVIV_CAMERA.center) } -> LVIV_CAMERA
+                else -> Camera(center = middleOf(oblasts.first()), zoom = OBLAST_ZOOM)
+            }
+
+        private fun middleOf(box: BoundingBox): GeoPoint =
+            GeoPoint(
+                latitude = (box.southWest.latitude + box.northEast.latitude) / 2,
+                longitude = (box.southWest.longitude + box.northEast.longitude) / 2,
+            )
 
         /** `region:<id>/<version>` for one pack, `regions:<id>,<id>` for several. */
         private fun packName(tiles: RegionTileSources): String =

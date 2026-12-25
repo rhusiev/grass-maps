@@ -1126,6 +1126,15 @@ same tile, and the style draws `world` layers up to z7 and `region` layers from
 z8. With an oblast installed the oblast draws at its zooms. With the world pack
 alone the map opens on a world camera (`MapSources.WORLD_CAMERA`, 49 N 31 E at
 z4), draws up to z7 and stays blank above that: there is no overzoom.
+
+The map opens where the user left it: `MainActivity.onStop` stores the centre and
+the zoom in `files/settings/last-camera` (`LastCameraFile`), outside every backup.
+Without a stored view it opens over the installed maps (`MapSources.cameraOver`):
+Lviv when a pack covers it, else the middle of the first oblast, else the world.
+A new oblast moves the map only when the map shows no installed oblast yet: to the
+user's position when the pack covers it, else to the oblast (`moveToNewOblast`).
+With no map at all a card beside the controls offers the downloads screen.
+
 Its credit lines (OpenStreetMap contributors, Natural Earth, Protomaps schema)
 are in the manifest and the catalogue. The map's credit pill shows only a
 source's own `attribution`, and no vector source sets one, so these lines are
@@ -4491,8 +4500,8 @@ turns one `DownloadsData` into the list rows, the first-run offer and the region
 sheet: a row carries its parts with sizes, its data date (the installed one when
 the region is on the phone), its transfer or its typed problem. First run offers
 the world overview when the catalogue has one, then the detected oblast's map
-with its search, elevation and contours, its routing and its 30 m elevation
-add-on as separate parts with sizes; the oblast comes from the bbox that
+with every part of its archive and the size of the whole download, and its 30 m
+elevation add-on as a row of its own; the oblast comes from the bbox that
 contains the first fix. The plugin publishes `downloads.ui.state`; its commands
 are `downloads.ui.refresh`, `update_all`, `download_region`, `cancel_region`,
 `remove_region`, `select_region`, `search` and `set_server`. The screen's top button reads

@@ -2,6 +2,8 @@ package nl.r1a.grassmaps.app
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import nl.r1a.grassmaps.plugin.api.model.CameraUpdate
+import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.InstalledPack
 
 /**
@@ -35,3 +37,31 @@ internal fun mapSourcesFollowing(
             emit(next)
         }
     }
+
+/** Streets around the user are readable. Chosen, not derived. */
+private const val NEW_MAP_ZOOM = 14.0
+
+/**
+ * Where the map moves when [next] brings an oblast that [previous] did not have,
+ * or null to stay. A first download would otherwise end on a blank screen: the
+ * map opens far from an oblast nobody has chosen yet. The user's own position
+ * wins when the new oblast covers it. A map that already shows an installed
+ * oblast stays where the user left it.
+ */
+internal fun moveToNewOblast(
+    previous: MapSources,
+    next: MapSources,
+    center: GeoPoint?,
+    position: GeoPoint?,
+): CameraUpdate? {
+    val added = next.oblasts.filterKeys { it !in previous.oblasts }.values
+    val showsOblast = previous.oblasts.isNotEmpty() && center != null && next.oblasts.values.any { it.contains(center) }
+    if (added.isEmpty() || showsOblast) {
+        return null
+    }
+    if (position != null && added.any { it.contains(position) }) {
+        return CameraUpdate(center = position, zoom = NEW_MAP_ZOOM)
+    }
+    val camera = MapSources.cameraOver(added)
+    return CameraUpdate(center = camera.center, zoom = camera.zoom)
+}

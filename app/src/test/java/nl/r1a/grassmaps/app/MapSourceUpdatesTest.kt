@@ -3,10 +3,13 @@ package nl.r1a.grassmaps.app
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.InstalledPack
 import nl.r1a.grassmaps.plugin.api.testing.fixture.TestRegions
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -126,6 +129,32 @@ class MapSourceUpdatesTest {
             assertEquals(2, resolves)
             assertEquals("regions:ua-46,ua-61", shown.single().regionName)
         }
+
+    @Test
+    fun aFirstOblastBringsTheMapToTheUserElseToTheOblast() {
+        val empty = resolveSources()
+        install("ua-46")
+        val next = resolveSources()
+        val box = next.oblasts.getValue("ua-46")
+        val far = GeoPoint(0.0, 0.0)
+
+        assertEquals(box.southWest, moveToNewOblast(empty, next, center = far, position = box.southWest)?.center)
+        assertTrue(box.contains(requireNotNull(moveToNewOblast(empty, next, center = far, position = far)?.center)))
+        assertTrue(box.contains(requireNotNull(moveToNewOblast(empty, next, center = null, position = null)?.center)))
+    }
+
+    @Test
+    fun aMapThatShowsAnInstalledOblastStaysWhenAnotherArrivesAndWhenOneIsRemoved() {
+        install("ua-46")
+        val one = resolveSources()
+        install("ua-61")
+        val two = resolveSources()
+        val shown = one.oblasts.getValue("ua-46").northEast
+
+        assertNull(moveToNewOblast(one, two, center = shown, position = shown))
+        assertNull(moveToNewOblast(two, one, center = GeoPoint(0.0, 0.0), position = null))
+        assertNotNull("a map left over an empty area goes to the new oblast", moveToNewOblast(one, two, GeoPoint(0.0, 0.0), null))
+    }
 
     private fun resolveSources(): MapSources =
         MapSources.resolve(

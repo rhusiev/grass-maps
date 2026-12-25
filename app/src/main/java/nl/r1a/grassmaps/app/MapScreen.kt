@@ -622,6 +622,8 @@ internal data class MapStyle(
 internal data class MapBundle(
     val styles: Map<StyleId, MapStyle>,
     val sources: MapSources,
+    /** Where the map opens: the view the user left, else the installed maps. */
+    val camera: Camera,
 )
 
 @Suppress("ktlint:standard:function-naming")
@@ -801,7 +803,8 @@ private fun MapScreenContent(
         key(mapSurfaceIdentity(initialStyle.id, screenSettings.language)) {
             rememberMapSurface(
                 initialStyle = initialStyle,
-                initialCamera = loaded.sources.camera,
+                // A surface rebuilt in this run, after a change of language, keeps the view.
+                initialCamera = container.mapSession.cameraOrNull() ?: loaded.camera,
                 sourceResolver = { loaded.sources.uri(it) },
                 ageLabel = ageLabel,
                 dark = mapDark,
@@ -809,6 +812,7 @@ private fun MapScreenContent(
                 labels = container.mapLabelSettings.options,
             )
         }
+    val drawn = remember(surface.host) { mutableStateOf(loaded.sources) }
     LaunchedEffect(surface.host, sources) {
         // The surface was built with the first resolution; only a later one is
         // a change, and an unchanged one would rebuild the plan for nothing.
@@ -817,6 +821,17 @@ private fun MapScreenContent(
         }
         surface.host.setSources(sources::uri, sources.tileSources).onFailure { error ->
             Log.w(TAG, "map sources rejected: $error")
+        }
+        val previous = drawn.value
+        drawn.value = sources
+        if (container.locationController.mode.value == CameraMode.Free) {
+            val center = container.mapSession.cameraOrNull()?.center
+            val position =
+                container.cameraModes.position.value
+                    ?.position
+            moveToNewOblast(previous, sources, center, position)?.let { move ->
+                surface.host.moveCamera(move).onFailure { error -> Log.w(TAG, "new map not shown: $error") }
+            }
         }
     }
     val shown = remember(loaded, sources) { loaded.copy(sources = sources) }
@@ -2082,6 +2097,17 @@ private fun MapContent(
             with(density) {
                 ((bottomChrome?.reachOf(PROFILE_SWITCH_KEY) ?: 0) - navigationBarPx).toDp().coerceAtLeast(0.dp)
             }
+        val loadNotice = mapLoadNotice(bundle.sources.hasMapData, mapDrawn)
+        if (!navigationActive && loadNotice == MapLoadNotice.NoMapData) {
+            // Beside the controls, not over them: the card stays until a map is installed.
+            NoMapCard(
+                onDownload = DownloadsScreenSession::show,
+                modifier =
+                    Modifier
+                        .align(Alignment.Center)
+                        .padding(start = BAR_PADDING_DP.dp, end = BAR_PADDING_DP.dp + THUMB_ARC_WIDTH + WIDGET_GRID_GAP_DP.dp),
+            )
+        }
         val noticesBottom =
             maxOf(
                 BAR_PADDING_DP.dp + switcherLift + BANNER_STACK_GAP_DP.dp,
@@ -2107,12 +2133,8 @@ private fun MapContent(
                 }
             }
             if (!navigationActive) {
-                mapLoadNotice(bundle.sources.hasMapData, mapDrawn)?.let { notice ->
-                    if (notice == MapLoadNotice.NoMapData) {
-                        NoMapCard(onDownload = DownloadsScreenSession::show)
-                    } else {
-                        GlassNotice(text = stringResource(notice.text), modifier = Modifier)
-                    }
+                loadNotice?.takeIf { it != MapLoadNotice.NoMapData }?.let { notice ->
+                    GlassNotice(text = stringResource(notice.text), modifier = Modifier)
                 }
             }
             bundle.sources.regionProblem?.let { problem ->
@@ -4334,13 +4356,15 @@ private fun TrackShareNotice(
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun NoMapCard(onDownload: () -> Unit) {
+private fun NoMapCard(
+    onDownload: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalShellColors.current
     val shape = RoundedCornerShape(NO_MAP_CORNER_DP.dp)
     Column(
         modifier =
-            Modifier
-                .padding(horizontal = NO_MAP_PADDING_DP.dp)
+            modifier
                 .widthIn(max = NO_MAP_WIDTH_DP.dp)
                 .sheetSurface(shape)
                 .clip(shape)
@@ -4567,6 +4591,7 @@ private suspend fun loadBundle(
                 TRAIL_DARK to trailDark,
             ),
         sources = sources,
+        camera = container.lastCamera() ?: sources.camera,
     )
 }
 

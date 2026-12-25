@@ -95,6 +95,7 @@ class NavigationSession(
         var activeRoute = initialRoute
         var locator = PolylineLocator(activeRoute.geometry)
         var progress = RouteProgress.of(activeRoute)
+        var stops = StopProgress(activeRoute, locator, progress.totalDistanceMeters, config)
         log(
             "navigation-model source=${progress.source} spans=${progress.spanCount} " +
                 "total_m=${format(progress.totalDistanceMeters)} total_s=${format(activeRoute.durationSeconds)} " +
@@ -167,6 +168,7 @@ class NavigationSession(
                             }
                             var projection = locator.locate(fix.position)
                             var snapshot = read(active, fix)
+                            stops.observe(fix, snapshot, alongMeters(progress, locator, snapshot, projection))
 
                             val coarse = isCoarse(fix)
                             val candidateOffRoute = isOffRoute(fix, snapshot, projection?.distanceMeters)
@@ -207,10 +209,10 @@ class NavigationSession(
                             if (reroute) {
                                 rerouteInFlight = true
                                 try {
-                                    val along = alongMeters(progress, locator, snapshot, projection)
                                     val request =
                                         RouteRequest(
-                                            waypoints = listOf(fix.position) + remainingWaypoints(activeRoute, along),
+                                            waypoints =
+                                                listOf(fix.position) + remainingWaypoints(activeRoute, stops.passedMeters),
                                             profile = profile,
                                         )
                                     val started = clockMillis()
@@ -238,6 +240,7 @@ class NavigationSession(
                                                 activeRoute = replacement
                                                 locator = PolylineLocator(replacement.geometry)
                                                 progress = RouteProgress.of(replacement)
+                                                stops = StopProgress(replacement, locator, progress.totalDistanceMeters, config)
                                                 revision += 1
                                                 rerouteCount += 1
                                                 rerouteGate.reset()
@@ -246,6 +249,7 @@ class NavigationSession(
                                                 lastRerouteMillis = durationMillis
                                                 projection = locator.locate(fix.position)
                                                 snapshot = read(active, fix)
+                                                stops.observe(fix, snapshot, alongMeters(progress, locator, snapshot, projection))
                                                 // The replacement line starts where Valhalla
                                                 // snapped the off-route fix, so the fix can
                                                 // still be off the new line. Do not report
@@ -293,6 +297,7 @@ class NavigationSession(
                                                         relation = previousRelation,
                                                         route = activeRoute,
                                                         progress = progress,
+                                                        stops = stops,
                                                         locator = locator,
                                                         revision = revision,
                                                         rerouteCount = rerouteCount,
@@ -327,6 +332,7 @@ class NavigationSession(
                                     relation = relation,
                                     route = activeRoute,
                                     progress = progress,
+                                    stops = stops,
                                     locator = locator,
                                     revision = revision,
                                     rerouteCount = rerouteCount,
@@ -413,7 +419,7 @@ class NavigationSession(
      */
     private fun remainingWaypoints(
         route: Route,
-        alongMeters: Double,
+        passedMeters: Double,
     ): List<GeoPoint> {
         val destination = route.geometry.lastOrNull() ?: return emptyList()
         if (route.segments.size < 2) {
@@ -427,7 +433,7 @@ class NavigationSession(
             }
             cumulative += segment.distanceMeters
             val endpoint = route.geometry[segment.endIndex - 1]
-            val passed = index < route.segments.lastIndex && cumulative <= alongMeters + LEG_PASSED_EPSILON_METERS
+            val passed = index < route.segments.lastIndex && cumulative <= passedMeters + LEG_PASSED_EPSILON_METERS
             if (!passed && endpoint != result.lastOrNull()) {
                 result += endpoint
             }
@@ -539,14 +545,20 @@ class NavigationSession(
         relation: RouteRelation,
         route: Route,
         progress: RouteProgress,
+        stops: StopProgress,
         locator: PolylineLocator,
         revision: Long,
         rerouteCount: Int,
         lastRerouteMillis: Long?,
     ): NavigationState {
         val along = alongMeters(progress, locator, snapshot, projection)
-        val wayBack = if (relation == RouteRelation.OffRoute) wayBack(fix, route, locator, along / progress.totalDistanceMeters) else null
-        val nearest = wayBack ?: projection
+        val wayBack =
+            if (fix != null && relation == RouteRelation.OffRoute && config.reroute) {
+                stops.wayBack(fix, along)
+            } else {
+                null
+            }
+        val nearest = wayBack?.nearest ?: projection
         val remainingSeconds = progress.remainingSeconds(along)
         return NavigationState(
             phase = phase,
@@ -565,26 +577,8 @@ class NavigationSession(
             lastRerouteMillis = lastRerouteMillis,
             profile = profile,
             reroutes = config.reroute,
+            stopMissed = wayBack?.stopMissed == true,
         )
-    }
-
-    /**
-     * The nearest point of the way the user still has to go up to the next stop.
-     * The whole line can run right under the user behind a stop they skipped,
-     * and "0 m to the route" would then send them nowhere.
-     */
-    private fun wayBack(
-        fix: LocationFix?,
-        route: Route,
-        locator: PolylineLocator,
-        travelledShare: Double,
-    ): PolylineLocator.Projection? {
-        if (fix == null || !config.reroute || !travelledShare.isFinite()) {
-            return null
-        }
-        val total = locator.totalMeters()
-        val along = total * travelledShare.coerceIn(0.0, 1.0)
-        return locator.locateBetween(fix.position, along, RouteRejoin.nextStop(RouteRejoin.stopsOf(route, locator), along, total)) { 0.0 }
     }
 
     /**

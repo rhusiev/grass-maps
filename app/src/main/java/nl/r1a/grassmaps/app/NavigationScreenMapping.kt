@@ -100,8 +100,8 @@ internal fun navigationScreenState(
     return NavigationScreenState(
         status = status,
         turn = turnCard(input, status, next, second, destination, strings, locale),
-        readout = readout(input, status, speed, destination, strings, locale),
-        trip = trip(input, status, destination, speed, strings, locale, zone),
+        readout = readout(input, status, speed, strings, locale),
+        trip = trip(input, status, destination, strings, locale, zone),
         alerts = input.alerts.mapNotNull { banner -> screenAlert(banner, strings, locale, input.units) },
         speedUnit = UnitText.speedUnit(input.units, strings),
         camera =
@@ -152,6 +152,18 @@ private fun turnCard(
                 title = strings.resolve(NavigationScreenStrings.OFF_TRACK),
                 detail = strings.resolve(NavigationScreenStrings.OFF_TRACK_DISTANCE, listOf(away)),
                 strip = strings.resolve(NavigationScreenStrings.OFF_TRACK_STRIP),
+            )
+        }
+
+        NavigationScreenStatus.OffRoute if input.state.stopMissed -> {
+            NavigationTurnCard(
+                status = status,
+                distance = distance,
+                street = street,
+                arrow = NavigationTurnArrow.Reroute,
+                title = strings.resolve(NavigationScreenStrings.STOP_MISSED),
+                detail = strings.resolve(NavigationScreenStrings.STOP_MISSED_DISTANCE, listOf(away)),
+                strip = strings.resolve(NavigationScreenStrings.KEEP_GOING),
             )
         }
 
@@ -211,7 +223,6 @@ private fun readout(
     input: NavigationScreenInput,
     status: NavigationScreenStatus,
     speed: Double?,
-    destination: String,
     strings: Strings,
     locale: Locale,
 ): NavigationReadout {
@@ -234,7 +245,6 @@ private fun readout(
                     ?: nextTargetName(
                         state = input.state,
                         viaLabels = input.viaLabels,
-                        destination = destination,
                         hasStopRow = stopDistance != null || stopTime != null,
                         strings = strings,
                     )
@@ -246,7 +256,8 @@ private fun readout(
 }
 
 /**
- * The name the stop chip shows: the next unpassed via, then the destination.
+ * The name the stop chip shows: the next unpassed via. Behind the last one there
+ * is no chip, because the trip row already names the destination.
  *
  * The plan's labels and the route's legs are both in visit order. A rerouted
  * route starts where the driver is, so its legs are the remaining suffix of the
@@ -257,7 +268,6 @@ private fun readout(
 private fun nextTargetName(
     state: NavigationState,
     viaLabels: List<String>,
-    destination: String,
     hasStopRow: Boolean,
     strings: Strings,
 ): String? {
@@ -277,11 +287,10 @@ private fun nextTargetName(
     }
     val along = (total - state.remainingDistanceMeters).coerceIn(0.0, total)
     val nextStop = ends.indexOfFirst { it > along + PASSED_METERS }
-    val targetIndex = if (nextStop < 0) targetCount - 1 else firstRemaining + nextStop
-    if (targetIndex !in 0 until targetCount) {
+    if (nextStop < 0) {
         return null
     }
-    val label = if (targetIndex == targetCount - 1) destination else viaLabels[targetIndex]
+    val label = viaLabels.getOrNull(firstRemaining + nextStop) ?: return null
     return label.takeIf { it.isNotBlank() } ?: strings.resolve(NavigationScreenStrings.NEXT_STOP_NAME)
 }
 
@@ -289,7 +298,6 @@ private fun trip(
     input: NavigationScreenInput,
     status: NavigationScreenStatus,
     destination: String,
-    speed: Double?,
     strings: Strings,
     locale: Locale,
     zone: ZoneId,
@@ -307,12 +315,6 @@ private fun trip(
             input.state.profile
                 ?.name
                 ?.lowercase(Locale.ROOT) ?: DEFAULT_PROFILE,
-        speedCurrent =
-            if (status == NavigationScreenStatus.Paused) {
-                null
-            } else {
-                UnitText.speed(speed, input.units, strings, locale)?.value
-            },
         speedAverage = UnitText.speed(input.speedAverageMetersPerSecond, input.units, strings, locale)?.value,
         speedMax = UnitText.speed(input.speedMaxMetersPerSecond, input.units, strings, locale)?.value,
     )

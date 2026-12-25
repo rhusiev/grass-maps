@@ -91,7 +91,10 @@ private const val CHIP_PADDING_HORIZONTAL_DP = 11
 private const val ALERT_CHIP_TINT_ALPHA = 0.16f
 
 // A pill's one word shrinks at a large font instead of breaking in the middle.
-private const val PILL_MIN_FONT_SP = 9
+private const val PILL_MIN_FONT_SP = 8
+
+/** Above it End leaves too little room for Resume at its own width, so the two share the bar. */
+private const val END_OWN_WIDTH_MAX_FONT_SCALE = 1.3f
 private const val END_CORNER_DP = 20
 private const val DONE_HEIGHT_DP = 52
 private const val ROUND_BUTTON_DP = 40
@@ -498,6 +501,8 @@ private fun Bar(
             )
             return@Box
         }
+        val shareWidth =
+            NavigationControl.Resume in controls && LocalDensity.current.fontScale > END_OWN_WIDTH_MAX_FONT_SCALE
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -508,6 +513,7 @@ private fun Bar(
                     label = strings.resolve(NavigationScreenStrings.END),
                     colors = colors,
                     onClick = onEnd,
+                    modifier = if (shareWidth) Modifier.weight(1f) else Modifier,
                 )
             }
             if (NavigationControl.Resume in controls) {
@@ -894,7 +900,6 @@ private fun SpeedTiles(
     colors: ShellColors,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SpeedTile(strings.resolve(NavigationScreenStrings.SPEED_CURRENT), trip.speedCurrent, speedUnit, colors, Modifier.weight(1f))
         SpeedTile(strings.resolve(NavigationScreenStrings.SPEED_AVERAGE), trip.speedAverage, speedUnit, colors, Modifier.weight(1f))
         SpeedTile(strings.resolve(NavigationScreenStrings.SPEED_MAX), trip.speedMax, speedUnit, colors, Modifier.weight(1f))
     }
@@ -1112,6 +1117,7 @@ private fun EndPill(
             text = label,
             style = TextStyle(color = colors.danger, fontSize = 15.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
+            softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = PILL_MIN_FONT_SP.sp, maxFontSize = 15.sp),
         )
     }
@@ -1131,7 +1137,8 @@ private fun PrimaryPill(
         modifier =
             modifier
                 .background(background, shape)
-                .clickable(role = Role.Button, onClick = onClick),
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -1143,6 +1150,7 @@ private fun PrimaryPill(
             text = label,
             style = TextStyle(color = ink, fontSize = 15.5.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
+            softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = PILL_MIN_FONT_SP.sp, maxFontSize = 15.5.sp),
         )
     }
@@ -1223,15 +1231,13 @@ private fun CameraTripDetail(
 ): String {
     val allOn =
         state.camera == NavigationCameraSwitches(autoZoom = true, autoCentre = true, tilt = true)
-    val camera =
-        strings.resolve(
-            if (allOn) {
-                NavigationScreenStrings.CAMERA_SUMMARY_ALL_ON
-            } else {
-                NavigationScreenStrings.CAMERA_SUMMARY_CUSTOM
-            },
-        )
-    return "${strings.resolve(NavigationScreenStrings.THIS_TRIP)} · $camera"
+    return strings.resolve(
+        if (allOn) {
+            NavigationScreenStrings.CAMERA_SUMMARY_ALL_ON
+        } else {
+            NavigationScreenStrings.CAMERA_SUMMARY_CUSTOM
+        },
+    )
 }
 
 private fun AlertsTripDetail(

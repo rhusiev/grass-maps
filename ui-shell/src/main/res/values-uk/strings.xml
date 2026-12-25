@@ -206,7 +206,6 @@
     <string name="nav_screen_3d_detail">Нахиляє мапу на 45°</string>
     <string name="nav_screen_reset">Скинути до профілю</string>
     <string name="nav_screen_back">Назад</string>
-    <string name="nav_screen_speed_current">Зараз</string>
     <string name="nav_screen_speed_average">Середня</string>
     <string name="nav_screen_speed_max">Макс.</string>
     <string name="nav_screen_trip_left">%1$s залишилось · прибуття %2$s</string>
@@ -215,6 +214,8 @@
     <string name="nav_screen_next_stop_name">Наступна проміжна точка</string>
     <string name="nav_screen_off_route">Поза маршрутом</string>
     <string name="nav_screen_off_route_distance">%1$s до маршруту</string>
+    <string name="nav_screen_stop_missed">Точку пропущено</string>
+    <string name="nav_screen_stop_missed_distance">%1$s до проміжної точки</string>
     <string name="nav_screen_keep_going">Поверніться або рухайтеся далі - маршрут оновиться</string>
     <string name="nav_screen_off_track">Поза треком</string>
     <string name="nav_screen_off_track_distance">%1$s до треку</string>
@@ -232,8 +233,8 @@
     <string name="nav_screen_arrived">Прибули</string>
     <string name="nav_screen_last_turn">Останній відомий поворот - чекаємо GPS</string>
     <string name="nav_screen_destination">Пункт призначення</string>
-    <string name="nav_screen_camera_summary_all_on">автомасштаб, автоцентрування і 3D увімкнено</string>
-    <string name="nav_screen_camera_summary_custom">камера для цієї поїздки</string>
+    <string name="nav_screen_camera_summary_all_on">Автомасштаб, автоцентрування і 3D увімкнено</string>
+    <string name="nav_screen_camera_summary_custom">Змінено для цієї поїздки</string>
     <string name="nav_screen_alerts_summary_off">Усі вимкнено</string>
     <string name="nav_screen_alerts_summary_on">Увімкнено</string>
     <string name="nav_screen_this_trip">Ця поїздка</string>

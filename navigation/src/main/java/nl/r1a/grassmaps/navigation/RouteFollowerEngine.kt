@@ -37,6 +37,12 @@ data class FollowerSnapshot(
     val remainingDurationSeconds: Double? = null,
     val distanceToNextInstructionMeters: Double? = null,
     val nextInstruction: String? = null,
+    /**
+     * Where the step the follower is on begins, in metres along the route. A stop
+     * further along was not visited, even when the snapped position already
+     * waits at it because the user went past.
+     */
+    val stepStartMeters: Double? = null,
 )
 
 /** The deviation verdicts the core exposes. */

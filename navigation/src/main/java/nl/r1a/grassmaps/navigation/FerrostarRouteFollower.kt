@@ -50,7 +50,7 @@ class FerrostarRouteFollower(
                     session,
                     StepTurnBack(converted.steps.map { step -> step.geometry.map { GeoPoint(it.lat, it.lng) } }),
                     rejoin(route, locator, converted.steps.map { it.distance }),
-                    converted.steps.size,
+                    converted.steps.runningFold(0.0) { start, step -> start + step.distance },
                     config,
                 ),
             )
@@ -105,9 +105,10 @@ class FerrostarRouteFollower(
         private val session: NavigationSession,
         private val turnBack: StepTurnBack,
         private val rejoin: RouteRejoin,
-        private val stepCount: Int,
+        private val stepStarts: List<Double>,
         private val config: NavigationConfig,
     ) : RouteFollowerHandle {
+        private val stepCount = stepStarts.size - 1
         private var state: uniffi.ferrostar.NavState? = null
 
         @Synchronized
@@ -194,6 +195,7 @@ class FerrostarRouteFollower(
                         remainingDurationSeconds = trip.progress.durationRemaining,
                         distanceToNextInstructionMeters = trip.progress.distanceToNextManeuver,
                         nextInstruction = trip.visualInstruction?.primaryContent?.text,
+                        stepStartMeters = stepStarts.getOrNull(stepCount - trip.remainingSteps.size),
                     )
                 }
 

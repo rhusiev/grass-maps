@@ -23,6 +23,33 @@ class RouteRejoinTest {
     }
 
     @Test
+    fun aGapInTheFixesThatTheWayThroughAStopExplainsPassesIt() {
+        val rejoin = rejoin(stops = listOf(200.0))
+        rejoin.stepFor(fixAt(90.0), currentStep = 0, offStep = false)
+
+        assertNull(rejoin.stepFor(fixAt(250.0), currentStep = 0, offStep = true))
+        assertEquals(2, rejoin.stepFor(fixAt(252.0), currentStep = 0, offStep = true))
+    }
+
+    @Test
+    fun aUserSeenLeavingTheRouteStillOwesTheStop() {
+        val rejoin = rejoin(stops = listOf(200.0))
+        rejoin.stepFor(fixAt(90.0), currentStep = 0, offStep = false)
+        rejoin.stepFor(fix(GeoMath.offset(pointAt(110.0), 0.0, 40.0)), currentStep = 0, offStep = true)
+
+        assertNull((1..5).firstNotNullOfOrNull { rejoin.stepFor(fixAt(250.0), currentStep = 0, offStep = true) })
+    }
+
+    @Test
+    fun aUserSeenAsideRightAfterAGapStillOwesTheStop() {
+        val rejoin = rejoin(stops = listOf(200.0))
+        rejoin.stepFor(fixAt(90.0), currentStep = 0, offStep = false)
+        rejoin.stepFor(fix(GeoMath.offset(pointAt(95.0), 0.0, 60.0)), currentStep = 0, offStep = true)
+
+        assertNull((1..5).firstNotNullOfOrNull { rejoin.stepFor(fixAt(250.0), currentStep = 0, offStep = true) })
+    }
+
+    @Test
     fun aUserAwayFromEveryLaterStepStaysOffTheRoute() {
         val rejoin = rejoin(stops = emptyList())
         val away = fix(GeoMath.offset(pointAt(250.0), 0.0, 40.0))

@@ -72,6 +72,8 @@ data class NavigationState(
     val profile: RouteProfile? = null,
     /** False when the session keeps to its line and never replaces it, as for a followed track. */
     val reroutes: Boolean = true,
+    /** Off the route because the user is behind a stop they have not visited; the distance is the one back to it. */
+    val stopMissed: Boolean = false,
 )
 
 /** Evidence from one completed replay or live session. */

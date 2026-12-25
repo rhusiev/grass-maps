@@ -61,7 +61,6 @@ class NavigationScreenMappingTest {
         assertEquals("800 m", screen.trip.remainingDistance)
         assertEquals("14:21", screen.trip.arrivalTime)
         assertEquals("bike", screen.trip.profile)
-        assertEquals("4.8", screen.trip.speedCurrent)
         assertEquals("4.6", screen.trip.speedAverage)
         assertEquals("6.1", screen.trip.speedMax)
         assertEquals("km/h", screen.speedUnit)
@@ -81,7 +80,6 @@ class NavigationScreenMappingTest {
         assertEquals("656 ft", screen.readout.stopDistance)
         assertEquals("1.2 mi", screen.trip.remainingDistance)
         assertEquals("3.0", screen.readout.speed)
-        assertEquals("3.0", screen.trip.speedCurrent)
         assertEquals("2.9", screen.trip.speedAverage)
         assertEquals("3.8", screen.trip.speedMax)
         assertEquals("mph", screen.speedUnit)
@@ -120,7 +118,7 @@ class NavigationScreenMappingTest {
     }
 
     @Test
-    fun theNextStopNameFollowsOneViaAndThenTheDestination() {
+    fun theNextStopNameShowsTheViaAndNothingBehindIt() {
         val route = routeWithVias(VIAS_ONE)
 
         assertStopName(
@@ -134,7 +132,7 @@ class NavigationScreenMappingTest {
             route,
             along = 500.0,
             labels = listOf("Svit Kavy"),
-            expectedName = "Lviv Opera",
+            expectedName = null,
             expectedDistance = null,
         )
     }
@@ -162,7 +160,7 @@ class NavigationScreenMappingTest {
             route,
             along = 800.0,
             labels = labels,
-            expectedName = "Lviv Opera",
+            expectedName = null,
             expectedDistance = null,
         )
     }
@@ -225,7 +223,6 @@ class NavigationScreenMappingTest {
         assertEquals("No guidance, alerts or rerouting until you resume", screen.turn.strip)
         assertEquals(NavigationTurnArrow.Pause, screen.turn.arrow)
         assertNull(screen.readout.speed)
-        assertNull(screen.trip.speedCurrent)
         assertEquals("4.6", screen.trip.speedAverage)
     }
 
@@ -242,6 +239,15 @@ class NavigationScreenMappingTest {
         assertNull(screen.readout.stopDistance)
         assertNull(screen.readout.stopName)
         assertEquals("4.8", screen.readout.speed)
+    }
+
+    @Test
+    fun behindAMissedStopTheCardGivesTheWayBackToIt() {
+        val state = state(relation = RouteRelation.OffRoute).copy(distanceFromRouteMeters = 119.0, stopMissed = true)
+        val screen = screen(state = state, panel = panel(state, along = 200.0))
+
+        assertEquals("Stop missed", screen.turn.title)
+        assertEquals("119 m to your stop", screen.turn.detail)
     }
 
     @Test
@@ -283,7 +289,6 @@ class NavigationScreenMappingTest {
         assertTrue(screen.turn.dimmed)
         assertEquals("Last known turn - waiting for GPS", screen.turn.strip)
         assertNull(screen.readout.speed)
-        assertNull(screen.trip.speedCurrent)
         assertTrue(screen.signalLost)
     }
 
@@ -580,6 +585,8 @@ class NavigationScreenMappingTest {
                 "nav_screen_next_stop_name" to "Next stop",
                 "nav_screen_off_route" to "Off route",
                 "nav_screen_off_route_distance" to "%1\$s to the route",
+                "nav_screen_stop_missed" to "Stop missed",
+                "nav_screen_stop_missed_distance" to "%1\$s to your stop",
                 "nav_screen_keep_going" to "Go back, or keep going for a new route from here",
                 "nav_screen_off_track" to "Off the track",
                 "nav_screen_off_track_distance" to "%1\$s to the track",

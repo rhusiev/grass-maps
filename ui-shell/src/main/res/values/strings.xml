@@ -183,7 +183,6 @@
     <string name="nav_screen_3d_detail">Tilts the map 45°</string>
     <string name="nav_screen_reset">Reset to profile</string>
     <string name="nav_screen_back">Back</string>
-    <string name="nav_screen_speed_current">Current</string>
     <string name="nav_screen_speed_average">Average</string>
     <string name="nav_screen_speed_max">Max</string>
     <string name="nav_screen_trip_left">%1$s left · arrive %2$s</string>
@@ -192,6 +191,8 @@
     <string name="nav_screen_next_stop_name">Next stop</string>
     <string name="nav_screen_off_route">Off route</string>
     <string name="nav_screen_off_route_distance">%1$s to the route</string>
+    <string name="nav_screen_stop_missed">Stop missed</string>
+    <string name="nav_screen_stop_missed_distance">%1$s to your stop</string>
     <string name="nav_screen_keep_going">Go back, or keep going for a new route from here</string>
     <string name="nav_screen_off_track">Off the track</string>
     <string name="nav_screen_off_track_distance">%1$s to the track</string>
@@ -209,8 +210,8 @@
     <string name="nav_screen_arrived">Arrived</string>
     <string name="nav_screen_last_turn">Last known turn - waiting for GPS</string>
     <string name="nav_screen_destination">Destination</string>
-    <string name="nav_screen_camera_summary_all_on">auto zoom, auto-center and 3D on</string>
-    <string name="nav_screen_camera_summary_custom">camera set for this trip</string>
+    <string name="nav_screen_camera_summary_all_on">Auto zoom, auto-center and 3D on</string>
+    <string name="nav_screen_camera_summary_custom">Set for this trip</string>
     <string name="nav_screen_alerts_summary_off">All off</string>
     <string name="nav_screen_alerts_summary_on">On</string>
     <string name="nav_screen_this_trip">This trip</string>

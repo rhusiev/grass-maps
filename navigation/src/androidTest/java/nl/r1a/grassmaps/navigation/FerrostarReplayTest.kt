@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import nl.r1a.grassmaps.plugin.api.contract.CancellationHandle
+import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.LocationFix
@@ -251,6 +252,40 @@ class FerrostarReplayTest {
             )
         }
 
+    @Test
+    fun aUserWhoGoesAroundAStopIsStillSentToIt() =
+        runBlocking {
+            val router = RecordingRouter()
+            val aside = { along: Double -> GeoMath.offset(pointAt(along), 0.0, OFF_ROUTE_METERS) }
+            val fixes =
+                (0..100 step 5).map { onRouteFix(it.toDouble(), it) } +
+                    (105..350 step 5).map { onRouteFix(it.toDouble(), it).copy(position = aside(it.toDouble())) }
+
+            follow(viaRoute(), fixes, routing = router, config = NavigationConfig())
+
+            assertTrue("no new route was asked for", router.requests.isNotEmpty())
+            for (request in router.requests) {
+                assertEquals("the stop is gone from ${request.waypoints}", 3, request.waypoints.size)
+                assertTrue(GeoMath.distanceMeters(pointAt(STOP_METERS), request.waypoints[1]) < 1.0)
+            }
+        }
+
+    @Test
+    fun onTheLineBehindAStopTheUserWentAroundTheStateNamesTheStop() =
+        runBlocking {
+            val fixes =
+                (0..100 step 5).map { onRouteFix(it.toDouble(), it) } +
+                    (105..350 step 5).map {
+                        onRouteFix(it.toDouble(), it).copy(position = GeoMath.offset(pointAt(it.toDouble()), 0.0, OFF_ROUTE_METERS))
+                    } +
+                    (355..380 step 5).map { onRouteFix(it.toDouble(), it) }
+
+            val last = follow(viaRoute(), fixes, routing = RecordingRouter(findsRoute = false), config = NavigationConfig()).values.last()
+
+            assertTrue("the user is on the line behind the stop", last.stopMissed)
+            assertEquals(380.0 - STOP_METERS, last.distanceFromRouteMeters, 2.0)
+        }
+
     private suspend fun kotlinx.coroutines.CoroutineScope.follow(
         route: Route,
         fixes: List<LocationFix>,
@@ -329,7 +364,9 @@ class FerrostarReplayTest {
         )
 
     /** Answers each reroute with a straight line from the fix to the destination. */
-    private class RecordingRouter : RoutingEngine {
+    private class RecordingRouter(
+        private val findsRoute: Boolean = true,
+    ) : RoutingEngine {
         val requests = mutableListOf<RouteRequest>()
 
         override val contract: ProviderContract = RoutingEngineContract.REFERENCE
@@ -347,6 +384,7 @@ class FerrostarReplayTest {
             cancellation: CancellationHandle,
         ): Outcome<List<Route>> {
             requests += request
+            if (!findsRoute) return Outcome.Failure(AppError.NotFound)
             return Outcome.Success(listOf(straightReplacement(request.waypoints.first(), request.waypoints.last())))
         }
 

@@ -74,7 +74,6 @@ data class NavigationTripSummary(
     val arrivalTime: String?,
     val remainingTime: String,
     val profile: String = "walk",
-    val speedCurrent: String? = null,
     val speedAverage: String? = null,
     val speedMax: String? = null,
 )

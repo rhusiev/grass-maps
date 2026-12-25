@@ -2,23 +2,18 @@ package nl.r1a.grassmaps.ui.shell
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -28,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
-import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
 
 private const val TITLE_FONT_SP = 15
 private const val DETAIL_FONT_SP = 13
@@ -51,12 +45,7 @@ private const val CONFIRM_TITLE_KEY = "track_import_confirm_title"
 private const val CONFIRM_COUNT_KEY = "track_import_confirm_count"
 private const val CONFIRM_IMPORT_KEY = "track_import_confirm_import"
 
-private const val SHEET_SCREEN_PADDING_DP = 16
-private const val SHEET_MAX_WIDTH_DP = 560
-private const val SHEET_PADDING_DP = 16
 private const val SHEET_ROW_GAP_DP = 8
-private const val BUTTON_PADDING_HORIZONTAL_DP = 12
-private const val BUTTON_PADDING_VERTICAL_DP = 6
 
 /** Why a shared document did not become a track (T-0416). */
 enum class TrackImportFailure {
@@ -196,73 +185,38 @@ fun TrackImportConfirmSheet(
     onImport: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(LocalShellColors.current.scrim)
-                    .pointerInput(Unit) { detectTapGestures(onTap = { onCancel() }) },
-        )
-        Column(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(SHEET_SCREEN_PADDING_DP.dp)
-                    .widthIn(max = SHEET_MAX_WIDTH_DP.dp)
-                    .sheetSurface(RoundedCornerShape(NOTICE_CORNER_DP.dp))
-                    .background(ROUTE_PANEL_BACKGROUND, RoundedCornerShape(NOTICE_CORNER_DP.dp))
-                    .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                    .padding(SHEET_PADDING_DP.dp),
-            verticalArrangement = Arrangement.spacedBy(SHEET_ROW_GAP_DP.dp),
-        ) {
+    val colors = LocalShellColors.current
+    ShellBottomSheet(
+        sheetTitle = content.title,
+        onDismiss = onCancel,
+        header = {
             BasicText(
                 text = content.title,
-                style = TextStyle(color = ROUTE_VALUE_COLOR, fontSize = TITLE_FONT_SP.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = colors.ink, fontSize = TITLE_FONT_SP.sp, fontWeight = FontWeight.Bold),
             )
-            BasicText(
-                text = content.fileName,
-                style = TextStyle(color = ROUTE_VALUE_COLOR, fontSize = DETAIL_FONT_SP.sp),
-            )
-            BasicText(
-                text = content.count,
-                style = TextStyle(color = ROUTE_STATUS_COLOR, fontSize = DETAIL_FONT_SP.sp),
-            )
+        },
+        footer = {
             Row(horizontalArrangement = Arrangement.spacedBy(SHEET_ROW_GAP_DP.dp)) {
-                ConfirmButton(text = content.cancel, primary = false, colors = ROUTE_CHIP_COLOR, onClick = onCancel)
-                ConfirmButton(text = content.import, primary = true, colors = ROUTE_ACTION_COLOR, onClick = onImport)
+                ListActionButton(
+                    text = content.cancel,
+                    background = colors.soft,
+                    ink = colors.ink,
+                    onClick = onCancel,
+                    modifier = Modifier.weight(1f),
+                )
+                ListActionButton(
+                    text = content.import,
+                    background = colors.accent,
+                    ink = colors.onAccent,
+                    onClick = onImport,
+                    modifier = Modifier.weight(1f),
+                )
             }
-        }
+        },
+    ) {
+        BasicText(text = content.fileName, style = TextStyle(color = colors.ink, fontSize = DETAIL_FONT_SP.sp))
+        BasicText(text = content.count, style = TextStyle(color = colors.muted, fontSize = DETAIL_FONT_SP.sp))
     }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun ConfirmButton(
-    text: String,
-    primary: Boolean,
-    colors: Color,
-    onClick: () -> Unit,
-) {
-    BasicText(
-        text = text,
-        style =
-            TextStyle(
-                color = if (primary) ROUTE_ACTION_INK else ROUTE_STATUS_COLOR,
-                fontSize = ACTION_FONT_SP.sp,
-                fontWeight = if (primary) FontWeight.Bold else FontWeight.Normal,
-            ),
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(NOTICE_CORNER_DP.dp))
-                .background(colors, RoundedCornerShape(NOTICE_CORNER_DP.dp))
-                .clickable(onClick = onClick)
-                .semantics { contentDescription = text }
-                .padding(
-                    horizontal = BUTTON_PADDING_HORIZONTAL_DP.dp,
-                    vertical = BUTTON_PADDING_VERTICAL_DP.dp,
-                ),
-    )
 }
 
 /**

@@ -98,7 +98,7 @@ class SavedScreenContentTest {
         val parks = sampleState().let { state -> state.copy(lists = state.lists.takeLast(1), points = state.points.takeLast(1)) }
 
         assertEquals("Search 1 saved place", savedScreenContent(parks, english, COMMANDS).actions.first().label)
-        assertEquals("Пошук серед 1 збереженого місця", savedScreenContent(parks, ukrainian, COMMANDS).actions.first().label)
+        assertEquals("Пошук: 1 місце", savedScreenContent(parks, ukrainian, COMMANDS).actions.first().label)
     }
 
     @Test
@@ -161,7 +161,7 @@ class SavedScreenContentTest {
         val content = savedScreenContent(FavouriteListsState(), english, COMMANDS)
 
         assertTrue(content.groups.isEmpty())
-        assertEquals("No saved places yet", content.empty)
+        assertEquals("No saved places yet. Tap a place on the map, then Save", content.empty)
         assertEquals("0 places", content.subtitle)
         assertNull("there is no group to count on the map", content.onMapSummary)
     }

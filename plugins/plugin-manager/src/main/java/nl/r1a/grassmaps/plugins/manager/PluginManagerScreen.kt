@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.plugins.manager
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,6 +102,7 @@ fun PluginManagerScreen(
             )
         }
         opened?.let { row ->
+            BackHandler { openId = null }
             PluginSheet(
                 row = row,
                 onSetEnabled = onSetEnabled,

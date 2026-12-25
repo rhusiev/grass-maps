@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.ui.shell
 
+import androidx.compose.foundation.layout.size
 import nl.r1a.grassmaps.plugin.api.model.RichText
 import nl.r1a.grassmaps.plugin.api.model.RichTextStyle
 import nl.r1a.grassmaps.plugin.api.model.TrackKind
@@ -61,6 +62,7 @@ data class TrackSortRow(
 enum class TrackBarAction {
     SEARCH,
     SORT,
+    IMPORT,
     ADD,
 }
 
@@ -72,7 +74,7 @@ data class TrackBarActionRow(
 /**
  * The whole library screen's text, ready to draw. [sortSummary] names the
  * order in use for the read-only line above the rows; [barActions] are the
- * bottom bar's controls, which hold search, sort and new folder.
+ * bottom bar's controls, which hold search, sort, import and new folder.
  */
 data class TrackLibraryContent(
     val title: String,
@@ -223,6 +225,7 @@ fun trackLibraryContent(
             listOf(
                 TrackBarActionRow(TrackBarAction.SEARCH, searchHint),
                 TrackBarActionRow(TrackBarAction.SORT, strings.resolve(TRACK_LIBRARY_SORT_KEY)),
+                TrackBarActionRow(TrackBarAction.IMPORT, strings.resolve(TRACK_LIBRARY_IMPORT_KEY)),
                 TrackBarActionRow(TrackBarAction.ADD, strings.resolve(TRACK_LIBRARY_NEW_FOLDER_KEY)),
             ),
         search = strings.resolve(TRACK_LIBRARY_SEARCH_KEY),
@@ -478,6 +481,8 @@ internal const val TRACK_LIBRARY_SORT_NEWEST_KEY = "track_library_sort_newest"
 internal const val TRACK_LIBRARY_SORT_NEAREST_KEY = "track_library_sort_nearest"
 internal const val TRACK_LIBRARY_SORT_NAME_KEY = "track_library_sort_name"
 internal const val TRACK_LIBRARY_SORT_DISTANCE_KEY = "track_library_sort_distance"
+internal const val TRACK_LIBRARY_TRACK_ACTIONS_KEY = "track_library_track_actions"
+internal const val TRACK_LIBRARY_IMPORT_KEY = "track_library_import"
 internal const val TRACK_LIBRARY_EMPTY_KEY = "track_library_empty"
 internal const val TRACK_LIBRARY_NO_MATCHES_KEY = "track_library_no_matches"
 internal const val TRACK_LIBRARY_UNTITLED_KEY = "track_analysis_untitled"

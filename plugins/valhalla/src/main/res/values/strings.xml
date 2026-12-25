@@ -1,4 +1,4 @@
 <resources>
     <string name="plugin.valhalla.name">Valhalla routing</string>
-    <string name="plugin.valhalla.description">Offline routes over the mounted Valhalla pack</string>
+    <string name="plugin.valhalla.description">Plans routes offline from the downloaded maps.</string>
 </resources>

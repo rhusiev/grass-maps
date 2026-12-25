@@ -15,6 +15,8 @@ import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -1232,7 +1234,6 @@ private fun MapContent(
         }
     var followSheet by remember { mutableStateOf<FollowTrackSheetState?>(null) }
     // The share-sheet import's notice (T-0416) and the confirm that precedes it.
-    val trackShare by container.trackShare.notice.collectAsState()
     val trackShareConfirmation by container.trackShare.confirmation.collectAsState()
     var analysisAxis by remember(analysisTrack) { mutableStateOf(ElevationChartAxis.Distance) }
     // The range the user dragged on the analysis chart (T-0405). The shell
@@ -1292,12 +1293,6 @@ private fun MapContent(
         remember(selectedRelation, relationProfile) {
             selectedRelation?.let { route -> relationAnalysisSummary(route, relationProfile) }
         }
-    // The track analysis and the relation chart are one panel at a time.
-    LaunchedEffect(analysisTrack) {
-        if (analysisTrack != null) {
-            selectedRelation = null
-        }
-    }
     // One scan per produced route and profile (T-0409). The effect restarts on
     // a new selected route or a profile change, and a cancelled scan never
     // writes its result, so a late answer cannot replace a newer one.
@@ -1453,6 +1448,28 @@ private fun MapContent(
         }
     }
     val mapPans = remember { MutableStateFlow(0) }
+    // An opened track takes the map: the lists it was opened from close, the
+    // relation panel gives way, and the whole line is framed above the panel.
+    LaunchedEffect(analysisTrack, surface.host) {
+        val track = analysisTrack ?: return@LaunchedEffect
+        selectedRelation = null
+        TrackLibraryScreen.hide()
+        FavouritesListsSession.hide()
+        SettingsIndexSession.hide()
+        widgetsSavedSheetOpen = false
+        container.trackShare.notice.value
+            ?.let { shown -> container.trackShare.dismiss(shown.sequence) }
+        val bounds = boundsOf(track.followLine()) ?: return@LaunchedEffect
+        container.cameraModes.free().onFailure { error -> Log.w(TAG, "following not stopped: $error") }
+        fitAfterSheetSettles(
+            insets = snapshotFlow { bottomChrome?.reachOf(BOTTOM_SHEET_KEY) ?: 0 },
+            camera = surface.host.camera,
+            movement = mapPans,
+        ) { sheetPx ->
+            with(density) { surface.host.fitBounds(bounds, sheetPx.toDp().value, statusBarPx.toDp().value) }
+                .onFailure { error -> Log.w(TAG, "track not fitted: $error") }
+        }
+    }
     // An opened place is drawn above its own card, and following stops
     // first, so the next fix does not pull the map back to the user.
     LaunchedEffect(placeCard?.position, surface.host) {
@@ -2059,20 +2076,8 @@ private fun MapContent(
                     )
                 }
             }
-            val share = trackShare
-            if (share != null && !navigationActive) {
-                val notice =
-                    remember(share.outcome, strings) {
-                        trackImportNotice(share.outcome, strings)
-                    }
-                TrackImportNoticeBar(
-                    notice = notice,
-                    onOpen = { container.trackShare.openImported() },
-                )
-                LaunchedEffect(share.sequence) {
-                    delay(TRACK_IMPORT_NOTICE_MILLIS)
-                    container.trackShare.dismiss(share.sequence)
-                }
+            if (!navigationActive && !libraryVisible) {
+                TrackShareNotice(container, strings, Modifier.padding(horizontal = NO_MAP_PADDING_DP.dp))
             }
         }
         val devToolsPanel = container.devToolsPanel
@@ -2571,6 +2576,11 @@ private fun MapContent(
         val trackCardTrack = selectedTrack
         val trackCardSummary = selectedSummary
         if (!navigationActive && trackCardTrack != null) {
+            BackHandler {
+                selectedTrack = null
+                selectedSummary = null
+                selectedFolderName = null
+            }
             TrackMapCardHost(
                 card =
                     TrackMapCard(
@@ -2638,6 +2648,7 @@ private fun MapContent(
         val relation = selectedRelation
         val relationSummaryNow = relationSummary
         if (!navigationActive && relation != null && relationSummaryNow != null) {
+            BackHandler { selectedRelation = null }
             RelationAnalysisPanel(
                 summary = relationSummaryNow,
                 chart = relationChart,
@@ -2645,15 +2656,11 @@ private fun MapContent(
                 units = units,
                 dark = dark,
                 onClose = { selectedRelation = null },
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .reportsBottomChrome(key = BOTTOM_SHEET_KEY),
             )
         }
         val analysisSummaryNow = analysisSummary
         if (!navigationActive && analysisTrack != null && analysisSummaryNow != null) {
+            BackHandler { TrackAnalysisSession.hide() }
             TrackAnalysisPanel(
                 summary = analysisSummaryNow,
                 chart = analysisChart,
@@ -2663,11 +2670,6 @@ private fun MapContent(
                 onAxis = { axis -> analysisAxis = axis },
                 onRange = { range -> analysisRange = range },
                 onClose = { TrackAnalysisSession.hide() },
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .reportsBottomChrome(key = BOTTOM_SHEET_KEY),
                 onFollow = {
                     val track = analysisTrack
                     val plan = track?.followPlan(followPositionNow())
@@ -2681,6 +2683,7 @@ private fun MapContent(
         }
         val openFollowSheet = followSheet
         if (!navigationActive && openFollowSheet != null) {
+            BackHandler { followSheet = null }
             FollowTrackSheet(
                 display =
                     followTrackSheetDisplay(
@@ -2740,6 +2743,7 @@ private fun MapContent(
             )
         }
         if (alertsPageVisible) {
+            BackHandler { alertsPageVisible = false }
             AlertsScreenHost(
                 state =
                     alertsPageState(
@@ -2855,6 +2859,15 @@ private fun MapContent(
             }
         }
         if (libraryVisible && !navigationActive) {
+            BackHandler { TrackLibraryScreen.hide() }
+            // Android knows no type for GPX, so the picker offers every file and
+            // the import itself refuses one that is not a track.
+            val pickTrack =
+                rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) {
+                        scope.launch { container.trackShare.prepare(uri.toString(), ContentResolverSharedReader(context)) }
+                    }
+                }
             val libraryFlow =
                 remember(container) {
                     container.streamAccess.subscribe<TrackLibraryState>(TrackLibraryContract.stateStream)
@@ -2865,6 +2878,15 @@ private fun MapContent(
                 strings = strings,
                 dark = dark,
                 onClose = { TrackLibraryScreen.hide() },
+                onOpenTrack = { trackId ->
+                    scope.launch {
+                        when (val outcome = container.tracks.stored(TrackId(trackId))) {
+                            is Outcome.Success -> TrackAnalysisSession.show(outcome.value)
+                            is Outcome.Failure -> Log.w(TAG, "library track not loaded: ${outcome.error}")
+                        }
+                    }
+                },
+                onImport = { pickTrack.launch(arrayOf("*/*")) },
                 onCreateFolder = { name ->
                     scope.launch {
                         invokeTrackLibraryCommand(container, context, TrackLibraryContract.createFolder, listParams("name" to name))
@@ -2999,6 +3021,15 @@ private fun MapContent(
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
+            )
+            TrackShareNotice(
+                container = container,
+                strings = strings,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(start = NO_MAP_PADDING_DP.dp, end = NO_MAP_PADDING_DP.dp, bottom = LIBRARY_NOTICE_BOTTOM_DP.dp),
             )
         }
         if (!navigationActive) {
@@ -3202,6 +3233,7 @@ private fun MapContent(
         }
         val shareConfirmation = trackShareConfirmation
         if (shareConfirmation != null) {
+            BackHandler { container.trackShare.cancel() }
             val confirmContent =
                 remember(shareConfirmation, strings) {
                     trackImportConfirmContent(
@@ -4165,6 +4197,27 @@ private fun followButton(
 /** A phone without any map: what is missing and the one step that fixes it. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
+private fun TrackShareNotice(
+    container: AppContainer,
+    strings: Strings,
+    modifier: Modifier = Modifier,
+) {
+    val notice by container.trackShare.notice.collectAsState()
+    val share = notice ?: return
+    val text = remember(share.outcome, strings) { trackImportNotice(share.outcome, strings) }
+    TrackImportNoticeBar(
+        notice = text,
+        onOpen = { container.trackShare.openImported() },
+        modifier = modifier,
+    )
+    LaunchedEffect(share.sequence) {
+        delay(TRACK_IMPORT_NOTICE_MILLIS)
+        container.trackShare.dismiss(share.sequence)
+    }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
 private fun NoMapCard(onDownload: () -> Unit) {
     val colors = LocalShellColors.current
     val shape = RoundedCornerShape(NO_MAP_CORNER_DP.dp)
@@ -4202,6 +4255,8 @@ private fun NoMapCard(onDownload: () -> Unit) {
     }
 }
 
+/** Clears the library's bottom bar. */
+private const val LIBRARY_NOTICE_BOTTOM_DP = 96
 private const val NO_MAP_CORNER_DP = 20
 private const val NO_MAP_PADDING_DP = 16
 private const val NO_MAP_WIDTH_DP = 360

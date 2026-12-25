@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugin.osm_places.name">Картка місця OSM</string>
-    <string name="plugin.osm_places.description">Перетворює теги OSM на рядки картки місця.</string>
+    <string name="plugin.osm_places.description">Показує години роботи, контакти та інші дані на картці місця.</string>
 
     <string name="osm_places.phone">Телефон</string>
     <string name="osm_places.website">Вебсайт</string>

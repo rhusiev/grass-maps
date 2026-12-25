@@ -1,24 +1,10 @@
 package nl.r1a.grassmaps.ui.shell
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.RouteNetwork
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
@@ -26,8 +12,6 @@ import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.unit.UnitText
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartAxis
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartState
-import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
-import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
 import java.util.Locale
 
 /**
@@ -111,41 +95,13 @@ fun RelationAnalysisPanel(
     units: UnitSystem = UnitSystem.Metric,
 ) {
     val display = relationAnalysisDisplay(summary, strings, units = units)
-    Column(
-        modifier =
-            modifier
-                .padding(RELATION_PANEL_PADDING_DP.dp)
-                .widthIn(max = RELATION_PANEL_MAX_WIDTH_DP.dp)
-                .floatingSurface(LocalShellColors.current, RoundedCornerShape(RELATION_PANEL_CORNER_DP.dp))
-                .background(ROUTE_PANEL_BACKGROUND, RoundedCornerShape(RELATION_PANEL_CORNER_DP.dp))
-                .padding(RELATION_PANEL_PADDING_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(RELATION_PANEL_ROW_GAP_DP.dp),
+    ShellBottomSheet(
+        sheetTitle = display.title,
+        onDismiss = onClose,
+        modifier = modifier,
+        backdrop = SheetBackdrop.None,
+        header = { AnalysisSheetHeader(title = display.title, closeLabel = strings.resolve(RELATION_CLOSE_KEY), onClose = onClose) },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(
-                text = display.title,
-                modifier = Modifier.weight(1f),
-                style =
-                    TextStyle(
-                        color = ROUTE_VALUE_COLOR,
-                        fontSize = RELATION_TITLE_FONT_SP.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-            )
-            BasicText(
-                text = RELATION_CLOSE_GLYPH,
-                style = TextStyle(color = ROUTE_VALUE_COLOR, fontSize = RELATION_CONTROL_FONT_SP.sp),
-                modifier =
-                    Modifier
-                        .semantics { contentDescription = strings.resolve(RELATION_CLOSE_KEY) }
-                        .background(ROUTE_CHIP_COLOR, CircleShape)
-                        .clickable(onClick = onClose)
-                        .padding(RELATION_CLOSE_PADDING_DP.dp),
-            )
-        }
         BasicText(
             text = display.subtitle,
             style = TextStyle(color = ROUTE_STATUS_COLOR, fontSize = RELATION_SUBTITLE_FONT_SP.sp),
@@ -177,17 +133,9 @@ fun RelationAnalysisPanel(
     }
 }
 
-private const val RELATION_PANEL_CORNER_DP = 12
-private const val RELATION_PANEL_PADDING_DP = 12
-private const val RELATION_PANEL_MAX_WIDTH_DP = 520
-private const val RELATION_PANEL_ROW_GAP_DP = 8
-private const val RELATION_TITLE_FONT_SP = 17
 private const val RELATION_SUBTITLE_FONT_SP = 13
 private const val RELATION_REFERENCE_FONT_SP = 12
 private const val RELATION_STATS_FONT_SP = 15
-private const val RELATION_CONTROL_FONT_SP = 18
-private const val RELATION_CLOSE_PADDING_DP = 6
-private const val RELATION_CLOSE_GLYPH = "\u00D7"
 private const val RELATION_STATS_SEPARATOR = " · "
 private const val RELATION_UNTITLED_KEY = "relation_analysis_untitled"
 private const val RELATION_REF_KEY = "relation_analysis_ref"

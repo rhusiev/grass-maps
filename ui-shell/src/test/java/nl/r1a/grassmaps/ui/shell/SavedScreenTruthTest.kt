@@ -17,7 +17,7 @@ import java.io.File
 
 /**
  * Round 9 design review: with three saved places the Saved screen said "3 places
- * in 0 groups", "0 of 0 on the map" and "No saved places yet". The counts came
+ * in 0 groups", "0 of 0 on the map" and "No saved places yet. Tap a place on the map, then Save". The counts came
  * from the declared lists only, and the empty state checked the lists instead of
  * the places. A place whose group has no definition, or that has no group, must
  * still be counted and drawn.
@@ -40,7 +40,7 @@ class SavedScreenTruthTest {
     fun theSortLineNamesTheSortTheListReallyUses() {
         val content = savedScreenContent(undeclaredState(), english, COMMANDS)
 
-        assertEquals("File order", content.hint)
+        assertEquals("Order added", content.hint)
     }
 
     @Test
@@ -49,7 +49,7 @@ class SavedScreenTruthTest {
 
         val content = savedScreenContent(state, english, COMMANDS)
 
-        assertEquals("No saved places yet", content.empty)
+        assertEquals("No saved places yet. Tap a place on the map, then Save", content.empty)
         assertEquals(listOf("Coffee"), content.groups.map { it.name })
     }
 

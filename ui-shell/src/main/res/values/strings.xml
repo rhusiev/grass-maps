@@ -33,7 +33,7 @@
     <string name="favourites_lists_home">Home</string>
     <string name="favourites_lists_work">Work</string>
     <string name="favourites_lists_sort">Sort</string>
-    <string name="favourites_lists_sort_insertion">File order</string>
+    <string name="favourites_lists_sort_insertion">Order added</string>
     <string name="favourites_lists_sort_name_ascending">Name A-Z</string>
     <string name="favourites_lists_sort_name_descending">Name Z-A</string>
     <string name="favourites_lists_sort_list_then_name">List, then name</string>
@@ -66,7 +66,7 @@
     <string name="saved_screen_sort">Sort</string>
     <string name="saved_screen_add">Add</string>
     <string name="saved_screen_tracks_empty">Saved tracks are shown in the Tracks screen</string>
-    <string name="saved_screen_empty">No saved places yet</string>
+    <string name="saved_screen_empty">No saved places yet. Tap a place on the map, then Save</string>
     <string name="saved_screen_new_group">New group</string>
     <string name="saved_screen_group_name">Name</string>
     <string name="saved_screen_create">Create</string>
@@ -346,7 +346,9 @@
     <string name="track_library_sort_nearest">Nearest first</string>
     <string name="track_library_sort_name">Name A-Z</string>
     <string name="track_library_sort_distance">Longest first</string>
-    <string name="track_library_empty">No tracks yet</string>
+    <string name="track_library_import">Import GPX</string>
+    <string name="track_library_track_actions">Actions for %1$s</string>
+    <string name="track_library_empty">No tracks yet. Import a GPX file here or share one from another app</string>
     <string name="track_library_no_matches">No track has that name</string>
     <string name="track_library_undo">Undo</string>
     <string name="track_library_undo_created_folder">Folder created</string>

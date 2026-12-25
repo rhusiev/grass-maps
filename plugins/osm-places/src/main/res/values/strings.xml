@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugin.osm_places.name">OSM place card</string>
-    <string name="plugin.osm_places.description">Maps OSM tags to the rows a place card shows.</string>
+    <string name="plugin.osm_places.description">Shows opening hours, contacts and other facts on a place card.</string>
 
     <string name="osm_places.phone">Phone</string>
     <string name="osm_places.website">Website</string>

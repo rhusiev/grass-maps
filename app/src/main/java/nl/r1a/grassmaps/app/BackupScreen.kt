@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -84,6 +86,7 @@ private val CARD: Color
 private const val BODY_SP = 15
 private const val SMALL_SP = 13
 private const val MONO_SP = 12
+private const val STACKED_FONT_SCALE = 1.4f
 private const val BUTTON_HEIGHT_DP = 48
 private const val PADDING_DP = 16
 private const val CARD_CORNER_DP = 20
@@ -286,9 +289,12 @@ internal fun BackupScreenContent(
                 }
                 state.error?.let { error -> ErrorText(error) }
             }
-            Row(
+            FlowRow(
                 modifier = Modifier.padding(horizontal = PADDING_DP.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                // Side by side, "Export" does not fit its half at a large font scale.
+                maxItemsInEachRow = if (LocalDensity.current.fontScale > STACKED_FONT_SCALE) 1 else 2,
             ) {
                 ActionButton(
                     label = stringResource(R.string.backup_import),

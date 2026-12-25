@@ -1,4 +1,4 @@
 <resources>
     <string name="plugin.valhalla.name">Маршрутизація Valhalla</string>
-    <string name="plugin.valhalla.description">Офлайн-маршрути через змонтований пакет Valhalla</string>
+    <string name="plugin.valhalla.description">Прокладає маршрути офлайн за завантаженими мапами.</string>
 </resources>

@@ -277,7 +277,7 @@
         <item quantity="other">%1$s map updates wait for Wi-Fi</item>
     </plurals>
     <string name="backup_title">Backup</string>
-    <string name="backup_description">One file with your tracks, saved places, profiles, settings and history.</string>
+    <string name="backup_description">Everything you saved here, in one file</string>
     <string name="backup_export">Export</string>
     <string name="backup_import">Import</string>
     <string name="backup_check_glyph">✓</string>
@@ -354,7 +354,7 @@
     <string name="settings.index.summary.appearance">Theme, night map, screen and motion</string>
     <string name="settings.index.summary.downloads">Regions, updates and the map server</string>
     <string name="settings.index.summary.saved">Places in groups, on or off the map</string>
-    <string name="settings.index.summary.tracks">Recorded and imported GPX tracks</string>
+    <string name="settings.index.summary.tracks">Import, view and share GPX tracks</string>
     <string name="settings.index.summary.plugins">Turn parts of the app on or off</string>
     <string name="settings.index.summary.backup">Save everything to one file or restore it</string>
     <string name="settings.index.search">Search settings</string>

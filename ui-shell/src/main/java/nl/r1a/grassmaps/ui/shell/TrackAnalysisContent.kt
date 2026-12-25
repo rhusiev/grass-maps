@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,11 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
@@ -39,8 +38,9 @@ import nl.r1a.grassmaps.plugin.ui.api.ElevationChartAxis
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartClimb
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartRange
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartState
+import nl.r1a.grassmaps.plugin.ui.api.ListIconButton
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
-import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -320,48 +320,34 @@ fun TrackAnalysisPanel(
             expanded = expanded,
             units = units,
         )
-    Column(
-        modifier =
-            modifier
-                .padding(PANEL_PADDING_DP.dp)
-                .widthIn(max = PANEL_MAX_WIDTH_DP.dp)
-                .floatingSurface(LocalShellColors.current, RoundedCornerShape(PANEL_CORNER_DP.dp))
-                .background(ROUTE_PANEL_BACKGROUND, RoundedCornerShape(PANEL_CORNER_DP.dp))
-                .padding(PANEL_PADDING_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP_DP.dp),
+    ShellBottomSheet(
+        sheetTitle = display.title,
+        onDismiss = onClose,
+        modifier = modifier,
+        // The line on the map stays usable while its numbers are read.
+        backdrop = SheetBackdrop.None,
+        header = { AnalysisSheetHeader(title = display.title, closeLabel = strings.resolve(TRACK_CLOSE_KEY), onClose = onClose) },
+        footer = {
+            onFollow?.let { follow ->
+                val shell = LocalShellColors.current
+                ListActionButton(
+                    text = strings.resolve(FOLLOW_KEY),
+                    background = shell.accent,
+                    ink = shell.onAccent,
+                    onClick = follow,
+                    fill = true,
+                )
+            }
+        },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f))
-            BasicText(
-                text = display.title,
-                style =
-                    TextStyle(
-                        color = ROUTE_VALUE_COLOR,
-                        fontSize = TITLE_FONT_SP.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-            )
-            Box(Modifier.weight(1f))
-            BasicText(
-                text = CLOSE_GLYPH,
-                style = TextStyle(color = ROUTE_VALUE_COLOR, fontSize = CONTROL_FONT_SP.sp),
-                modifier =
-                    Modifier
-                        .semantics { contentDescription = strings.resolve(TRACK_CLOSE_KEY) }
-                        .background(ROUTE_CHIP_COLOR, CircleShape)
-                        .clickable(onClick = onClose)
-                        .padding(CLOSE_PADDING_DP.dp),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP_DP.dp),
-        ) {
-            display.tiles.forEach { tile ->
-                TrackTile(tile = tile, modifier = Modifier.weight(1f))
+        // Four tiles share a row until a large font needs two rows of two.
+        val columns = if (LocalDensity.current.fontScale > WIDE_TILE_FONT_SCALE) 2 else display.tiles.size
+        display.tiles.chunked(columns).forEach { tiles ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP_DP.dp),
+            ) {
+                tiles.forEach { tile -> TrackTile(tile = tile, modifier = Modifier.weight(1f)) }
             }
         }
         display.meta?.let { meta ->
@@ -401,13 +387,7 @@ fun TrackAnalysisPanel(
                             ),
                         modifier = Modifier.padding(top = CLIMBS_TITLE_TOP_DP.dp),
                     )
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = CLIMB_LIST_MAX_HEIGHT_DP.dp)
-                                .verticalScroll(rememberScrollState()),
-                    ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         climbs.forEach { row ->
                             ClimbRow(row = row, dark = dark, onClick = { onRange(row.range) })
                         }
@@ -415,27 +395,26 @@ fun TrackAnalysisPanel(
                 }
             }
         }
-        onFollow?.let { follow ->
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(ROUTE_ACTION_COLOR, RoundedCornerShape(FOLLOW_CORNER_DP.dp))
-                        .clickable(onClick = follow)
-                        .padding(vertical = FOLLOW_PADDING_VERTICAL_DP.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText(
-                    text = strings.resolve(FOLLOW_KEY),
-                    style =
-                        TextStyle(
-                            color = ROUTE_ACTION_INK,
-                            fontSize = FOLLOW_FONT_SP.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                )
-            }
-        }
+    }
+}
+
+/** The title and close control of an analysis sheet, shared by a track and a marked route. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+internal fun AnalysisSheetHeader(
+    title: String,
+    closeLabel: String,
+    onClose: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(
+            text = title,
+            style = TextStyle(color = ROUTE_VALUE_COLOR, fontSize = TITLE_FONT_SP.sp, fontWeight = FontWeight.Bold),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        ListIconButton(colors = LocalShellColors.current, icon = ShellIcons.Close, label = closeLabel, onClick = onClose)
     }
 }
 
@@ -464,6 +443,9 @@ private fun TrackTile(
                     fontSize = TILE_VALUE_FONT_SP.sp,
                     fontWeight = FontWeight.Bold,
                 ),
+            maxLines = 1,
+            // A long value shrinks instead of splitting its unit onto a second line.
+            autoSize = TextAutoSize.StepBased(minFontSize = TILE_VALUE_MIN_FONT_SP.sp, maxFontSize = TILE_VALUE_FONT_SP.sp),
         )
     }
 }
@@ -493,7 +475,12 @@ private fun RangeRow(
                     fontSize = ROW_FONT_SP.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-            modifier = Modifier.clickable(onClick = onClear).padding(horizontal = CLEAR_PADDING_HORIZONTAL_DP.dp),
+            modifier =
+                Modifier
+                    .clickable(role = Role.Button, onClick = onClear)
+                    .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
+                    .wrapContentHeight()
+                    .padding(horizontal = CLEAR_PADDING_HORIZONTAL_DP.dp),
         )
     }
 }
@@ -518,7 +505,8 @@ private fun ClimbRow(
                 .background(
                     if (row.selected) LocalShellColors.current.selectedChip.copy(alpha = CLIMB_SELECTED_ALPHA) else Color.Transparent,
                     RoundedCornerShape(CLIMB_CORNER_DP.dp),
-                ).clickable(onClick = onClick)
+                ).clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
                 .padding(horizontal = CLIMB_PADDING_HORIZONTAL_DP.dp, vertical = CLIMB_PADDING_VERTICAL_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CLIMB_GAP_DP.dp),
@@ -572,9 +560,6 @@ private fun ClimbRow(
 
 private const val CLIMB_SELECTED_ALPHA = 0.12f
 
-private const val PANEL_CORNER_DP = 12
-private const val PANEL_PADDING_DP = 12
-private const val PANEL_MAX_WIDTH_DP = 520
 private const val PANEL_ROW_GAP_DP = 8
 private const val TILE_CORNER_DP = 12
 private const val TILE_PADDING_HORIZONTAL_DP = 10
@@ -583,19 +568,17 @@ private const val TILE_GAP_DP = 2
 private const val TITLE_FONT_SP = 17
 private const val TILE_LABEL_FONT_SP = 11
 private const val TILE_VALUE_FONT_SP = 16
+private const val TILE_VALUE_MIN_FONT_SP = 11
+private const val WIDE_TILE_FONT_SCALE = 1.4f
 private const val META_FONT_SP = 12
-private const val CONTROL_FONT_SP = 18
-private const val CLOSE_PADDING_DP = 6
 private const val META_SEPARATOR = " · "
 private const val NO_VALUE = "-"
 private const val MILLIS_PER_SECOND = 1_000.0
-private const val CLOSE_GLYPH = "\u00D7"
 private const val ROW_FONT_SP = 12
 private const val ROW_GAP_DP = 8
 private const val CLEAR_PADDING_HORIZONTAL_DP = 6
 private const val CLIMBS_TITLE_FONT_SP = 11
 private const val CLIMBS_TITLE_TOP_DP = 4
-private const val CLIMB_LIST_MAX_HEIGHT_DP = 192
 private const val CLIMB_CORNER_DP = 10
 private const val CLIMB_PADDING_HORIZONTAL_DP = 8
 private const val CLIMB_PADDING_VERTICAL_DP = 4
@@ -608,9 +591,6 @@ private const val CLIMB_ASCENT_WIDTH_DP = 52
 private const val CLIMB_GRADE_WIDTH_DP = 32
 private const val CLIMB_TIME_WIDTH_DP = 46
 private const val RANGE_MATCH_METERS = 1.0
-private const val FOLLOW_FONT_SP = 15
-private const val FOLLOW_CORNER_DP = 22
-private const val FOLLOW_PADDING_VERTICAL_DP = 11
 
 private const val DISTANCE_KEY = "track_analysis_distance"
 private const val ASCENT_KEY = "track_analysis_ascent"

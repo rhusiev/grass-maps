@@ -60,6 +60,8 @@ import nl.r1a.grassmaps.plugin.ui.api.ElevationChartState
 import nl.r1a.grassmaps.plugin.ui.api.LightShellColors
 import nl.r1a.grassmaps.plugin.ui.api.OutlineColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.chipOutline
 import java.time.ZoneId
 import java.util.Locale
@@ -308,34 +310,32 @@ fun ElevationChart(
                 }
             }
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
+            BasicText(text = content.title.uppercase(locale), style = sectionStyle(palette))
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
             ) {
-                BasicText(text = content.title.uppercase(locale), style = sectionStyle(palette))
-                Box(Modifier.weight(1f))
+                content.axes.forEach { chip ->
+                    ElevationChip(
+                        label = chip.label,
+                        selected = chip.selected,
+                        palette = palette,
+                        onClick = { onAxis(chip.axis) },
+                    )
+                }
+            }
+            if (showColour) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp, Alignment.End),
+                    horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
                     verticalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
                 ) {
-                    content.axes.forEach { chip ->
+                    content.colours.forEach { chip ->
                         ElevationChip(
                             label = chip.label,
                             selected = chip.selected,
                             palette = palette,
-                            onClick = { onAxis(chip.axis) },
+                            onClick = { colour = chip.colour },
                         )
-                    }
-                    if (showColour) {
-                        content.colours.forEach { chip ->
-                            ElevationChip(
-                                label = chip.label,
-                                selected = chip.selected,
-                                palette = palette,
-                                onClick = { colour = chip.colour },
-                            )
-                        }
                     }
                 }
             }
@@ -860,17 +860,25 @@ fun AnalysisDetailsToggle(
     colour: Color = ROUTE_VALUE_COLOR,
 ) {
     val key = if (expanded) DETAILS_HIDE_KEY else DETAILS_SHOW_KEY
-    val glyph = if (expanded) COLLAPSE_GLYPH else EXPAND_GLYPH
-    BasicText(
-        text = "$glyph  ${strings.resolve(key)}",
-        style = TextStyle(color = colour, fontSize = DETAILS_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+    Row(
         modifier =
             modifier
                 .clickable(role = Role.Button, onClick = onClick)
-                .sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp, minHeight = MapControlMetrics.TAP_TARGET_DP.dp)
-                // The chevron is decoration; the spoken label is the action.
-                .semantics { contentDescription = strings.resolve(key) },
-    )
+                .sizeIn(minWidth = MapControlMetrics.TAP_TARGET_DP.dp, minHeight = MapControlMetrics.TAP_TARGET_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
+    ) {
+        BasicText(
+            text = strings.resolve(key),
+            style = TextStyle(color = colour, fontSize = DETAILS_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+        )
+        // The chevron is decoration; the label is the action.
+        ShellIcon(
+            icon = if (expanded) ShellIcons.ChevronUp else ShellIcons.ChevronDown,
+            tint = colour,
+            modifier = Modifier.size(DETAILS_ICON_DP.dp),
+        )
+    }
 }
 
 private const val DETAILS_SHOW_KEY = "elevation_chart_details_show"
@@ -878,8 +886,6 @@ private const val DETAILS_HIDE_KEY = "elevation_chart_details_hide"
 
 /** Shared with the details sheet's pinned Hide details action. */
 internal const val ROUTE_DETAILS_HIDE_KEY = DETAILS_HIDE_KEY
-private const val EXPAND_GLYPH = "\u25BE"
-private const val COLLAPSE_GLYPH = "\u25B4"
 
 private const val CHART_CORNER_DP = 12
 private const val CHART_PADDING_DP = 10
@@ -896,6 +902,7 @@ private const val CHIP_GAP_DP = 6
 private const val CHIP_PADDING_HORIZONTAL_DP = 10
 private const val CHIP_PADDING_VERTICAL_DP = 5
 private const val DETAILS_FONT_SP = 14
+private const val DETAILS_ICON_DP = 18
 private const val GRID_STROKE_PX = 1f
 private const val LINE_STROKE_PX = 1.6f
 private const val BAND_BORDER_DP = 1f

@@ -300,7 +300,7 @@
         <item quantity="other">%1$s оновлення мап чекають на Wi-Fi</item>
     </plurals>
     <string name="backup_title">Резервна копія</string>
-    <string name="backup_description">Один файл із вашими треками, збереженими місцями, профілями, налаштуваннями та історією.</string>
+    <string name="backup_description">Усе збережене тут в одному файлі</string>
     <string name="backup_export">Експортувати</string>
     <string name="backup_import">Імпортувати</string>
     <string name="backup_check_glyph">✓</string>
@@ -377,7 +377,7 @@
     <string name="settings.index.summary.appearance">Тема, нічна мапа, екран і рух</string>
     <string name="settings.index.summary.downloads">Області, оновлення та сервер мап</string>
     <string name="settings.index.summary.saved">Місця у групах, на мапі чи приховані</string>
-    <string name="settings.index.summary.tracks">Записані та імпортовані треки GPX</string>
+    <string name="settings.index.summary.tracks">Імпорт, перегляд і надсилання треків GPX</string>
     <string name="settings.index.summary.plugins">Увімкнути чи вимкнути частини застосунку</string>
     <string name="settings.index.summary.backup">Зберегти все в один файл або відновити</string>
     <string name="settings.index.search">Пошук налаштувань</string>

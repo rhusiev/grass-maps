@@ -2,8 +2,6 @@ package nl.r1a.grassmaps.ui.shell
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,17 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -40,8 +35,9 @@ import nl.r1a.grassmaps.plugin.api.model.TrackFollowStart
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.api.unit.UnitText
+import nl.r1a.grassmaps.plugin.ui.api.ListIconButton
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
-import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.switchOutline
 import java.util.Locale
 import kotlin.math.roundToLong
@@ -143,93 +139,37 @@ fun FollowTrackSheet(
     modifier: Modifier = Modifier,
 ) {
     val colors = trackLibraryPalette(dark)
-    Box(modifier = modifier.fillMaxSize()) {
-        val scrimInteraction = remember { MutableInteractionSource() }
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(LocalShellColors.current.scrim)
-                    .clickable(
-                        interactionSource = scrimInteraction,
-                        indication = null,
-                        onClick = onClose,
-                    ),
-        )
-        Column(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .widthIn(max = SHEET_MAX_WIDTH_DP.dp)
-                    .reportsBottomChrome(key = BOTTOM_SHEET_KEY)
-                    .sheetSurface(RoundedCornerShape(SHEET_CORNER_DP.dp))
-                    .background(colors.surface, RoundedCornerShape(SHEET_CORNER_DP.dp))
-                    .navigationBarsPadding()
-                    .padding(horizontal = SHEET_PADDING_DP.dp)
-                    .padding(bottom = SHEET_PADDING_DP.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .padding(top = HANDLE_TOP_DP.dp, bottom = HANDLE_BOTTOM_DP.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .width(HANDLE_WIDTH_DP.dp)
-                        .height(HANDLE_HEIGHT_DP.dp)
-                        .background(colors.textSecondary, CircleShape),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+    val shell = LocalShellColors.current
+    ShellBottomSheet(
+        sheetTitle = display.title,
+        onDismiss = onClose,
+        modifier = modifier,
+        header = {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     BasicText(
                         text = display.title,
-                        style =
-                            TextStyle(
-                                color = colors.textPrimary,
-                                fontSize = TITLE_FONT_SP.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
+                        style = TextStyle(color = colors.textPrimary, fontSize = TITLE_FONT_SP.sp, fontWeight = FontWeight.Bold),
                     )
                     BasicText(
                         text = display.subtitle,
                         style = TextStyle(color = colors.textSecondary, fontSize = SUBTITLE_FONT_SP.sp),
                     )
                 }
-                BasicText(
-                    text = CLOSE_GLYPH,
-                    style = TextStyle(color = colors.textPrimary, fontSize = CONTROL_FONT_SP.sp),
-                    modifier =
-                        Modifier
-                            .semantics { contentDescription = display.closeLabel }
-                            .background(colors.field, CircleShape)
-                            .clickable(onClick = onClose)
-                            .padding(CLOSE_PADDING_DP.dp),
-                )
+                ListIconButton(colors = shell, icon = ShellIcons.Close, label = display.closeLabel, onClick = onClose)
             }
-            Column(modifier = Modifier.padding(top = ROW_LIST_TOP_DP.dp)) {
-                display.rows.forEach { row ->
-                    StartRow(row = row, colors = colors, onSelect = onSelect)
-                }
-            }
-            BasicText(
+        },
+        footer = {
+            ListActionButton(
                 text = display.startLabel,
-                style =
-                    TextStyle(
-                        color = colors.selectedText,
-                        fontSize = START_FONT_SP.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                modifier =
-                    Modifier
-                        .padding(top = START_TOP_DP.dp)
-                        .fillMaxWidth()
-                        .background(colors.accent, RoundedCornerShape(START_CORNER_DP.dp))
-                        .clickable(onClick = onStart)
-                        .padding(vertical = START_PADDING_VERTICAL_DP.dp),
+                background = shell.accent,
+                ink = shell.onAccent,
+                onClick = onStart,
+                fill = true,
             )
-        }
+        },
+    ) {
+        display.rows.forEach { row -> StartRow(row = row, colors = colors, onSelect = onSelect) }
     }
 }
 
@@ -374,20 +314,9 @@ private const val FOLLOW_START_KEY = "follow_track_start"
 private const val FOLLOW_CLOSE_KEY = "follow_track_close"
 
 private const val META_SEPARATOR = " · "
-private const val CLOSE_GLYPH = "✕"
 
-private const val SHEET_MAX_WIDTH_DP = 560
-private const val SHEET_CORNER_DP = 22
-private const val SHEET_PADDING_DP = 16
 private const val TITLE_FONT_SP = 19
 private const val SUBTITLE_FONT_SP = 13
-private const val CONTROL_FONT_SP = 14
-private const val CLOSE_PADDING_DP = 8
-private const val HANDLE_WIDTH_DP = 36
-private const val HANDLE_HEIGHT_DP = 4
-private const val HANDLE_TOP_DP = 9
-private const val HANDLE_BOTTOM_DP = 12
-private const val ROW_LIST_TOP_DP = 8
 private const val ROW_SPACING_DP = 2
 private const val ROW_CORNER_DP = 14
 private const val ROW_PADDING_HORIZONTAL_DP = 10
@@ -398,10 +327,6 @@ private const val ROW_LABEL_FONT_SP = 15
 private const val ROW_HINT_FONT_SP = 13
 private const val RADIO_DP = 22
 private const val RADIO_DOT_RATIO = 0.22f
-private const val START_TOP_DP = 10
-private const val START_CORNER_DP = 25
-private const val START_PADDING_VERTICAL_DP = 14
-private const val START_FONT_SP = 16
 private const val GLYPH_DP = 20
 private const val GLYPH_STROKE_RATIO = 0.12f
 

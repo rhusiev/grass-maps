@@ -33,7 +33,7 @@
     <string name="favourites_lists_home">Дім</string>
     <string name="favourites_lists_work">Робота</string>
     <string name="favourites_lists_sort">Сортування</string>
-    <string name="favourites_lists_sort_insertion">Порядок файлу</string>
+    <string name="favourites_lists_sort_insertion">За порядком додавання</string>
     <string name="favourites_lists_sort_name_ascending">Назва А-Я</string>
     <string name="favourites_lists_sort_name_descending">Назва Я-А</string>
     <string name="favourites_lists_sort_list_then_name">Список, потім назва</string>
@@ -61,15 +61,15 @@
     <string name="saved_screen_tab_places">Місця</string>
     <string name="saved_screen_tab_tracks">Треки</string>
     <plurals name="saved_screen_search">
-        <item quantity="one">Пошук серед %1$s збереженого місця</item>
-        <item quantity="few">Пошук серед %1$s збережених місць</item>
-        <item quantity="many">Пошук серед %1$s збережених місць</item>
+        <item quantity="one">Пошук: %1$s місце</item>
+        <item quantity="few">Пошук: %1$s місця</item>
+        <item quantity="many">Пошук: %1$s місць</item>
     </plurals>
     <string name="saved_screen_map">Мапа</string>
     <string name="saved_screen_sort">Сортування</string>
     <string name="saved_screen_add">Додати</string>
     <string name="saved_screen_tracks_empty">Збережені треки відображаються на екрані «Треки»</string>
-    <string name="saved_screen_empty">Збережених місць ще немає</string>
+    <string name="saved_screen_empty">Збережених місць ще немає. Торкніться місця на мапі, потім «Зберегти»</string>
     <string name="saved_screen_new_group">Нова група</string>
     <string name="saved_screen_group_name">Назва</string>
     <string name="saved_screen_create">Створити</string>
@@ -377,17 +377,19 @@
     </plurals>
     <string name="track_library_search">Пошук</string>
     <plurals name="track_library_search_hint">
-        <item quantity="one">Знайти серед %1$s треку</item>
-        <item quantity="few">Знайти серед %1$s треків</item>
-        <item quantity="many">Знайти серед %1$s треків</item>
-        <item quantity="other">Знайти серед %1$s треків</item>
+        <item quantity="one">Пошук: %1$s трек</item>
+        <item quantity="few">Пошук: %1$s треки</item>
+        <item quantity="many">Пошук: %1$s треків</item>
+        <item quantity="other">Пошук: %1$s треків</item>
     </plurals>
     <string name="track_library_sort">Сортувати треки</string>
     <string name="track_library_sort_newest">Спочатку нові</string>
     <string name="track_library_sort_nearest">Спочатку найближчі</string>
     <string name="track_library_sort_name">Назва А-Я</string>
     <string name="track_library_sort_distance">Спочатку довші</string>
-    <string name="track_library_empty">Ще немає треків</string>
+    <string name="track_library_import">Імпортувати GPX</string>
+    <string name="track_library_track_actions">Дії для «%1$s»</string>
+    <string name="track_library_empty">Ще немає треків. Імпортуйте файл GPX тут або надішліть його з іншого застосунку</string>
     <string name="track_library_no_matches">Жоден трек не має такої назви</string>
     <string name="track_library_undo">Скасувати</string>
     <string name="track_library_undo_created_folder">Теку створено</string>

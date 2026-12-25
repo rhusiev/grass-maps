@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.api.contract.PluginId
@@ -125,14 +126,16 @@ private fun StoppedBox(failures: Int) {
 private fun SheetFacts(row: PluginRow) {
     val info = row.status.info ?: return
     Column(verticalArrangement = Arrangement.spacedBy(SPACED_DP.dp)) {
-        FactHeading(R.string.plugin_manager_adds)
-        Fact(stringResource(R.string.plugin_manager_commands), info.commandCount.toString())
+        if (info.commandCount > 0) {
+            FactHeading(R.string.plugin_manager_adds)
+            Fact(stringResource(R.string.plugin_manager_commands), info.commandCount.toString())
+        }
         FactHeading(R.string.plugin_manager_uses)
         Fact(stringResource(R.string.plugin_manager_network), stringResource(networkLabel(row.usesNetwork)))
         Fact(stringResource(R.string.plugin_manager_location), stringResource(locationLabel(info.location)))
         Fact(
             stringResource(R.string.plugin_manager_map_data),
-            info.regions.joinToString().ifEmpty { stringResource(R.string.plugin_manager_none) },
+            stringResource(if (info.regions.isEmpty()) R.string.plugin_manager_none else R.string.plugin_manager_map_data_needed),
         )
         BasicText(
             text = stringResource(R.string.plugin_manager_goes_away),
@@ -206,7 +209,7 @@ private fun RowScope.SheetButton(
 ) {
     BasicText(
         text = text,
-        style = TextStyle(color = color, fontSize = NAME_SP.sp, fontWeight = FontWeight.Bold),
+        style = TextStyle(color = color, fontSize = NAME_SP.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
         modifier =
             Modifier
                 .weight(1f)

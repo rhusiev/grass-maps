@@ -80,7 +80,7 @@ class ControlTargetMinimumTest {
         )
         assertTrue("Details toggle lost its command", toggle.contains("Role.Button, onClick = onClick"))
         assertTrue("Details toggle lost its label", toggle.contains("DETAILS_HIDE_KEY") && toggle.contains("DETAILS_SHOW_KEY"))
-        assertTrue("Details toggle lost its spoken label", toggle.contains("contentDescription = strings.resolve(key)"))
+        assertTrue("Details toggle lost its spoken label", toggle.contains("text = strings.resolve(key)"))
         assertTrue("Details toggle lost its colour", toggle.contains("colour: Color = ROUTE_VALUE_COLOR"))
     }
 

@@ -38,6 +38,7 @@
     <string name="plugin_manager_map_data">Map data</string>
     <string name="plugin_manager_none">None</string>
     <string name="plugin_manager_needed">Needed</string>
+    <string name="plugin_manager_map_data_needed">Needed</string>
     <string name="plugin_manager_location_in_use">While in use</string>
     <string name="plugin_manager_location_navigation">During navigation</string>
     <string name="plugin_manager_goes_away">While it is off, its commands and map content are gone. They return when you turn it on.</string>

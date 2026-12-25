@@ -119,7 +119,7 @@ class FavouritesBrowseContentTest {
         val ENGLISH =
             mapOf(
                 SORT_KEY to "Sort",
-                SORT_INSERTION_KEY to "File order",
+                SORT_INSERTION_KEY to "Order added",
                 SORT_NAME_ASCENDING_KEY to "Name A-Z",
                 SORT_NAME_DESCENDING_KEY to "Name Z-A",
                 SORT_LIST_THEN_NAME_KEY to "List, then name",
@@ -132,7 +132,7 @@ class FavouritesBrowseContentTest {
         val UKRAINIAN =
             mapOf(
                 SORT_KEY to "Сортування",
-                SORT_INSERTION_KEY to "Порядок файлу",
+                SORT_INSERTION_KEY to "За порядком додавання",
                 SORT_NAME_ASCENDING_KEY to "Назва А-Я",
                 SORT_NAME_DESCENDING_KEY to "Назва Я-А",
                 SORT_LIST_THEN_NAME_KEY to "Список, потім назва",

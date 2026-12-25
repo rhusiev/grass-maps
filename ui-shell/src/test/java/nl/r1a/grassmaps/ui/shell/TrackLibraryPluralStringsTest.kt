@@ -51,9 +51,9 @@ class TrackLibraryPluralStringsTest {
         assertEquals("2 треки · D · ↑A", listSummary(ukrainian, 2))
         assertEquals("5 треків · D · ↑A", listSummary(ukrainian, 5))
 
-        assertEquals("Знайти серед 1 треку", searchHint(ukrainian, 1))
-        assertEquals("Знайти серед 2 треків", searchHint(ukrainian, 2))
-        assertEquals("Знайти серед 5 треків", searchHint(ukrainian, 5))
+        assertEquals("Пошук: 1 трек", searchHint(ukrainian, 1))
+        assertEquals("Пошук: 2 треки", searchHint(ukrainian, 2))
+        assertEquals("Пошук: 5 треків", searchHint(ukrainian, 5))
     }
 
     @Test
@@ -98,7 +98,7 @@ class TrackLibraryPluralStringsTest {
 
         val ukrainianContent = trackLibraryContent(state, ukrainian, Locale.forLanguageTag("uk"))
         assertEquals("Збережено · 5 треків у 3 теках", ukrainianContent.subtitle)
-        assertEquals("Знайти серед 5 треків", ukrainianContent.searchHint)
+        assertEquals("Пошук: 5 треків", ukrainianContent.searchHint)
         assertEquals("5 треків · 0\u00A0м · ↑0\u00A0м", ukrainianContent.listSummary)
     }
 

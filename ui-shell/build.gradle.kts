@@ -25,6 +25,7 @@ dependencies {
     api(project(":plugin-api"))
     api(project(":plugin-ui-api"))
 
+    implementation("androidx.activity:activity-compose:1.13.0")
     implementation("org.jetbrains.compose.ui:ui:1.12.1")
     implementation("org.jetbrains.compose.foundation:foundation:1.12.1")
     implementation("org.jetbrains.compose.runtime:runtime:1.12.1")

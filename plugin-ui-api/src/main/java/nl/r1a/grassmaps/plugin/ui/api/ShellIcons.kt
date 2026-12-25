@@ -310,6 +310,10 @@ object ShellIcons {
         )
 
     /** Canon round 4 `file`: the one backup file. */
+    val Edit = pathIcon(name = "edit", strokes = "M4.5 19.5l1-4.2L16 4.8l3.2 3.2L8.7 18.5zM13.8 7l3.2 3.2")
+
+    val More = pathIcon(name = "more", strokes = "M12 5v.01M12 12v.01M12 19v.01")
+
     val File = pathIcon(name = "file", strokes = "M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5")
 
     val Info =

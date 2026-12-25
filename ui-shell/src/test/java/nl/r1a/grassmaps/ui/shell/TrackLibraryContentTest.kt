@@ -71,15 +71,15 @@ class TrackLibraryContentTest {
     }
 
     @Test
-    fun theBottomBarHoldsSearchSortAndNewFolderAndTheSortLineNamesTheOrder() {
+    fun theBottomBarHoldsSearchSortImportAndNewFolderAndTheSortLineNamesTheOrder() {
         val content = content()
 
         assertEquals(
-            listOf(TrackBarAction.SEARCH, TrackBarAction.SORT, TrackBarAction.ADD),
+            listOf(TrackBarAction.SEARCH, TrackBarAction.SORT, TrackBarAction.IMPORT, TrackBarAction.ADD),
             content.barActions.map { action -> action.action },
         )
         assertEquals(
-            listOf("Search ${STATE.tracks.size} tracks", "Sort tracks", "New folder"),
+            listOf("Search ${STATE.tracks.size} tracks", "Sort tracks", "Import GPX", "New folder"),
             content.barActions.map { action -> action.label },
         )
         assertEquals("Newest first", content.sortSummary)
@@ -107,7 +107,7 @@ class TrackLibraryContentTest {
 
         val empty = STATE.copy(tracks = emptyList(), browse = STATE.browse.copy(rows = emptyList()))
         val emptyContent = trackLibraryContent(empty, strings(ENGLISH, APP_ENGLISH), Locale.ENGLISH)
-        assertEquals("No tracks yet", emptyContent.empty)
+        assertEquals("No tracks yet. Import a GPX file here or share one from another app", emptyContent.empty)
         assertNull(emptyContent.noMatches)
     }
 

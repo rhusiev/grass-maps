@@ -1,5 +1,6 @@
 package nl.r1a.grassmaps.ui.shell
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -69,6 +70,7 @@ import nl.r1a.grassmaps.plugin.ui.api.ListBarButton
 import nl.r1a.grassmaps.plugin.ui.api.ListBottomBar
 import nl.r1a.grassmaps.plugin.ui.api.ListIconButton
 import nl.r1a.grassmaps.plugin.ui.api.ListScreenHeader
+import nl.r1a.grassmaps.plugin.ui.api.ListSwitchTrack
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
@@ -78,9 +80,7 @@ import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
 import nl.r1a.grassmaps.plugin.ui.api.inkOn
 import nl.r1a.grassmaps.plugin.ui.api.listScreenBackground
-import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
 import nl.r1a.grassmaps.plugin.ui.api.shellColors
-import nl.r1a.grassmaps.plugin.ui.api.switchOutline
 
 /**
  * The track library screen (T-0414). The plugin owns the state, the four fixed
@@ -90,10 +90,10 @@ import nl.r1a.grassmaps.plugin.ui.api.switchOutline
  *
  * The layout is round 8 `x-tracks`: read at the top, press at the bottom. The
  * header, the folder tiles and the read-only sort line sit above the rows; the
- * bottom bar holds search, sort and +, which creates a folder. A folder tile
+ * bottom bar holds search, sort, import and +, which creates a folder. A folder tile
  * filters and the pencil on the selected one renames it, because both act on
- * that tile. Pressing a track selects it, and the bar of the selected track
- * replaces the bottom bar with Move, Rename, Share, Save and Delete; Delete happens
+ * that tile. Pressing a track opens it over the map; its trailing button or a
+ * long press selects it, and the bar of the selected track replaces the bottom bar with Move, Rename, Share, Save and Delete; Delete happens
  * at once and Undo reverses it, while Save hands the track to the system
  * document picker (T-0410). A link in a description shows its full address
  * before the host opens it in the system browser. The edit sheet also carries
@@ -111,6 +111,8 @@ fun TrackLibraryHost(
     strings: Strings,
     dark: Boolean,
     onClose: () -> Unit,
+    onOpenTrack: (trackId: String) -> Unit,
+    onImport: () -> Unit,
     onCreateFolder: (name: String) -> Unit,
     onRenameFolder: (folderId: String, name: String) -> Unit,
     onEditTrack: (trackId: String, name: String, description: String, folderId: String?, hidden: Boolean) -> Unit,
@@ -150,6 +152,9 @@ fun TrackLibraryHost(
         }
     }
 
+    BackHandler(enabled = sheet != LibrarySheet.NONE || selectedRow != null) {
+        if (sheet != LibrarySheet.NONE) sheet = LibrarySheet.NONE else selectedTrackId = null
+    }
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
         Column(
             modifier =
@@ -174,27 +179,42 @@ fun TrackLibraryHost(
                         .padding(horizontal = SCREEN_PADDING_DP.dp),
                 verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
             ) {
-                FolderTiles(
-                    content = content,
-                    colors = colors,
-                    onSelect = onSelectFolder,
-                    onRename = { folderId ->
-                        val folder = state.folders.firstOrNull { folder -> folder.id == folderId }
-                        if (folder != null) {
-                            renameFolderId = folder.id
-                            nameField = folder.name
-                            folderSheetMode = FolderSheetMode.RENAME
-                            sheet = LibrarySheet.FOLDER
-                        }
-                    },
-                )
-                ListHeading(content = content, colors = colors)
-                content.empty?.let { empty -> Line(text = empty, colors = colors, secondary = true) }
+                if (content.folders.size > 1) {
+                    FolderTiles(
+                        content = content,
+                        colors = colors,
+                        onSelect = onSelectFolder,
+                        onRename = { folderId ->
+                            val folder = state.folders.firstOrNull { folder -> folder.id == folderId }
+                            if (folder != null) {
+                                renameFolderId = folder.id
+                                nameField = folder.name
+                                folderSheetMode = FolderSheetMode.RENAME
+                                sheet = LibrarySheet.FOLDER
+                            }
+                        },
+                    )
+                }
+                if (content.empty == null) {
+                    ListHeading(content = content, colors = colors)
+                }
+                content.empty?.let { empty ->
+                    Line(text = empty, colors = colors, secondary = true)
+                    ListActionButton(
+                        text = strings.resolve(TRACK_LIBRARY_IMPORT_KEY),
+                        background = shell.accent,
+                        ink = shell.onAccent,
+                        onClick = onImport,
+                        fill = true,
+                    )
+                }
                 content.rows.forEach { row ->
                     TrackRow(
                         row = row,
                         colors = colors,
                         selected = row.id == selectedTrackId,
+                        actionsLabel = strings.resolve(TRACK_LIBRARY_TRACK_ACTIONS_KEY, listOf(row.name)),
+                        onOpen = { onOpenTrack(row.id) },
                         onSelect = {
                             selectedTrackId = row.id
                             sheet = LibrarySheet.NONE
@@ -265,6 +285,7 @@ fun TrackLibraryHost(
                             onQueryChange(it)
                         },
                         onSort = { sheet = LibrarySheet.SORT },
+                        onImport = onImport,
                         onAdd = {
                             renameFolderId = null
                             nameField = ""
@@ -276,7 +297,6 @@ fun TrackLibraryHost(
             }
         }
         if (sheet != LibrarySheet.NONE) {
-            Scrim(onClose = { sheet = LibrarySheet.NONE })
             when (sheet) {
                 LibrarySheet.EDIT -> {
                     selectedRow?.let { row ->
@@ -461,7 +481,7 @@ private fun FolderTile(
                         .semantics { contentDescription = renameLabel },
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(text = RENAME_GLYPH, style = TextStyle(color = ink, fontSize = ROW_FONT_SP.sp))
+                ShellIcon(icon = ShellIcons.Edit, tint = ink, modifier = Modifier.size(TILE_ICON_DP.dp))
             }
         }
     }
@@ -500,7 +520,7 @@ private fun ListHeading(
     }
 }
 
-/** The library's bottom bar: search, sort and + (a new folder), from the content's bar actions. */
+/** The library's bottom bar: search, sort, import and + (a new folder), from the content's bar actions. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun TrackLibraryBar(
@@ -509,6 +529,7 @@ private fun TrackLibraryBar(
     query: String,
     onQueryChange: (String) -> Unit,
     onSort: () -> Unit,
+    onImport: () -> Unit,
     onAdd: () -> Unit,
 ) {
     val search = content.barActions.firstOrNull { it.action == TrackBarAction.SEARCH } ?: return
@@ -517,6 +538,7 @@ private fun TrackLibraryBar(
             when (action.action) {
                 TrackBarAction.SEARCH -> null
                 TrackBarAction.SORT -> ListBarButton(ShellIcons.Sort, action.label, onClick = onSort)
+                TrackBarAction.IMPORT -> ListBarButton(ShellIcons.Download, action.label, onClick = onImport)
                 TrackBarAction.ADD -> ListBarButton(ShellIcons.Plus, action.label, onClick = onAdd)
             }
         }
@@ -536,6 +558,8 @@ private fun TrackRow(
     row: TrackLibraryRowContent,
     colors: TrackLibraryPalette,
     selected: Boolean,
+    actionsLabel: String,
+    onOpen: () -> Unit,
     onSelect: () -> Unit,
     onLink: (String) -> Unit,
 ) {
@@ -556,7 +580,8 @@ private fun TrackRow(
                     RoundedCornerShape(TILE_CORNER_DP.dp),
                 ).combinedClickable(
                     role = Role.Button,
-                    onClick = onSelect,
+                    onClick = onOpen,
+                    onLongClickLabel = actionsLabel,
                     onLongClick = onSelect,
                 ).semantics {
                     this.selected = selected
@@ -584,6 +609,13 @@ private fun TrackRow(
                 FormattedDescription(text = description, colors = colors, onLink = onLink)
             }
         }
+        ListIconButton(
+            colors = LocalShellColors.current,
+            icon = ShellIcons.More,
+            label = actionsLabel,
+            filled = false,
+            onClick = onSelect,
+        )
     }
 }
 
@@ -680,18 +712,6 @@ private fun UndoBar(
     }
 }
 
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun Scrim(onClose: () -> Unit) {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(LocalShellColors.current.scrim)
-                .pointerInput(Unit) { detectTapGestures(onTap = { onClose() }) },
-    )
-}
-
 /**
  * The bar of the selected track: a close control that leaves the selection and
  * the five fixed actions Move, Rename, Share, Save and Delete. Delete happens at
@@ -761,8 +781,9 @@ private fun SortSheet(
     onChoose: (TrackSort) -> Unit,
     onCancel: () -> Unit,
 ) {
-    SheetFrame(colors = colors) {
-        Line(text = title, colors = colors, bold = true, size = TITLE_FONT_SP)
+    SheetFrame(title = title, colors = colors, onDismiss = onCancel, footer = {
+        ListActionButton(text = cancel, background = colors.field, ink = colors.textPrimary, onClick = onCancel, fill = true)
+    }) {
         sorts.forEach { row ->
             Row(
                 modifier =
@@ -787,13 +808,6 @@ private fun SortSheet(
                 }
             }
         }
-        ListActionButton(
-            text = cancel,
-            background = Color.Transparent,
-            ink = colors.textSecondary,
-            onClick = onCancel,
-            fill = true,
-        )
     }
 }
 
@@ -806,23 +820,10 @@ private fun LinkSheet(
     onOpen: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    SheetFrame(colors = colors) {
-        Line(text = content.title, colors = colors, bold = true, size = TITLE_FONT_SP)
+    SheetFrame(title = content.title, colors = colors, onDismiss = onCancel, footer = {
+        SheetChoice(content.cancel, content.open, colors, onCancel, onOpen)
+    }) {
         Line(text = content.address, colors = colors, secondary = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp)) {
-            ListActionButton(
-                text = content.cancel,
-                background = colors.field,
-                ink = colors.textPrimary,
-                onClick = onCancel,
-            )
-            ListActionButton(
-                text = content.open,
-                background = colors.selectedSurface,
-                ink = colors.selectedText,
-                onClick = onOpen,
-            )
-        }
     }
 }
 
@@ -842,8 +843,9 @@ private fun EditSheet(
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    SheetFrame(colors = colors) {
-        Line(text = content.title, colors = colors, bold = true, size = TITLE_FONT_SP)
+    SheetFrame(title = content.title, colors = colors, onDismiss = onCancel, footer = {
+        SheetChoice(content.cancel, content.save, colors, onCancel, onSave)
+    }) {
         Line(text = content.nameLabel, colors = colors, secondary = true)
         SheetTextField(value = name, colors = colors, onChange = onNameChange)
         Line(text = content.folderLabel, colors = colors, secondary = true)
@@ -881,20 +883,6 @@ private fun EditSheet(
             colors = colors,
             onChange = onShowOnMapChange,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp)) {
-            ListActionButton(
-                text = content.cancel,
-                background = colors.field,
-                ink = colors.textPrimary,
-                onClick = onCancel,
-            )
-            ListActionButton(
-                text = content.save,
-                background = colors.selectedSurface,
-                ink = colors.selectedText,
-                onClick = onSave,
-            )
-        }
     }
 }
 
@@ -927,34 +915,7 @@ private fun VisibilityRow(
             Line(text = label, colors = colors)
             Line(text = note, colors = colors, secondary = true, size = NOTE_FONT_SP)
         }
-        VisibilitySwitch(checked = checked, colors = colors)
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun VisibilitySwitch(
-    checked: Boolean,
-    colors: TrackLibraryPalette,
-) {
-    Box(
-        modifier =
-            Modifier
-                .width(SWITCH_WIDTH_DP.dp)
-                .height(SWITCH_HEIGHT_DP.dp)
-                .background(
-                    if (checked) colors.accent else colors.field,
-                    RoundedCornerShape(SWITCH_HEIGHT_DP.dp),
-                ).switchOutline(colors.tokens, checked, RoundedCornerShape(SWITCH_HEIGHT_DP.dp))
-                .padding(horizontal = SWITCH_INSET_DP.dp),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(SWITCH_KNOB_DP.dp)
-                    .background(if (checked) colors.selectedText else colors.textSecondary, RoundedCornerShape(SWITCH_KNOB_DP.dp)),
-        )
+        ListSwitchTrack(checked = checked)
     }
 }
 
@@ -968,8 +929,9 @@ private fun MoveSheet(
     onMove: (String?) -> Unit,
     onCancel: () -> Unit,
 ) {
-    SheetFrame(colors = colors) {
-        Line(text = title, colors = colors, bold = true, size = TITLE_FONT_SP)
+    SheetFrame(title = title, colors = colors, onDismiss = onCancel, footer = {
+        ListActionButton(text = cancel, background = colors.field, ink = colors.textPrimary, onClick = onCancel, fill = true)
+    }) {
         folders.forEach { folder ->
             BasicText(
                 text = folder.name,
@@ -987,13 +949,6 @@ private fun MoveSheet(
                         .padding(SHEET_ROW_PADDING_DP.dp),
             )
         }
-        ListActionButton(
-            text = cancel,
-            background = Color.Transparent,
-            ink = colors.textSecondary,
-            onClick = onCancel,
-            fill = true,
-        )
     }
 }
 
@@ -1007,45 +962,56 @@ private fun FolderSheet(
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    SheetFrame(colors = colors) {
-        Line(text = content.title, colors = colors, bold = true, size = TITLE_FONT_SP)
+    SheetFrame(title = content.title, colors = colors, onDismiss = onCancel, footer = {
+        SheetChoice(content.cancel, content.save, colors, onCancel, onSave)
+    }) {
         Line(text = content.nameLabel, colors = colors, secondary = true)
         SheetTextField(value = name, colors = colors, onChange = onNameChange)
-        Row(horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp)) {
-            ListActionButton(
-                text = content.cancel,
-                background = colors.field,
-                ink = colors.textPrimary,
-                onClick = onCancel,
-            )
-            ListActionButton(
-                text = content.save,
-                background = colors.selectedSurface,
-                ink = colors.selectedText,
-                onClick = onSave,
-            )
-        }
     }
 }
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun SheetFrame(
+    title: String,
     colors: TrackLibraryPalette,
+    onDismiss: () -> Unit,
+    footer: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Column(
-            modifier =
-                Modifier
-                    .padding(SCREEN_PADDING_DP.dp)
-                    .widthIn(max = SHEET_MAX_WIDTH_DP.dp)
-                    .sheetSurface(RoundedCornerShape(SHEET_CORNER_DP.dp))
-                    .background(colors.surface, RoundedCornerShape(SHEET_CORNER_DP.dp))
-                    .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                    .padding(SHEET_PADDING_DP.dp),
-            verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
-            content = content,
+    ShellBottomSheet(
+        sheetTitle = title,
+        onDismiss = onDismiss,
+        header = { Line(text = title, colors = colors, bold = true, size = TITLE_FONT_SP) },
+        footer = footer,
+        content = content,
+    )
+}
+
+/** The two answers of a sheet, sharing its width. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun SheetChoice(
+    cancel: String,
+    confirm: String,
+    colors: TrackLibraryPalette,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp)) {
+        ListActionButton(
+            text = cancel,
+            background = colors.field,
+            ink = colors.textPrimary,
+            onClick = onCancel,
+            modifier = Modifier.weight(WEIGHT_ONE),
+        )
+        ListActionButton(
+            text = confirm,
+            background = colors.accent,
+            ink = colors.tokens.onAccent,
+            onClick = onConfirm,
+            modifier = Modifier.weight(WEIGHT_ONE),
         )
     }
 }
@@ -1183,12 +1149,8 @@ private const val MOVE_TITLE_KEY = "track_library_action_move"
 private const val RENAME_FOLDER_TITLE_KEY = "track_library_rename_folder_title"
 private const val CREATE_FOLDER_TITLE_KEY = "track_library_create_folder_title"
 
-private const val RENAME_GLYPH = "✎"
-
 private const val SCREEN_PADDING_DP = 16
 private const val SHEET_MAX_WIDTH_DP = 560
-private const val SHEET_CORNER_DP = 22
-private const val SHEET_PADDING_DP = 16
 private const val SHEET_ROW_PADDING_DP = 14
 private const val ROW_GAP_DP = 8
 private const val TILE_GAP_DP = 8
@@ -1213,7 +1175,3 @@ private const val TITLE_FONT_SP = 21
 private const val ROW_FONT_SP = 15
 private const val NOTE_FONT_SP = 13
 private const val WEIGHT_ONE = 1f
-private const val SWITCH_WIDTH_DP = 44
-private const val SWITCH_HEIGHT_DP = 26
-private const val SWITCH_KNOB_DP = 20
-private const val SWITCH_INSET_DP = 3

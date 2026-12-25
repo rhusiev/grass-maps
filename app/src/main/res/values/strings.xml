@@ -93,8 +93,9 @@
     <string name="route_planner_sheet_title">Route planner</string>
     <string name="route_planner_swap">Swap start and destination</string>
     <string name="route_planner_close">Close the route plan</string>
-    <string name="route_planner_pick_start">Tap the map or a search result to set the start</string>
-    <string name="route_planner_pick_destination">Tap the map or a search result to set the destination</string>
+    <string name="route_planner_pick_stop">Tap the map or search to add a stop</string>
+    <string name="route_planner_pick_start">Tap the map or search to set the start</string>
+    <string name="route_planner_pick_destination">Tap the map or search to set the destination</string>
     <string name="route_planner_planning">Planning the route</string>
     <string name="route_planner_failed">No route found for these points</string>
     <string name="route_planner_too_far">This route is too far: the limit for this mode is %1$s</string>
@@ -196,6 +197,7 @@
     <string name="route_summary_my_position">My position</string>
     <string name="route_summary_start_unset">Start not set</string>
     <string name="route_summary_from">From: %1$s</string>
+    <string name="route_summary_stops">Stops: %1$s</string>
     <string name="route_summary_to">To: %1$s</string>
     <string name="route_summary_details">Details</string>
     <string name="route_saved">Route saved to your tracks</string>
@@ -221,8 +223,8 @@
     </plurals>
     <string name="unit_speed_kilometres_per_hour">km/h</string>
     <string name="unit_speed_miles_per_hour">mph</string>
-    <string name="time_model_tobler_walk">Tobler walk</string>
-    <string name="time_model_tobler_hike">Tobler hike</string>
+    <string name="time_model_tobler_walk">slopes counted</string>
+    <string name="time_model_tobler_hike">slopes counted</string>
     <string name="time_model_bike_power">Bike power</string>
     <string name="time_model_flat">Flat speed</string>
     <string name="track_import_one">Imported %1$s</string>

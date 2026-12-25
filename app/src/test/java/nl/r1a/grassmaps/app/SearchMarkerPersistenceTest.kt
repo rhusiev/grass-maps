@@ -42,7 +42,7 @@ class SearchMarkerPersistenceTest {
                 .trim()
         assertEquals(
             "a trip or a planned route no longer hides the pins",
-            "if (!navigationActive && (!plannerSheetShown || plan.pickingRole != null)) {",
+            "if (!navigationActive && (!plannerSheetShown || plan.pickingRole != null || pickingStop)) {",
             gate,
         )
     }

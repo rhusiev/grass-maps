@@ -123,6 +123,12 @@ fun routeAlternativeCards(
 
     fun climb(index: Int): Double? = ascentMeters[index]?.takeIf { it.isFinite() && it > 0.0 }
     val climbsKnown = state.options.indices.all { climb(it) != null }
+
+    // Two cards that read the same offer no choice, so the length tells them apart.
+    val climbsDiffer =
+        state.options.indices
+            .distinctBy { climbText(climb(it) ?: 0.0, units, strings) to routePlanAlternativeText(seconds(it), strings) }
+            .size == state.options.size
     return state.options.mapIndexed { index, option ->
         RouteAlternativeCard(
             index = index,
@@ -137,11 +143,21 @@ fun routeAlternativeCards(
             distance = UnitText.distance(option.distanceMeters, units, strings),
             ascent =
                 climb(index)
-                    .takeIf { climbsKnown }
-                    ?.let { strings.resolve(ASCENT_KEY, listOf(UnitText.elevation(it, units, strings))) },
+                    .takeIf { climbsKnown && climbsDiffer }
+                    ?.let { climbText(it, units, strings) },
         )
     }
 }
+
+/** "↑90 m", or null for a route that does not climb. */
+internal fun climbText(
+    meters: Double,
+    units: UnitSystem,
+    strings: Strings,
+): String? =
+    meters
+        .takeIf { it.isFinite() && it > 0.0 }
+        ?.let { strings.resolve(ASCENT_KEY, listOf(UnitText.elevation(it, units, strings))) }
 
 /**
  * The truthful saving one alternative has over the suggested route, or null. Whole

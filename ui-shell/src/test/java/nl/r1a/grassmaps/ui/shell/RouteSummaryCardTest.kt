@@ -29,6 +29,14 @@ class RouteSummaryCardTest {
     }
 
     @Test
+    fun theCardNamesTheStopsInVisitOrder() {
+        val vias = listOf(RoutePlanPoint(START_POINT, "Rynok"), RoutePlanPoint(DESTINATION_POINT))
+
+        assertEquals(listOf("Rynok", "49.84200, 24.03200"), routeSummaryCard(READY.copy(vias = vias)).stops)
+        assertEquals("Stops: Rynok", TestStringCatalog.read(APP_ENGLISH).resolver().resolve("route_summary_stops", listOf("Rynok")))
+    }
+
+    @Test
     fun theCardIsReadOnly() {
         val content =
             File("src/main/java/nl/r1a/grassmaps/ui/shell/RouteSummaryCard.kt")

@@ -35,7 +35,7 @@ import nl.r1a.grassmaps.plugin.ui.api.floatingSurface
 
 /**
  * The read-only route card over the map (T-0612, round 8 `x-route-preview`).
- * It shows only the route's ends. Every press, and the route's values, sit in
+ * It shows the route's ends and the stops between them. Every press, and the route's values, sit in
  * the planner's bottom sheet within thumb reach, so the card holds no control.
  */
 enum class RouteSummaryField {
@@ -49,9 +49,10 @@ data class RouteSummaryEntry(
     val text: String,
 )
 
-/** The card's model. Construction fixes the list at its two ends. */
+/** The card's model. Construction fixes [entries] at the route's two ends; [stops] are named in visit order. */
 data class RouteSummaryCard(
     val entries: List<RouteSummaryEntry>,
+    val stops: List<String> = emptyList(),
 ) {
     init {
         require(entries.map { it.field } == RouteSummaryField.entries) { "the card has exactly its two ends" }
@@ -73,6 +74,7 @@ fun routeSummaryCard(state: RoutePlanState): RouteSummaryCard =
                 RouteSummaryEntry(RouteSummaryField.From, state.start?.let(::stopText).orEmpty()),
                 RouteSummaryEntry(RouteSummaryField.To, state.destination?.let(::stopText).orEmpty()),
             ),
+        stops = state.vias.map(::stopText),
     )
 
 /**
@@ -119,6 +121,16 @@ private fun RouteEnds(
             glyph = { OriginGlyph() },
         )
         ConnectorGlyph()
+        if (card.stops.isNotEmpty()) {
+            val stops = card.stops.joinToString(STOPS_SEPARATOR)
+            EndRow(
+                text = stops,
+                description = strings.resolve(STOPS_DESCRIPTION_KEY, listOf(stops)),
+                muted = true,
+                glyph = { StopGlyph() },
+            )
+            ConnectorGlyph()
+        }
         EndRow(
             text = card.to,
             description = strings.resolve(TO_DESCRIPTION_KEY, listOf(card.to)),
@@ -176,6 +188,17 @@ private fun OriginGlyph() {
     }
 }
 
+/** A stop's dot, as the map draws it: an ink ring on the card's own surface. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun StopGlyph() {
+    val ring = ROUTE_VALUE_COLOR
+    Canvas(Modifier.size(STOP_DOT_DP.dp)) {
+        val stroke = size.minDimension * ORIGIN_RING_RATIO
+        drawCircle(color = ring, radius = size.minDimension / 2f - stroke / 2f, style = Stroke(width = stroke))
+    }
+}
+
 /** The destination's pin: a filled head, a tip and the card surface's hole. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -222,6 +245,8 @@ private fun ConnectorGlyph() {
 
 private const val FROM_DESCRIPTION_KEY = "route_summary_from"
 private const val TO_DESCRIPTION_KEY = "route_summary_to"
+private const val STOPS_DESCRIPTION_KEY = "route_summary_stops"
+private const val STOPS_SEPARATOR = ", "
 private const val START_UNSET_KEY = "route_summary_start_unset"
 private const val CARD_CORNER_DP = 10
 private const val CARD_PADDING_DP = 12
@@ -235,6 +260,7 @@ private const val ENDS_CONNECTOR_DP = 6
 private const val CONNECTOR_STROKE_DP = 2
 private const val CONNECTOR_DASH_DP = 2
 private const val ORIGIN_DOT_DP = 10
+private const val STOP_DOT_DP = 8
 private const val ORIGIN_RING_RATIO = 0.25f
 private const val PIN_SIZE_DP = 14
 private const val PIN_HEAD_RATIO = 0.36f

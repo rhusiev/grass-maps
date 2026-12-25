@@ -42,19 +42,24 @@ internal fun List<List<GeoPoint>>.toLineFeatureCollection(): String =
         }
     }.toString()
 
-/** One end of a route as a GeoJSON FeatureCollection with one Point. */
-internal fun GeoPoint.toPointFeatureCollection(): String =
+/** Where one leg ends and the next begins. A route without stops is one leg and has none. */
+internal fun Route.stopPoints(): List<GeoPoint> = segments.dropLast(1).mapNotNull { geometry.getOrNull(it.endIndex - 1) }
+
+/** The ends or stops of a route as a GeoJSON FeatureCollection with one Point each. */
+internal fun List<GeoPoint>.toPointFeatureCollection(): String =
     buildJsonObject {
         put("type", "FeatureCollection")
         putJsonArray("features") {
-            addJsonObject {
-                put("type", "Feature")
-                putJsonObject("properties") {}
-                putJsonObject("geometry") {
-                    put("type", "Point")
-                    putJsonArray("coordinates") {
-                        add(longitude)
-                        add(latitude)
+            for (point in this@toPointFeatureCollection) {
+                addJsonObject {
+                    put("type", "Feature")
+                    putJsonObject("properties") {}
+                    putJsonObject("geometry") {
+                        put("type", "Point")
+                        putJsonArray("coordinates") {
+                            add(point.longitude)
+                            add(point.latitude)
+                        }
                     }
                 }
             }

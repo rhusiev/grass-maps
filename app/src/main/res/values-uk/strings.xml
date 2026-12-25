@@ -96,8 +96,9 @@
     <string name="route_planner_sheet_title">Планування маршруту</string>
     <string name="route_planner_swap">Поміняти початок і пункт призначення</string>
     <string name="route_planner_close">Закрити планування маршруту</string>
-    <string name="route_planner_pick_start">Торкніться мапи або результату пошуку, щоб задати початок</string>
-    <string name="route_planner_pick_destination">Торкніться мапи або результату пошуку, щоб задати пункт призначення</string>
+    <string name="route_planner_pick_stop">Торкніться мапи або знайдіть місце, щоб додати проміжну точку</string>
+    <string name="route_planner_pick_start">Торкніться мапи або знайдіть місце, щоб задати початок</string>
+    <string name="route_planner_pick_destination">Торкніться мапи або знайдіть місце, щоб задати пункт призначення</string>
     <string name="route_planner_planning">Планування маршруту</string>
     <string name="route_planner_failed">Маршрут для цих точок не знайдено</string>
     <string name="route_planner_too_far">Маршрут надто далекий: ліміт для цього режиму - %1$s</string>
@@ -203,6 +204,7 @@
     <string name="route_summary_my_position">Моя позиція</string>
     <string name="route_summary_start_unset">Початок не задано</string>
     <string name="route_summary_from">Звідки: %1$s</string>
+    <string name="route_summary_stops">Проміжні точки: %1$s</string>
     <string name="route_summary_to">Куди: %1$s</string>
     <string name="route_summary_details">Подробиці</string>
     <string name="route_saved">Маршрут збережено в треках</string>
@@ -232,8 +234,8 @@
     </plurals>
     <string name="unit_speed_kilometres_per_hour">км/год</string>
     <string name="unit_speed_miles_per_hour">миль/год</string>
-    <string name="time_model_tobler_walk">Tobler пішки</string>
-    <string name="time_model_tobler_hike">Tobler похід</string>
+    <string name="time_model_tobler_walk">з урахуванням схилів</string>
+    <string name="time_model_tobler_hike">з урахуванням схилів</string>
     <string name="time_model_bike_power">Велосипед: потужність</string>
     <string name="time_model_flat">Рівна швидкість</string>
     <string name="track_import_one">Імпортовано %1$s</string>

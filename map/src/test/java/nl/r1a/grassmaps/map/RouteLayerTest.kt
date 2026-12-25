@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonObject
+import nl.r1a.grassmaps.map.style.stopPoints
 import nl.r1a.grassmaps.map.style.toFeatureCollection
 import nl.r1a.grassmaps.map.style.toPointFeatureCollection
 import nl.r1a.grassmaps.plugin.api.model.Camera
@@ -15,6 +16,7 @@ import nl.r1a.grassmaps.plugin.api.model.RouteLineStyle
 import nl.r1a.grassmaps.plugin.api.model.StyleId
 import nl.r1a.grassmaps.plugin.api.model.StyleSpec
 import nl.r1a.grassmaps.plugin.api.provider.Route
+import nl.r1a.grassmaps.plugin.api.provider.RouteSegment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -41,7 +43,7 @@ class RouteLayerTest {
     fun eachRouteEndBecomesOneLongitudeFirstPoint() {
         val point = GeoPoint(49.8419, 24.0316)
 
-        val root = Json.parseToJsonElement(point.toPointFeatureCollection()).jsonObject
+        val root = Json.parseToJsonElement(listOf(point).toPointFeatureCollection()).jsonObject
 
         val feature = (root.getValue("features") as JsonArray).single().jsonObject
         val geometry = feature.getValue("geometry") as JsonObject
@@ -49,6 +51,19 @@ class RouteLayerTest {
         val coordinates = geometry["coordinates"] as JsonArray
         assertEquals(24.0316, (coordinates[0] as JsonPrimitive).double, 0.0)
         assertEquals(49.8419, (coordinates[1] as JsonPrimitive).double, 0.0)
+    }
+
+    @Test
+    fun aStopIsMarkedWhereItsLegEnds() {
+        val start = GeoPoint(49.84, 24.03)
+        val stop = GeoPoint(49.85, 24.03)
+        val end = GeoPoint(49.86, 24.03)
+        val legs = listOf(RouteSegment(0, 2, 1_000.0, 700.0), RouteSegment(1, 3, 1_000.0, 700.0))
+
+        val route = Route(listOf(start, stop, end), distanceMeters = 2_000.0, durationSeconds = 1_400.0, segments = legs)
+
+        assertEquals(listOf(stop), route.stopPoints())
+        assertEquals(emptyList<GeoPoint>(), route.copy(segments = legs.take(1)).stopPoints())
     }
 
     @Test

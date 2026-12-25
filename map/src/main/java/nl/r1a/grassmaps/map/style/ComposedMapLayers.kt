@@ -279,7 +279,7 @@ private fun MarkerLayerSlot(
 /**
  * The planned route as one GeoJSON line in the routes slot, over a darker edge
  * of its own colour and over the plan's other routes in grey, with a ring at its
- * start and a filled point at its end. The source is re-keyed when the route changes, matching the puck's
+ * start, one at each stop and a filled point at its end. The source is re-keyed when the route changes, matching the puck's
  * update pattern. This composable reads only [Route] and [RouteLineStyle],
  * never the camera, so a pan or a zoom does not re-run it.
  *
@@ -313,7 +313,12 @@ private fun RouteLine(
     }
     RouteArrows(route, edge)
     RouteEnd(route.geometry.first(), ROUTE_START_LAYER_ID, fill = Color.White, stroke = colour)
-    RouteEnd(route.geometry.last(), ROUTE_END_LAYER_ID, fill = colour, stroke = Color.White)
+    val stops = remember(route) { route.stopPoints() }
+    if (stops.isNotEmpty()) {
+        RouteEnd(stops, ROUTE_STOPS_LAYER_ID, fill = Color.White, stroke = ROUTE_POINT_INK)
+    }
+    // Ink, as the pin on the route card: a dot in the route's color reads as the user's position.
+    RouteEnd(route.geometry.last(), ROUTE_END_LAYER_ID, fill = ROUTE_POINT_INK, stroke = Color.White)
 }
 
 @Suppress("ktlint:standard:function-naming")
@@ -438,8 +443,18 @@ private fun RouteEnd(
     layerId: String,
     fill: Color,
     stroke: Color,
+) = RouteEnd(listOf(point), layerId, fill, stroke)
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+@MaplibreComposable
+private fun RouteEnd(
+    points: List<GeoPoint>,
+    layerId: String,
+    fill: Color,
+    stroke: Color,
 ) {
-    val source = rememberGeoJsonSource(GeoJsonData.JsonString(point.toPointFeatureCollection()))
+    val source = rememberGeoJsonSource(GeoJsonData.JsonString(points.toPointFeatureCollection()))
     CircleLayer(
         id = layerId,
         source = source,
@@ -576,6 +591,8 @@ private const val ROUTE_DASHED_LAYER_ID = "core.route.line.dashed"
 private const val ROUTE_STRIPED_LAYER_ID = "core.route.line.striped"
 private const val ROUTE_ARROW_LAYER_ID = "core.route.arrows"
 private const val ROUTE_START_LAYER_ID = "core.route.start"
+private const val ROUTE_STOPS_LAYER_ID = "core.route.stops"
+private val ROUTE_POINT_INK = Color(0xFF202124)
 private const val ROUTE_END_LAYER_ID = "core.route.end"
 private const val ROUTE_WIDTH_DP = 5
 private const val ROUTE_EDGE_WIDTH_DP = 8

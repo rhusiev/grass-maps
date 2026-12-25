@@ -133,6 +133,7 @@ fun RoutePlanPanel(
     onStartPoint: (GeoPoint, String) -> Unit,
     onDestinationPoint: (GeoPoint, String) -> Unit,
     onAddVia: (GeoPoint, String) -> Unit,
+    onSearch: () -> Unit,
     onRemoveVia: (Int) -> Unit,
     onMoveVia: (Int, Int) -> Unit,
     onSelectAlternative: (Int) -> Unit,
@@ -221,6 +222,7 @@ fun RoutePlanPanel(
         layout.sections.forEach { section ->
             when (section) {
                 RoutePlanSection.EditableHeader -> {
+                    PickPointPrompt(ShellIcons.Via, strings.resolve(PICK_STOP_KEY), strings, onSearch)
                     CoordinateEntry(
                         strings = strings,
                         parseCoordinate = parseCoordinate,
@@ -238,6 +240,7 @@ fun RoutePlanPanel(
                     PlanStatus(
                         state = state,
                         strings = strings,
+                        onSearch = onSearch,
                         units = units,
                         preferUkrainian = preferUkrainian,
                         onDownloadMissing = onDownloadMissing,
@@ -253,6 +256,8 @@ fun RoutePlanPanel(
                             icon = modeIcon(state.profile),
                             strings = strings,
                             detailed = view == RoutePlanSheetView.Details,
+                            // Beside alternatives every card names its own climb.
+                            climb = alternativeAscentMeters[0].takeIf { state.options.size == 1 }?.let { climbText(it, units, strings) },
                             onSave = onSave,
                         )
                     }
@@ -331,6 +336,7 @@ fun RoutePlanPanel(
 private fun PlanStatus(
     state: RoutePlanState,
     strings: Strings,
+    onSearch: () -> Unit,
     units: UnitSystem,
     preferUkrainian: Boolean,
     onDownloadMissing: () -> Unit,
@@ -338,11 +344,11 @@ private fun PlanStatus(
 ) {
     when (state.status) {
         RoutePlanStatus.PickingStart -> {
-            NextStepPrompt(ShellIcons.Pin, strings.resolve(PICK_START_KEY))
+            PickPointPrompt(ShellIcons.Pin, strings.resolve(PICK_START_KEY), strings, onSearch)
         }
 
         RoutePlanStatus.PickingDestination -> {
-            NextStepPrompt(ShellIcons.Flag, strings.resolve(PICK_DESTINATION_KEY))
+            PickPointPrompt(ShellIcons.Flag, strings.resolve(PICK_DESTINATION_KEY), strings, onSearch)
         }
 
         RoutePlanStatus.Planning -> {
@@ -592,10 +598,10 @@ private fun CoordinateEntry(
                 modifier = Modifier.semantics { contentDescription = hint },
             )
         }
-        Row(
-            modifier = Modifier,
+        // The three words do not fit one line at a large font.
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP_DP.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP_DP.dp),
         ) {
             val roles =
                 listOf(
@@ -808,8 +814,8 @@ internal fun stopText(stop: RoutePlanPoint): String =
 /**
  * The route's values beside its Save action (round 8 `x-route-preview`): the
  * time leads, the distance and the arrival follow. Save sits on the summary it
- * saves instead of alone on its own row. A [detailed] summary also names the
- * model that produced the time.
+ * saves instead of alone on its own row. A [detailed] summary says how the time
+ * was reckoned instead of the [climb], which its chart shows.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -819,6 +825,7 @@ private fun RouteSummarySection(
     icon: Painter,
     strings: Strings,
     detailed: Boolean,
+    climb: String?,
     onSave: () -> Unit,
 ) {
     Row(
@@ -848,7 +855,7 @@ private fun RouteSummarySection(
                 text =
                     listOfNotNull(
                         strings.resolve(ARRIVAL_KEY, listOf(preview.arrival)),
-                        preview.timeModel.takeIf { detailed },
+                        if (detailed) preview.timeModel else climb,
                     ).joinToString(VALUE_SEPARATOR),
                 style = TextStyle(color = ROUTE_STATUS_COLOR, fontSize = VALUE_FONT_SP.sp),
             )
@@ -979,6 +986,35 @@ private fun NextStepPrompt(
     }
 }
 
+/** The two ways to give the plan a point: a tap on the map above the sheet, or the search. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun PickPointPrompt(
+    icon: ImageVector,
+    text: String,
+    strings: Strings,
+    onSearch: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) { NextStepPrompt(icon, text) }
+        val label = strings.resolve(SEARCH_KEY)
+        Box(
+            modifier =
+                Modifier
+                    .size(CONTROL_TARGET_DP.dp)
+                    .background(ROUTE_CHIP_COLOR, RoundedCornerShape(CHIP_CORNER_DP.dp))
+                    .clickable(role = Role.Button, onClick = onSearch)
+                    .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            ShellIcon(ShellIcons.Search, LocalShellColors.current.accent, Modifier.size(NEXT_STEP_ICON_DP.dp))
+        }
+    }
+}
+
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun StatusLine(
@@ -1024,6 +1060,8 @@ private fun OpenDownloadsButton(
     )
 }
 
+private const val SEARCH_KEY = "search_title"
+private const val PICK_STOP_KEY = "route_planner_pick_stop"
 private const val SWAP_GLYPH = "\u21C4"
 private const val CLOSE_GLYPH = "\u00D7"
 private const val UNDO_GLYPH = "\u21B6"

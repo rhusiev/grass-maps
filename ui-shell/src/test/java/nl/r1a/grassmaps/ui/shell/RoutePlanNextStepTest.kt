@@ -16,8 +16,8 @@ class RoutePlanNextStepTest {
     @Test
     fun bothPickingStatesShowThePromptWithTheirEndsGlyph() {
         val status = source.substringAfter("private fun PlanStatus(").substringBefore("\n}\n")
-        assertTrue(status.contains("NextStepPrompt(ShellIcons.Pin, strings.resolve(PICK_START_KEY))"))
-        assertTrue(status.contains("NextStepPrompt(ShellIcons.Flag, strings.resolve(PICK_DESTINATION_KEY))"))
+        assertTrue(status.contains("PickPointPrompt(ShellIcons.Pin, strings.resolve(PICK_START_KEY), strings, onSearch)"))
+        assertTrue(status.contains("PickPointPrompt(ShellIcons.Flag, strings.resolve(PICK_DESTINATION_KEY), strings, onSearch)"))
     }
 
     @Test

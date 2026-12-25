@@ -1486,7 +1486,8 @@ private fun MapContent(
     }
     val bottomChrome = LocalBottomChrome.current
     val statusBarPx by rememberUpdatedState(WindowInsets.statusBars.getTop(density))
-    LaunchedEffect(plan.generation) {
+    // The Stops editor is the tallest sheet, so the route is framed again when it opens or closes.
+    LaunchedEffect(plan.generation, routeSheetView == RoutePlanSheetView.Stops) {
         if (plan.generation == 0L) {
             return@LaunchedEffect
         }
@@ -1638,6 +1639,8 @@ private fun MapContent(
                 .onFailure { error -> Log.w(TAG, "search clear failed: $error") }
         }
     }
+    // The search led to this trip, so its pins do not come back after it.
+    LaunchedEffect(navigationActive) { if (navigationActive) clearSearch() }
     // Results stay on the map after their card closes; Back removes them before it leaves the app.
     BackHandler(enabled = !navigationActive && !searchExpanded && searchState.hits.isNotEmpty(), onBack = clearSearch)
     val selectedPoint by container.selectedPoint.point.collectAsState()
@@ -1703,6 +1706,11 @@ private fun MapContent(
             widgetsYield -> topEdge + CREDIT_MIN_GAP_DP.dp
             else -> widgetsBottom + WIDGET_GRID_GAP_DP.dp
         }
+    // The open Stops editor takes a tapped point or a result as one more stop.
+    val pickingStop = plannerSheetShown && plan.pickingRole == null && routeSheetView == RoutePlanSheetView.Stops
+    val addStop: (RoutePlanPoint) -> Unit = { stop ->
+        scope.launch { invokePlannerCommand(container, RoutePlannerContract.addVia, routeStopParams(stop)) }
+    }
     val selectHit: (String) -> Unit = { placeId ->
         val hit = searchState.hits.firstOrNull { it.id == placeId }
         val role = plan.pickingRole
@@ -1711,6 +1719,9 @@ private fun MapContent(
             scope.launch {
                 setPlanPoint(container, role, hit.position, label = placeTitle(hit.name, hit.kind, strings))
             }
+        } else if (hit != null && pickingStop) {
+            clearSearch()
+            addStop(RoutePlanPoint(hit.position, placeTitle(hit.name, hit.kind, strings).orEmpty()))
         } else {
             // The other results stay on the map under the card.
             searchExpanded = false
@@ -1752,7 +1763,7 @@ private fun MapContent(
             pins = {
                 // A planned route owns the map, except while the user picks one
                 // of its points from the results.
-                if (!navigationActive && (!plannerSheetShown || plan.pickingRole != null)) {
+                if (!navigationActive && (!plannerSheetShown || plan.pickingRole != null || pickingStop)) {
                     SearchPins(
                         surface = surface,
                         state = searchState,
@@ -1773,7 +1784,9 @@ private fun MapContent(
             onDistanceMeasured = { meters -> distance = MapDistance.readout(meters) },
             onPointSelected = { point ->
                 val role = plan.pickingRole
-                if (role == null) {
+                if (pickingStop) {
+                    addStop(RoutePlanPoint(point))
+                } else if (role == null) {
                     container.selectedPoint.select(point)
                     // The planner's sheet and guidance have no room for a card.
                     if (!navigationActive && !plannerSheetShown) {
@@ -1798,6 +1811,10 @@ private fun MapContent(
                 val pickingRole = plan.pickingRole
                 if (pickingRole != null) {
                     scope.launch { setPlanPoint(container, pickingRole, point, label = null) }
+                    return@tap
+                }
+                if (pickingStop) {
+                    addStop(RoutePlanPoint(point))
                     return@tap
                 }
                 relationTapSequence += 1
@@ -1891,7 +1908,7 @@ private fun MapContent(
         }
         // T-0612: the read-only card over the map holds the route's ends only.
         // Its measured height moves the widget grid below it.
-        if (routeCardShown) {
+        if (routeCardShown && !searchExpanded) {
             RouteSummaryCardContent(
                 card = routeSummaryCard(shownPlan),
                 strings = strings,
@@ -2239,6 +2256,7 @@ private fun MapContent(
                     }
                 },
                 onPick = { text ->
+                    val forPlan = plan.pickingRole != null || pickingStop
                     scope.launch {
                         container.commandBus
                             .invoke(
@@ -2249,6 +2267,8 @@ private fun MapContent(
                                     position = originNow(),
                                 ),
                             ).onFailure { error -> Log.w(TAG, "search pick not recorded: $error") }
+                        // The pick searches its own name again. The plan has its point, so no pins stay.
+                        if (forPlan) clearSearch()
                     }
                 },
                 onClear = {
@@ -2542,7 +2562,8 @@ private fun MapContent(
                 }
             }
         }
-        if (!navigationActive && plannerSheetShown) {
+        // Search covers the map while it picks a point for the plan.
+        if (!navigationActive && plannerSheetShown && !searchExpanded) {
             RoutePlanPanel(
                 state = shownPlan,
                 topReserve = plannerReserve,
@@ -2556,15 +2577,8 @@ private fun MapContent(
                 onDestinationPoint = { point, label ->
                     scope.launch { setPlanPoint(container, RoutePlanRole.Destination, point, label) }
                 },
-                onAddVia = { point, label ->
-                    scope.launch {
-                        invokePlannerCommand(
-                            container,
-                            RoutePlannerContract.addVia,
-                            routeStopParams(RoutePlanPoint(point, label)),
-                        )
-                    }
-                },
+                onAddVia = { point, label -> addStop(RoutePlanPoint(point, label)) },
+                onSearch = { searchExpanded = true },
                 onRemoveVia = { index ->
                     scope.launch {
                         invokePlannerCommand(

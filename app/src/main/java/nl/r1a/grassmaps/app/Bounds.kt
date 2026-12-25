@@ -64,6 +64,17 @@ internal fun viewportBounds(
 }
 
 /**
+ * Where a search ranks from: the user when the screen shows them, so the nearest
+ * pharmacy comes first however the map is panned, else the place they look at.
+ */
+internal fun searchOrigin(
+    camera: Camera,
+    user: GeoPoint?,
+    widthDp: Int,
+    heightDp: Int,
+): GeoPoint = user?.takeIf { viewportBounds(camera, widthDp, heightDp).contains(it) } ?: camera.center
+
+/**
  * The centre that keeps the zoom and bearing of [camera] and draws [point] in
  * the middle of the map a bottom sheet of [sheetDp] leaves visible. The tilt is
  * ignored, so on a tilted map the point sits only near that middle.

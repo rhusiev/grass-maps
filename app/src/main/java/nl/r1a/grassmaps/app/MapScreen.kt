@@ -1461,9 +1461,7 @@ private fun MapContent(
                 camera = surface.host.camera,
             ) { sheetPx ->
                 val cardPx = statusBarPx + with(density) { ROUTE_CARD_TOP_DP.dp.roundToPx() } + (routeCardHeightPx ?: 0)
-                // The widgets move below the card, and the route's end must not hide under them.
-                val topPx = maxOf(cardPx, widgetsBottomPx)
-                with(density) { surface.host.fitBounds(bounds, sheetPx.toDp().value, topPx.toDp().value) }
+                with(density) { surface.host.fitBounds(bounds, sheetPx.toDp().value, cardPx.toDp().value) }
                     .onFailure { error -> Log.w(TAG, "route not fitted: $error") }
             }
         }
@@ -1649,9 +1647,9 @@ private fun MapContent(
         )
     // Without the arc, the rail and the scale bar stand at the bottom end.
     val creditOpenToEnd = !navigationActive && (layout.arc || sheetReachPx > 0)
-    // Without a sheet only the open card needs the widgets' place: pushed below tall
+    // Without a sheet only the open credit card needs the widgets' place: pushed below tall
     // widgets, its closing line slid under the bottom bar.
-    val widgetsYield =
+    val creditNeedsWidgets =
         (sheetReachPx > 0 || creditCardOpen) &&
             widgetsYieldToCredit(
                 widgetsBottom = widgetsBottom,
@@ -1659,6 +1657,8 @@ private fun MapContent(
                 creditFloor =
                     screenHeight - if (sheetReachPx > 0) with(density) { sheetReachPx.toDp() } else creditInset + bottomMarks.credit,
             )
+    // A planned route needs the whole map between its card and its sheet.
+    val widgetsYield = creditNeedsWidgets || (routeCardShown && !isEditing)
     // The credit never rises into the widget grid (round 10 P2, font 2.0).
     val marksTopLimit =
         when {
@@ -2122,6 +2122,8 @@ private fun MapContent(
                     }
                 }
             }
+            val searchScreen = LocalConfiguration.current
+            val originNow = { searchOrigin(cameraNow(), lastFix?.position, searchScreen.screenWidthDp, searchScreen.screenHeightDp) }
             SearchOverlay(
                 surface = surface,
                 state = searchState,
@@ -2139,7 +2141,7 @@ private fun MapContent(
                                     query = text,
                                     sequence = sequence,
                                     limit = SearchScreenSession.DEFAULT_LIMIT,
-                                    position = cameraNow().center,
+                                    position = originNow(),
                                 ),
                             ).onFailure { error ->
                                 if (error != AppError.Cancelled) {
@@ -2160,7 +2162,7 @@ private fun MapContent(
                                     query = text,
                                     sequence = sequence,
                                     limit = SearchScreenSession.DEFAULT_LIMIT,
-                                    position = cameraNow().center,
+                                    position = originNow(),
                                 ),
                             ).onFailure { error ->
                                 if (error != AppError.Cancelled) {
@@ -2177,7 +2179,7 @@ private fun MapContent(
                                 searchPickParams(
                                     query = text,
                                     limit = SearchScreenSession.DEFAULT_LIMIT,
-                                    position = cameraNow().center,
+                                    position = originNow(),
                                 ),
                             ).onFailure { error -> Log.w(TAG, "search pick not recorded: $error") }
                     }

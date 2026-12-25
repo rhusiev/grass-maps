@@ -37,6 +37,17 @@ class ViewportBoundsTest {
     }
 
     @Test
+    fun aSearchRanksFromTheUserOnlyWhileTheScreenShowsThem() {
+        val camera = Camera(LVIV, zoom = ZOOM)
+        val box = viewportBounds(camera, WIDTH_DP, HEIGHT_DP)
+        val besideTheCenter = GeoPoint((LVIV.latitude + box.northEast.latitude) / 2, LVIV.longitude)
+
+        assertEquals(besideTheCenter, searchOrigin(camera, besideTheCenter, WIDTH_DP, HEIGHT_DP))
+        assertEquals(LVIV, searchOrigin(camera, KYIV, WIDTH_DP, HEIGHT_DP))
+        assertEquals(LVIV, searchOrigin(camera, null, WIDTH_DP, HEIGHT_DP))
+    }
+
+    @Test
     fun aPlaceIsCentredAboveTheSheet() {
         val camera = Camera(KYIV, zoom = ZOOM)
         val center = centerAboveSheet(camera, LVIV, SHEET_DP)

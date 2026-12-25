@@ -130,6 +130,23 @@ class PolylineLocator(
     }
 
     /**
+     * The point of the line between two distances with the smallest sum of its
+     * distance to [point] and its [cost], or null when that stretch is empty.
+     */
+    fun locateBetween(
+        point: GeoPoint,
+        startMeters: Double,
+        endMeters: Double,
+        cost: (Projection) -> Double,
+    ): Projection? =
+        segments
+            .asSequence()
+            .filter { it.startMeters <= endMeters && it.startMeters + it.meters >= startMeters }
+            .map { it.project(point, startMeters, endMeters) }
+            .minByOrNull { it.distanceMeters + cost(it) }
+            ?.let { it.copy(remainingMeters = (totalMeters - it.alongMeters).coerceIn(0.0, totalMeters)) }
+
+    /**
      * The point [distanceMeters] from the start of the line, interpolated along
      * the segment that contains it.
      */
@@ -206,7 +223,12 @@ class PolylineLocator(
             northMeters = Math.toRadians(end.latitude - start.latitude) * GeoMath.EARTH_RADIUS_METERS
         }
 
-        fun project(point: GeoPoint): Projection {
+        /** The closest point of the part of this segment between two distances along the whole line. */
+        fun project(
+            point: GeoPoint,
+            fromMeters: Double = startMeters,
+            toMeters: Double = startMeters + meters,
+        ): Projection {
             val pointEast = Math.toRadians(point.longitude - start.longitude) * GeoMath.EARTH_RADIUS_METERS * latitudeScale
             val pointNorth = Math.toRadians(point.latitude - start.latitude) * GeoMath.EARTH_RADIUS_METERS
             val lengthSquared = eastMeters * eastMeters + northMeters * northMeters
@@ -214,7 +236,9 @@ class PolylineLocator(
                 if (lengthSquared <= 0.0) {
                     0.0
                 } else {
-                    ((pointEast * eastMeters + pointNorth * northMeters) / lengthSquared).coerceIn(0.0, 1.0)
+                    val first = if (meters > 0.0) ((fromMeters - startMeters) / meters).coerceIn(0.0, 1.0) else 0.0
+                    val last = if (meters > 0.0) ((toMeters - startMeters) / meters).coerceIn(first, 1.0) else 1.0
+                    ((pointEast * eastMeters + pointNorth * northMeters) / lengthSquared).coerceIn(first, last)
                 }
             val projectedEast = eastMeters * fraction
             val projectedNorth = northMeters * fraction

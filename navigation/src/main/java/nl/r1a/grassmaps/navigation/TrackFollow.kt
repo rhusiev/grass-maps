@@ -22,9 +22,9 @@ import nl.r1a.grassmaps.plugin.api.provider.Route
 // locator's own distance space, so the follower's remaining distance subtracts
 // from it without a second conversion.
 //
-// No second follower is built here. The route is handed to NavigationSession,
-// which snaps every fix to this line with the same PolylineLocator used below
-// and applies the same off-route and arrival rules as a routed trip.
+// The route is handed to NavigationSession, which snaps every fix to this line
+// with the same PolylineLocator used below and applies the same off-route and
+// arrival rules as a routed trip. TrackRouteFollower counts the progress.
 
 /**
  * The three start choices for [line], or null when the line cannot be followed.
@@ -71,7 +71,8 @@ fun trackFollowPlan(
  *
  * [position] decides only [TrackFollowStart.Nearest]: the route then begins at
  * the point of the line closest to the user and keeps the line's direction, so
- * the part already behind them is not guided again. Without a position that
+ * the part already behind them is not guided again. A loop has no part behind:
+ * it is followed all the way round from that point. Without a position that
  * choice begins at the line's first point. A nearest join at the very end leaves
  * nothing to walk, and the route keeps that last point twice so the session can
  * still start and arrive at once instead of refusing a line of one point.
@@ -98,24 +99,57 @@ fun trackFollowRoute(
         }
     val geometry =
         when (start) {
-            TrackFollowStart.Start -> line.toList()
-            TrackFollowStart.Reversed -> line.asReversed().toList()
-            TrackFollowStart.Nearest -> locator.pointsBetween(alongMeters, totalMeters)
+            TrackFollowStart.Start -> {
+                line.toList()
+            }
+
+            TrackFollowStart.Reversed -> {
+                line.asReversed().toList()
+            }
+
+            TrackFollowStart.Nearest -> {
+                if (isLoop(
+                        line,
+                        totalMeters,
+                    )
+                ) {
+                    line.roundFrom(locator, alongMeters)
+                } else {
+                    locator.pointsBetween(alongMeters, totalMeters)
+                }
+            }
         }
     if (geometry.size < MINIMUM_LINE_POINTS) {
         return null
     }
     val followedMeters =
-        if (start == TrackFollowStart.Nearest) {
-            totalMeters - alongMeters
-        } else {
-            totalMeters
+        when {
+            start != TrackFollowStart.Nearest -> totalMeters
+            isLoop(line, totalMeters) -> PolylineLocator(geometry).totalMeters()
+            else -> totalMeters - alongMeters
         }
     return Route(
         geometry = geometry,
         distanceMeters = followedMeters,
         durationSeconds = followDurationSeconds(measuredDurationSeconds, followedMeters, totalMeters),
     )
+}
+
+private fun isLoop(
+    line: List<GeoPoint>,
+    totalMeters: Double,
+): Boolean = totalMeters >= LOOP_MIN_LENGTH_METERS && GeoMath.distanceMeters(line.first(), line.last()) <= LOOP_MAX_GAP_METERS
+
+/** The whole loop, begun [alongMeters] from its first point. */
+private fun List<GeoPoint>.roundFrom(
+    locator: PolylineLocator,
+    alongMeters: Double,
+): List<GeoPoint> {
+    val totalMeters = locator.totalMeters()
+    if (alongMeters < 1.0 || alongMeters > totalMeters - 1.0) {
+        return toList()
+    }
+    return locator.pointsBetween(alongMeters, totalMeters) + locator.pointsBetween(0.0, alongMeters)
 }
 
 /**
@@ -159,6 +193,10 @@ private fun followDurationSeconds(
  * case. 1.25 m/s is 4.5 km/h.
  */
 internal const val FALLBACK_SPEED_METERS_PER_SECOND: Double = 1.25
+
+/** A recording rarely stops on the exact point it began at. Both limits are chosen, not measured. */
+private const val LOOP_MAX_GAP_METERS = 50.0
+private const val LOOP_MIN_LENGTH_METERS = 300.0
 
 /** A line needs a start and an end to be followed. */
 private const val MINIMUM_LINE_POINTS = 2

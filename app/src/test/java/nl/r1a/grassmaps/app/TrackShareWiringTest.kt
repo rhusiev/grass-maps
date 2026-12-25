@@ -29,6 +29,23 @@ class TrackShareWiringTest {
         assertEquals(MIME_TYPES, elements(filter, "data").mapNotNull { it.android("mimeType") }.toSet())
     }
 
+    /** A generic type alone would offer the app for every binary file on the phone. */
+    @Test
+    fun theActivityOpensAGpxFileButNotEveryFile() {
+        val filters =
+            elements(activity(), "intent-filter").filter { filter ->
+                names(filter, "action").contains(VIEW) && elements(filter, "data").any { it.android("scheme") == "content" }
+            }
+
+        assertTrue(filters.any { filter -> elements(filter, "data").any { it.android("mimeType") == "application/gpx+xml" } })
+        filters
+            .filter { filter -> elements(filter, "data").any { it.android("mimeType") in GENERIC_TYPES } }
+            .forEach { filter ->
+                val patterns = elements(filter, "data").mapNotNull { it.android("pathPattern") }
+                assertTrue("a name that ends in .gpx", patterns.isNotEmpty() && patterns.all { it.endsWith(".gpx") })
+            }
+    }
+
     @Test
     fun theActivityReadsAShareAndKeepsTheLinkPathApart() {
         val source = File(MAIN_ACTIVITY_SOURCE).readText()
@@ -158,6 +175,8 @@ class TrackShareWiringTest {
         const val UKRAINIAN = "src/main/res/values-uk/strings.xml"
 
         const val SEND = "android.intent.action.SEND"
+        const val VIEW = "android.intent.action.VIEW"
+        val GENERIC_TYPES = setOf("application/octet-stream", "application/xml", "text/xml")
         const val DEFAULT = "android.intent.category.DEFAULT"
         const val TEST_PROVIDER = "nl.r1a.grassmaps.app.SharedTrackTestProvider"
         const val TEST_AUTHORITY = "nl.r1a.grassmaps.share-test"

@@ -2125,6 +2125,11 @@ keeps the engine's `segments` (the legs), its `runs` and its `instructions`, and
 numbers the preview showed. Both types are serializable, attributes included, so
 the plugin state round-trips unchanged.
 
+The core follows one step at a time. A user who takes a shortcut to a later part
+of the route is near the line, but the core stays at the step they left and
+reports `OffStepOnRoute`. The session counts that as off route, so a new route
+continues the trip from there.
+
 `GeometryRouteFollower` is the fallback when the native core cannot start, and
 the follower the desktop gate can run. It projects onto the line with
 `PolylineLocator`, reports no deviation verdict, and reports remaining distance
@@ -2135,8 +2140,7 @@ engine's threshold is that same value: Ferrostar's `StaticThreshold` is built
 with it and the session's geometry floor compares against it. When the core
 returns a verdict it is authoritative, including its 15 m horizontal-accuracy
 gate; the floor answers only when there is no verdict, which also covers an
-unavailable core. Two consecutive off-route fixes confirm it. A fix that is off
-the current step but still on the route never counts.
+unavailable core. Two consecutive off-route fixes confirm it.
 
 Rerouting adds a distance budget on top of that confirmation. `RerouteGate`
 converts `offRouteDelaySeconds` (20 s) with the profile's own gate speed, 1.1 m/s
@@ -3889,6 +3893,11 @@ appears for a real file. The cost is that the app also appears for another
 binary or XML share; it then reads the document and refuses it with a notice
 instead of guessing.
 
+A GPX opened from a file manager or a browser takes the same way in, through two
+`ACTION_VIEW` filters for `content:` URIs. One takes the GPX types. The other
+takes the generic types only for a path that ends in `.gpx`, so the app does not
+offer to open every file.
+
 `TrackShareIntent` in `app` is the rule and names no Android type. The stream
 extra names the document, the data URI is the fallback a sender uses instead,
 and only a `content:` URI from another provider is a document. A `file:` URI
@@ -4177,16 +4186,23 @@ default the design names.
 walk distances. `navigation` builds them in `trackFollowPlan` and
 `trackFollowRoute`. Both measure with the module's own `PolylineLocator`, which
 is now public, so a followed track's distances are in the same space
-`GeometryRouteFollower` reports remaining distance in; nothing here is a second
-follower.
+the follower reports remaining distance in.
+
+`TrackRouteFollower` guides a line without instructions, and not Ferrostar. Such
+a line is one step to the core, so it finished every loop on its first fix: the
+end of the line lies at its start. `TrackProgress` remembers how far the user is
+and looks for the next fix from 30 m behind that place to 100 m ahead of it. A
+shortcut to a later part of the line counts after 20 m along that part in the
+line's direction. All three limits are chosen, not measured.
 
 The three choices are three cuts of one line. From the start keeps the file's
 geometry whole. Reversed reverses it, so the first point is the track's last and
 the first bearing is the opposite one. From the nearest point projects the fix
 onto the line, cuts the line there and keeps the file's direction, so the part
 already behind the user is not guided again. A fix before the start clamps to
-the first point; a fix after the end clamps to the last and leaves nothing to
-walk, and the route keeps that last point twice so the session can start and
+the first point. A line of at least 300 m whose ends lie within 50 m is a loop:
+it begins at the nearest point and goes all the way round. On another line a fix
+after the end clamps to the last point and leaves nothing to walk, and the route keeps that last point twice so the session can start and
 arrive at once instead of refusing a one-point line.
 
 The route carries one line and no legs and no instructions, which is what a

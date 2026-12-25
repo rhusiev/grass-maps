@@ -238,6 +238,20 @@ class TrackFollowTest {
             }
         }
 
+    @Test
+    fun aLoopIsJoinedAtTheNearestPointAndFollowedAllTheWayRound() {
+        val loop = circle()
+        val position = PolylineLocator(loop).pointAt(900.0)
+
+        val route = trackFollowRoute(loop, TrackFollowStart.Nearest, position) ?: throw AssertionError("a route")
+
+        assertEquals(position, route.geometry.first())
+        assertEquals(totalMeters(loop), route.distanceMeters, 1.0)
+        assertEquals(0.0, distance(route.geometry.last(), route.geometry.first()), 1.0)
+    }
+
+    private fun circle(): List<GeoPoint> = (0..120).map { GeoMath.offset(LINE.first(), it * 3.0, 200.0) }
+
     private fun fixesAlong(route: Route): List<LocationFix> {
         val locator = PolylineLocator(route.geometry)
         val total = locator.totalMeters()

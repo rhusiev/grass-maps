@@ -61,8 +61,19 @@ class OffRouteThresholdTest {
             assertEquals(RouteRelation.OffRoute, state.relation)
         }
 
+    /** Between buildings every fix is coarse and the core gives no verdict. */
     @Test
-    fun anOffStepReadingIsStillOnTheRoute() =
+    fun aCoarseFixFarFromTheFollowedPlaceReadsOffRouteThoughTheLineIsNear() =
+        runTest {
+            val behind = GeoMath.offset(offsetFix(1.0).position, 270.0, 200.0)
+            val follower = ScriptedFollower { FollowerSnapshot(snappedPosition = behind, remainingDistanceMeters = ROUTE_LENGTH) }
+            val coarse = offsetFix(1.0).copy(accuracyMeters = 20.0)
+
+            assertEquals(RouteRelation.OffRoute, follow(follower, listOf(coarse, coarse)).relation)
+        }
+
+    @Test
+    fun aFixOnAnotherPartOfTheRouteThanTheCoreFollowsReadsOffRoute() =
         runTest {
             val follower =
                 ScriptedFollower { fix ->
@@ -76,7 +87,7 @@ class OffRouteThresholdTest {
 
             val state = follow(follower, listOf(offsetFix(1.0), offsetFix(1.0)))
 
-            assertEquals(RouteRelation.OnRoute, state.relation)
+            assertEquals(RouteRelation.OffRoute, state.relation)
         }
 
     private suspend fun follow(

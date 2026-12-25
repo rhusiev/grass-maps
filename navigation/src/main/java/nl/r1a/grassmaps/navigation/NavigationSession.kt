@@ -499,17 +499,19 @@ class NavigationSession(
     ): Boolean {
         if (isCoarse(fix)) {
             // The core gives no verdict on a coarse fix, so only a distance
-            // that the fix's own error cannot explain counts.
-            return distanceMeters != null && distanceMeters > config.maxDeviationMeters + fix.accuracyMeters
+            // that the fix's own error cannot explain counts. The followed
+            // place counts too: near a later part of the route the line is
+            // close while the core still waits at the step the user left.
+            val fromFollowed = snapshot?.snappedPosition?.let { GeoMath.distanceMeters(fix.position, it) } ?: 0.0
+            return maxOf(distanceMeters ?: 0.0, fromFollowed) > config.maxDeviationMeters + fix.accuracyMeters
         }
         val distance = distanceMeters ?: snapshot?.deviationMeters ?: 0.0
         return when (snapshot?.deviation) {
-            FollowerDeviation.OffRoute -> {
+            // Near another part of the route the core stays at the step the
+            // user has left, so guidance would stand still for the rest of the
+            // trip. A new route from here continues it.
+            FollowerDeviation.OffRoute, FollowerDeviation.OffStepOnRoute -> {
                 true
-            }
-
-            FollowerDeviation.OffStepOnRoute -> {
-                false
             }
 
             FollowerDeviation.None, FollowerDeviation.Unknown, null -> {

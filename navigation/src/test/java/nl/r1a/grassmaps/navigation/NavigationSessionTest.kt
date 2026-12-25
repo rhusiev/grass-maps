@@ -98,25 +98,19 @@ class NavigationSessionTest {
             assertTrue(router.requests.isEmpty())
         }
 
+    /** The user took a shortcut and walks a later part of the route, which the core does not advance to. */
     @Test
-    fun anOffStepReadingIsStillOnTheRoute() =
+    fun walkingAnotherPartOfTheRouteThanTheCoreFollowsAsksForANewRoute() =
         runTest {
             val clock = AtomicLong(1_000L)
-            val router = FakeRouter(clock, replacement = REPLACEMENT)
-            val session =
-                session(
-                    FakeFollowerEngine(
-                        deviation = FollowerDeviation.OffStepOnRoute,
-                        deviationMeters = 120.0,
-                    ),
-                    router,
-                    clock,
-                )
+            val router = FakeRouter(clock, replacement = RerouteReplay.straightRoute())
+            val follower = FakeFollowerEngine(deviation = FollowerDeviation.OffStepOnRoute, deviationMeters = 120.0)
+            val journey = RerouteReplay.Builder().onRoute(24).build()
 
-            val run = session.run(ORIGINAL, flowOf(*FIXES)).valueOrFail()
+            val run = session(follower, router, clock).run(journey.route, flowOf(*journey.fixes.toTypedArray())).valueOrFail()
 
-            assertEquals(0, run.rerouteCount)
-            assertTrue(router.requests.isEmpty())
+            assertEquals(1, router.requests.size)
+            assertEquals(1, run.rerouteCount)
         }
 
     @Test

@@ -19,6 +19,7 @@ import nl.r1a.grassmaps.navigation.NavigationPhase
 import nl.r1a.grassmaps.navigation.NavigationSession
 import nl.r1a.grassmaps.navigation.NavigationState
 import nl.r1a.grassmaps.navigation.RouteFollowerEngine
+import nl.r1a.grassmaps.navigation.TrackRouteFollower
 import nl.r1a.grassmaps.plugin.api.contract.CancellationHandle
 import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
@@ -251,7 +252,7 @@ class NavigationController(
             }
         val session =
             NavigationSession(
-                follower = followerFactory(),
+                follower = if (!reroute && route.instructions.isEmpty()) TrackRouteFollower(config) else followerFactory(),
                 routing = engine ?: NoRerouteEngine,
                 profile = profile,
                 config = if (engine == null || !reroute) config.copy(reroute = false) else config,

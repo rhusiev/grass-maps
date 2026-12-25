@@ -108,7 +108,7 @@ class AppLinkWiringTest {
 
     private fun webFilter(): Element? =
         elements(activity(), "intent-filter").firstOrNull { filter ->
-            elements(filter, "data").any { it.android("host") != null }
+            elements(filter, "data").any { it.android("scheme") == "https" }
         }
 
     private fun names(

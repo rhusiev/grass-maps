@@ -41,9 +41,21 @@ class LocationController(
 
     private var job: Job? = null
 
-    /** Starts collection once; later calls do nothing while it is active. */
+    /**
+     * The activities that need location now. A reopened app briefly has two: Android
+     * may stop the old one after the new one has started, and that late [stop] must
+     * not leave the new map with a marker that never moves.
+     */
+    private var holders = 0
+
+    /** Takes location for one more activity and collects if nothing does yet. */
     @Synchronized
     fun start() {
+        holders += 1
+        collect()
+    }
+
+    private fun collect() {
         if (job?.isActive == true) {
             return
         }
@@ -59,12 +71,16 @@ class LocationController(
     }
 
     /**
-     * Stops collection and releases the source's provider registrations. The
-     * activity calls it when it leaves the foreground; a later [start] collects
-     * the cold flow again.
+     * Gives up one activity's need, once per [start]. The last one stops the
+     * collection and releases the source's provider registrations; a later
+     * [start] collects the cold flow again.
      */
     @Synchronized
     fun stop() {
+        holders = (holders - 1).coerceAtLeast(0)
+        if (holders > 0) {
+            return
+        }
         job?.cancel()
         job = null
     }
@@ -84,7 +100,7 @@ class LocationController(
             return
         }
         job = null
-        start()
+        collect()
     }
 
     /**

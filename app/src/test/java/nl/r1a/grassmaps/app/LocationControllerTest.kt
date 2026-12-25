@@ -21,6 +21,29 @@ import org.junit.Test
 
 class LocationControllerTest {
     @Test
+    fun aLateStopOfTheOldActivityLeavesTheReopenedOneItsLocation() =
+        runTest {
+            val host = FakeMapHost(camera())
+            val session = MapSessionHolder().apply { bind(host) }
+            val source = FakeLocationSource()
+            val controller = LocationController(source, backgroundScope, CameraModeController(session::hostOrNull))
+            controller.start()
+            controller.start()
+            controller.stop()
+            runCurrent()
+
+            source.emit(FIX_ONE)
+            runCurrent()
+            assertEquals(listOf(FIX_ONE), host.locations)
+
+            controller.stop()
+            runCurrent()
+            source.emit(FIX_TWO)
+            runCurrent()
+            assertEquals("no activity is left to show it", listOf(FIX_ONE), host.locations)
+        }
+
+    @Test
     fun followingRecentersOnceAndLeavesInterpolationToTheFrameLoop() =
         runTest {
             val host = FakeMapHost(camera())

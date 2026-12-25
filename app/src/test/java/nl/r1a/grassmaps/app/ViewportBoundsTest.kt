@@ -58,6 +58,8 @@ class ViewportBoundsTest {
 
         assertEquals(150.0, fromTop, 1.0)
         assertEquals(LVIV.longitude, center.longitude, TOLERANCE)
+        // Widgets as tall as the sheet leave the middle of the screen.
+        assertEquals(LVIV, centerAboveSheet(camera, LVIV, SHEET_DP, topDp = SHEET_DP))
     }
 
     @Test

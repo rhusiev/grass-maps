@@ -936,6 +936,16 @@ private fun MapContent(
         surface.host.events.first { event -> (event is MapEvent.FrameRendered && event.full) || event is MapEvent.Idle }
         mapDrawn = true
     }
+    // The engine paints white until its style draws, a flash on a dark theme.
+    var styleDrawn by remember(surface.host) { mutableStateOf(false) }
+    LaunchedEffect(surface.host) {
+        var styleLoaded = false
+        surface.host.events.first { event ->
+            styleLoaded = styleLoaded || event is MapEvent.StyleLoaded
+            event is MapEvent.StyleFailed || (styleLoaded && event is MapEvent.FrameRendered)
+        }
+        styleDrawn = true
+    }
     LaunchedEffect(surface.host, devToolsVisible) {
         if (!devToolsVisible) {
             return@LaunchedEffect
@@ -1504,7 +1514,8 @@ private fun MapContent(
         ) { sheetPx ->
             val camera = surface.host.camera.value
             val zoom = placeZoom(camera.zoom, card.kind.takeUnless { card.saved })
-            val center = centerAboveSheet(camera.copy(zoom = zoom), point, with(density) { sheetPx.toDp().value })
+            val center =
+                with(density) { centerAboveSheet(camera.copy(zoom = zoom), point, sheetPx.toDp().value, widgetsBottomPx.toDp().value) }
             centerOnSaved(surface, center, zoom)
         }
     }
@@ -1825,6 +1836,9 @@ private fun MapContent(
                 }
             },
         )
+        if (!styleDrawn && !mapDrawn) {
+            Box(Modifier.fillMaxSize().background(LocalShellColors.current.map))
+        }
         if (!navigationActive) {
             WidgetGridHost(
                 container = container,

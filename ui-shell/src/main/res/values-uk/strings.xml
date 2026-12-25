@@ -94,7 +94,7 @@
     <string name="search_no_matches">Немає збігів</string>
     <string name="search_not_ready">Для офлайн-пошуку потрібна завантажена мапа області з пошуковим індексом.</string>
     <string name="search_not_ready_action">Відкрити завантаження, щоб отримати область</string>
-    <string name="search_loading">Пошук</string>
+    <string name="search_loading">Пошук…</string>
     <string name="search_online_off_sends_position">Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту, вашу IP-адресу та позицію на мапі до photon.komoot.io.</string>
     <string name="search_online_off_no_position">Онлайн-пошук вимкнено. Його ввімкнення надсилає текст запиту та вашу IP-адресу до photon.komoot.io. Позиція на мапі не надсилається.</string>
     <string name="search_online_on_sends_position">Онлайн-результати надходять від Photon (photon.komoot.io) та учасників OpenStreetMap. Ваша позиція на мапі надсилається.</string>

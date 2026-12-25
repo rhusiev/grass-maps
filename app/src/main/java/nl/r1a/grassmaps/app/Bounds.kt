@@ -76,15 +76,17 @@ internal fun searchOrigin(
 
 /**
  * The centre that keeps the zoom and bearing of [camera] and draws [point] in
- * the middle of the map a bottom sheet of [sheetDp] leaves visible. The tilt is
+ * the middle of the map that a bottom sheet of [sheetDp] and the widgets in the
+ * top [topDp] leave visible. The tilt is
  * ignored, so on a tilted map the point sits only near that middle.
  */
 internal fun centerAboveSheet(
     camera: Camera,
     point: GeoPoint,
     sheetDp: Float,
+    topDp: Float = 0f,
 ): GeoPoint {
-    val meters = WebMercator.metersPerPixel(point.latitude, camera.zoom) * sheetDp / HALF
+    val meters = WebMercator.metersPerPixel(point.latitude, camera.zoom) * (sheetDp - topDp) / HALF
     val bearing = Math.toRadians(camera.bearing)
     val latScale = cos(Math.toRadians(point.latitude)).coerceAtLeast(MIN_COS)
     return GeoPoint(

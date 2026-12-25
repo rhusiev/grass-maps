@@ -1,8 +1,11 @@
 package nl.r1a.grassmaps.core.services
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import nl.r1a.grassmaps.plugin.api.contract.SwitchId
 import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
@@ -15,10 +18,14 @@ import nl.r1a.grassmaps.plugin.api.service.SwitchState
  * [SwitchStateStore]. A switch that is not in the registry reads as off and
  * cannot be turned on, so a new kind of network contact needs a code change
  * and a user decision.
+ *
+ * Every switch reads off until [load] has read the store, so nothing reaches
+ * the network on a guess.
  */
 class PrivacySwitchSettings(
     registry: List<SwitchId> = NetworkSwitches.all,
     private val store: SwitchStateStore = InMemorySwitchStateStore(),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : PrivacySwitches {
     private val registered: Set<SwitchId> = registry.toSet()
 
@@ -35,6 +42,11 @@ class PrivacySwitchSettings(
 
     override fun states(): List<SwitchState> = registered.map(::state)
 
+    override suspend fun load() {
+        withContext(ioDispatcher) { store.load() }
+        changeState.value = states()
+    }
+
     override suspend fun setEnabled(
         switch: SwitchId,
         enabled: Boolean,
@@ -42,9 +54,9 @@ class PrivacySwitchSettings(
         if (switch !in registered) {
             return Outcome.Failure(AppError.NotFound)
         }
-        store.setEnabled(switch, enabled)
+        val stored = withContext(ioDispatcher) { store.setEnabled(switch, enabled) }
         changeState.value = states()
-        return Outcome.Success(Unit)
+        return stored
     }
 
     override fun recordRequest(switch: SwitchId) {

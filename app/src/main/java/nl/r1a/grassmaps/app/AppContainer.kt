@@ -985,6 +985,9 @@ class AppContainer(
     /** Turns the online-search privacy switch on or off. */
     suspend fun setOnlineSearchEnabled(enabled: Boolean): Outcome<Unit> = privacySwitches.setEnabled(NetworkSwitches.onlineSearch, enabled)
 
+    /** Reads the stored privacy switches. Every switch reads off before it. */
+    suspend fun loadPrivacySwitches() = privacySwitches.load()
+
     /** The current privacy switch list, for a screen that reads it once. */
     fun privacySwitchStates(): List<SwitchState> = privacySwitches.states()
 
@@ -1400,6 +1403,8 @@ class AppContainer(
      * cancelled caller stops the wait, and the next window starts again.
      */
     suspend fun runAutoUpdateWindow(): AutoUpdateRun? {
+        // The job can start the process, before anything else read the switches.
+        loadPrivacySwitches()
         val updater = autoUpdater ?: return null
         val run = updater.runIfDue()
         if (run is AutoUpdateRun.Queued) {

@@ -997,7 +997,6 @@ private fun MapContent(
     }
     var widgetsSavedSheetOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { MapChromeSession.search.collect { searchExpanded = it } }
-    var onlineSearchEnabled by remember { mutableStateOf(container.onlineSearchEnabled) }
     val positionAllowed by
         produceState(false) {
             val allowed = withContext(Dispatchers.IO) { container.onlineSearchSettings.positionAllowed }
@@ -1089,6 +1088,7 @@ private fun MapContent(
     val activeStyle = active.spec
     val activeLayers = active.layers
     val switchStates by container.privacyStates.collectAsState(initial = container.privacySwitchStates())
+    val onlineSearchEnabled = switchStates.firstOrNull { it.switch == NetworkSwitches.onlineSearch }?.enabled == true
     val onlineTilesEnabled = switchStates.firstOrNull { it.switch == NetworkSwitches.onlineTiles }?.enabled == true
     val rasterLayer by container.rasterSettings.active.collectAsState()
     val rasterAreaState by container.rasterAreas.state.collectAsState()
@@ -2099,7 +2099,6 @@ private fun MapContent(
                     container.setOnlineSearchEnabled(enabled).onFailure { error ->
                         Log.w(TAG, "online search switch failed: $error")
                     }
-                    onlineSearchEnabled = container.onlineSearchEnabled
                 }
             }
             SearchOverlay(

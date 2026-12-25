@@ -38,6 +38,9 @@ interface PrivacySwitches {
      */
     val changes: Flow<List<SwitchState>> get() = emptyFlow()
 
+    /** Reads the stored choices once. Until then every switch reads as off. */
+    suspend fun load() = Unit
+
     /** Turns [switch] on or off. An unregistered switch is [AppError.NotFound]. */
     suspend fun setEnabled(
         switch: SwitchId,

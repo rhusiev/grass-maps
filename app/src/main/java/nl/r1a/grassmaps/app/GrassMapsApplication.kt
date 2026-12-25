@@ -22,7 +22,9 @@ import nl.r1a.grassmaps.core.services.AndroidLocationSource
 import nl.r1a.grassmaps.core.services.AndroidStrings
 import nl.r1a.grassmaps.core.services.DeviceInfo
 import nl.r1a.grassmaps.core.services.FileLocationPermissionStore
+import nl.r1a.grassmaps.core.services.FileSwitchStateStore
 import nl.r1a.grassmaps.core.services.MockGpxLocationSource
+import nl.r1a.grassmaps.core.services.PrivacySwitchSettings
 import nl.r1a.grassmaps.core.services.installCrashGuard
 import nl.r1a.grassmaps.map.DistanceByTapSetting
 import nl.r1a.grassmaps.plugin.api.command.Command
@@ -53,6 +55,8 @@ open class GrassMapsApplication : Application() {
         val documentSaver = DocumentSaveCoordinator(ContentResolverDocumentWriter(this))
         AppContainer(
             strings = mutableStrings,
+            privacySwitches =
+                PrivacySwitchSettings(store = FileSwitchStateStore { File(filesDir, PRIVACY_SWITCHES_PATH) }),
             locationSource = location,
             locationPermissionStore =
                 FileLocationPermissionStore {
@@ -116,7 +120,10 @@ open class GrassMapsApplication : Application() {
         // process start, here: the park directory needs no store, so no plugin
         // host is built for it, and the IO dispatcher keeps the first screen
         // from waiting on it.
-        maintenanceScope.launch { container.applyAutoUpdateSchedule() }
+        maintenanceScope.launch {
+            container.loadPrivacySwitches()
+            container.applyAutoUpdateSchedule()
+        }
         maintenanceScope.launch {
             container.profileCatalog.load()
             container.widgetLayoutStore.load()
@@ -278,6 +285,7 @@ open class GrassMapsApplication : Application() {
         const val DIAGNOSTICS_DIRECTORY = "diagnostics"
         const val PERMISSION_DIRECTORY = "location"
         const val PERMISSION_FILE = "permission-asked"
+        const val PRIVACY_SWITCHES_PATH = "settings/privacy-switches.json"
         const val UNIT_SETTINGS_PATH = "settings/units.json"
         const val SEARCH_HISTORY_SETTINGS_PATH = "settings/search-history.json"
         const val ONLINE_SEARCH_SETTINGS_PATH = "settings/online-search.json"

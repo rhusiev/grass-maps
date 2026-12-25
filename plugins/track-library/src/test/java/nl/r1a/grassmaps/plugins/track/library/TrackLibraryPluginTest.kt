@@ -1,6 +1,7 @@
 package nl.r1a.grassmaps.plugins.track.library
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonElement
@@ -89,6 +90,21 @@ class TrackLibraryPluginTest {
             val state = context.state()
             assertEquals(listOf("All", "Other"), state.folders.map { folder -> folder.name })
             assertEquals(false, state.undoAvailable)
+        }
+
+    @Test
+    fun theUndoOfADeletedTrackSurvivesTheReloadTheWriteCauses() =
+        runTest {
+            val access = FakeLibraryAccess()
+            val session = TrackLibrarySession(access)
+            session.load()
+
+            session.deleteTrack("t1")
+            access.reload()
+            session.load()
+
+            assertTrue(session.state.value.undoAvailable)
+            assertEquals(TrackLibraryAction.TRACK_DELETED, session.state.value.lastAction)
         }
 
     @Test
@@ -367,6 +383,7 @@ internal class FakeServices(
  */
 internal class FakeLibraryAccess : TrackLibraryAccess {
     val calls = mutableListOf<String>()
+    override val revision = MutableStateFlow(0L)
     private val undoStack = ArrayDeque<() -> Unit>()
     private var receipt = 0
     private var state =
@@ -475,6 +492,12 @@ internal class FakeLibraryAccess : TrackLibraryAccess {
         return change(TrackLibraryAction.TRACK_DELETED) {
             state = state.copy(tracks = state.tracks.filterNot { track -> track.id == trackId })
         }
+    }
+
+    /** What the store does after any write: a new revision, and a state without a last action. */
+    fun reload() {
+        state = state.copy(lastAction = TrackLibraryAction.NONE)
+        revision.value += 1
     }
 
     override suspend fun undo(receipt: String): Outcome<TrackLibraryUndo> {

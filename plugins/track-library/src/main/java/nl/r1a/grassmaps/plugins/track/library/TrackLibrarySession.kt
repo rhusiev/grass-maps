@@ -34,7 +34,7 @@ class TrackLibrarySession(
     private val access: TrackLibraryAccess,
 ) {
     private val mutex = Mutex()
-    private val receipts = ArrayDeque<String>()
+    private val receipts = ArrayDeque<UndoableAction>()
     private val current = MutableStateFlow(TrackLibraryState())
     private var query: String = ""
     private var lastQuerySequence: Long = 0
@@ -155,7 +155,7 @@ class TrackLibrarySession(
     suspend fun undo(): Outcome<TrackLibraryState> =
         mutex.withLock {
             val receipt = receipts.removeLastOrNull() ?: return@withLock Outcome.Success(current.value)
-            when (val outcome = access.undo(receipt)) {
+            when (val outcome = access.undo(receipt.id)) {
                 is Outcome.Failure -> {
                     receipts.addLast(receipt)
                     outcome
@@ -168,12 +168,7 @@ class TrackLibrarySession(
                             current.value =
                                 current.value.copy(
                                     undoAvailable = receipts.isNotEmpty(),
-                                    lastAction =
-                                        if (receipts.isEmpty()) {
-                                            TrackLibraryAction.NONE
-                                        } else {
-                                            current.value.lastAction
-                                        },
+                                    lastAction = lastAction(),
                                 )
                             Outcome.Success(current.value)
                         }
@@ -195,7 +190,7 @@ class TrackLibrarySession(
                 }
 
                 is Outcome.Success -> {
-                    pushReceipt(outcome.value.receipt)
+                    pushReceipt(UndoableAction(outcome.value.receipt, outcome.value.state.lastAction))
                     // Every publish path goes through here, so the derived browse
                     // view can never be left stale by a library action.
                     publish(outcome.value.state)
@@ -204,12 +199,23 @@ class TrackLibrarySession(
             }
         }
 
-    private fun pushReceipt(receipt: String) {
+    private fun pushReceipt(receipt: UndoableAction) {
         receipts.addLast(receipt)
         while (receipts.size > MAX_RECEIPTS) {
             receipts.removeFirst()
         }
     }
+
+    /**
+     * What Undo reverses. The receipt keeps it, because the write itself makes
+     * the store reload, and a reloaded library knows no last action.
+     */
+    private fun lastAction(): TrackLibraryAction = receipts.lastOrNull()?.action ?: TrackLibraryAction.NONE
+
+    private class UndoableAction(
+        val id: String,
+        val action: TrackLibraryAction,
+    )
 
     private fun publish(state: TrackLibraryState) {
         val folders = state.folders
@@ -219,7 +225,7 @@ class TrackLibrarySession(
         current.value =
             state.copy(
                 undoAvailable = receipts.isNotEmpty(),
-                lastAction = if (receipts.isEmpty()) TrackLibraryAction.NONE else state.lastAction,
+                lastAction = lastAction(),
                 browse = browse(state),
             )
     }

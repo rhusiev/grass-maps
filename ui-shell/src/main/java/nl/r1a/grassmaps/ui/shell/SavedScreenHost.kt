@@ -193,7 +193,7 @@ internal fun SavedBottomControls(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp)) {
-        undo?.let { label ->
+        undo?.takeIf { rememberUndoShown(undoMessage to content.groups) }?.let { label ->
             val shell = LocalShellColors.current
             ListUndoBar(
                 message = undoMessage,

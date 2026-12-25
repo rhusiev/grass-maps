@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,9 +27,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import nl.r1a.grassmaps.plugin.ui.api.ListChromeMetrics
 
 private const val UNDO_MESSAGE_MAX_LINES = 2
+private const val UNDO_SHOWN_MS = 10_000L
 private const val CORNER_DP = 14
 private const val PADDING_DP = 14
 private const val PILL_PADDING_DP = 8
@@ -64,6 +71,20 @@ internal fun ListActionButton(
             style = TextStyle(color = ink, fontSize = ListChromeMetrics.LABEL_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
         )
     }
+}
+
+/**
+ * Whether an undo notice for [change] still shows: it leaves after
+ * [UNDO_SHOWN_MS], and a new change or a new visit shows it again.
+ */
+@Composable
+internal fun rememberUndoShown(change: Any?): Boolean {
+    var shown by remember(change) { mutableStateOf(true) }
+    LaunchedEffect(change) {
+        delay(UNDO_SHOWN_MS)
+        shown = false
+    }
+    return shown
 }
 
 /**

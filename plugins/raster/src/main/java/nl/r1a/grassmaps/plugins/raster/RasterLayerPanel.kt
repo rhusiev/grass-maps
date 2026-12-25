@@ -202,7 +202,7 @@ internal fun PanelButton(
 }
 
 /**
- * The transparency slider: its name, a track the user taps or drags, and the
+ * The opacity slider: its name, a track the user taps or drags, and the
  * percentage in a column of its own, so the track does not change width.
  *
  * Every step of a drag updates the map, and only the value the finger leaves is
@@ -214,7 +214,7 @@ private fun TransparencyControl(
     percent: Int,
     onTransparencyChange: (percent: Int, store: Boolean) -> Unit,
 ) {
-    val label = stringResource(R.string.map_raster_transparency)
+    val label = stringResource(R.string.map_raster_opacity)
     val colors = LocalShellColors.current
     val latest by rememberUpdatedState(onTransparencyChange)
     Row(

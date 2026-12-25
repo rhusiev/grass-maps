@@ -32,12 +32,16 @@ object RasterPresets {
     private const val EOX_TILE_BYTES = 25L * 1024
     private const val EOX_URL = "https://tiles.maps.eox.at/wmts/1.0.0"
 
-    /** Sentinel-2 cloudless 2016, CC BY 4.0: free to cache on the device (research-data.md 1.7). */
+    /**
+     * Sentinel-2 cloudless 2016, CC BY 4.0: free to cache on the device
+     * (research-data.md 1.7). The server names this one year without a year;
+     * `s2cloudless-2016_3857` answers 404.
+     */
     val eox2016: RasterSource =
         RasterSource(
             id = EOX_2016_ID,
             displayName = "Sentinel-2 cloudless 2016",
-            tileUrlTemplate = "$EOX_URL/s2cloudless-2016_3857/default/g/{z}/{y}/{x}.jpg",
+            tileUrlTemplate = "$EOX_URL/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
             attributionHtml = MapCredits.EOX_2016,
             minZoom = 0,
             maxZoom = EOX_MAX_ZOOM,

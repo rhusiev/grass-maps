@@ -33,7 +33,6 @@ data class RasterAreaSectionModel(
     val onlineEnabled: Boolean,
     val source: RasterSource,
     val viewBounds: BoundingBox?,
-    val refusalOf: (RasterAreaPlan) -> RasterAreaPlan.Refusal?,
     val freeBytes: Long?,
 )
 
@@ -97,7 +96,7 @@ private fun NewArea(
     model.freeBytes?.let { free ->
         PanelText(stringResource(R.string.map_raster_area_free, Formatter.formatShortFileSize(context, free)), colors.muted)
     }
-    val refusal = model.refusalOf(plan)
+    val refusal = plan.refusalFor(model.freeBytes)
     if (refusal == null) {
         val name = sourceLabel(plan.source)
         PanelButton(stringResource(R.string.map_raster_area_download)) { actions.onDownload(plan, name) }

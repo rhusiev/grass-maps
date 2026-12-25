@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LayerRowSpec
@@ -257,8 +258,8 @@ private fun RowScope.LayerStyleThumbnail(
                     LayerStyleRadio(row.selected)
                 }
             }
-            LayerLabel(row.name, colors.ink)
-            LayerLabel(row.hint, colors.muted)
+            LayerLabel(row.name, colors.ink, align = TextAlign.Center)
+            LayerLabel(row.hint, colors.muted, align = TextAlign.Center)
         }
     }
 }
@@ -351,7 +352,7 @@ private fun RowScope.MoreStyleTile(
                     style = TextStyle(color = colors.ink, fontSize = MORE_PLUS_FONT_SP.sp),
                 )
             }
-            LayerLabel(label, colors.ink)
+            LayerLabel(label, colors.ink, align = TextAlign.Center)
         }
     }
 }
@@ -376,6 +377,7 @@ private fun LayerLabel(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
+    align: TextAlign = TextAlign.Start,
 ) {
-    BasicText(text = text, style = TextStyle(color = color, fontSize = LABEL_FONT_SP.sp), modifier = modifier)
+    BasicText(text = text, style = TextStyle(color = color, fontSize = LABEL_FONT_SP.sp, textAlign = align), modifier = modifier)
 }

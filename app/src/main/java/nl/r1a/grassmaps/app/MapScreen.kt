@@ -592,6 +592,7 @@ private const val BANNER_FONT_SP = 14
 private const val DISTANCE_BADGE_MILLIS = 4_000L
 private const val TRACK_IMPORT_NOTICE_MILLIS = 8_000L
 private const val BANNER_STACK_GAP_DP = 8
+private const val NO_GROUPS_FONT_SP = 13
 
 /** Before the bar exists, the loading notice sits where the banner stack will, above the bar. */
 private const val LOAD_NOTICE_BOTTOM_DP = BAR_PADDING_DP + MAP_BOTTOM_BAR_HEIGHT_DP + BANNER_STACK_GAP_DP
@@ -2344,61 +2345,10 @@ private fun MapContent(
                         onChange = { enabled -> setLayer(container.cyclingRoutes, enabled) },
                     )
                 }
-                if (favouritesLayerPluginOn) {
-                    LayerSection(title = stringResource(FavouritesLayerStrings.string.favourites_layer_title)) {
-                        LayerToggle(
-                            label = stringResource(FavouritesLayerStrings.string.favourites_layer_icons),
-                            checked = favouritesLayerSettings.iconsPerPoint,
-                            onChange = { enabled ->
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { container.favouritesLayerSettings.setIconsPerPoint(enabled) }
-                                        .onFailure { error -> Log.w(TAG, "saved-place icons not saved: $error") }
-                                }
-                            },
-                        )
-                        val shapes = favouriteShapeChoices()
-                        LayerMarkerShapeOptions(
-                            title = stringResource(FavouritesLayerStrings.string.favourites_layer_shape_title),
-                            labels = shapes.map { choice -> markerShapeLabel(choice) },
-                            selectedIndex = shapes.indexOf(favouritesLayerSettings.markerShape),
-                            onSelect = { index ->
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { container.favouritesLayerSettings.setMarkerShape(shapes[index]) }
-                                        .onFailure { error -> Log.w(TAG, "saved-place shape not saved: $error") }
-                                }
-                            },
-                        )
-                        LayerToggle(
-                            label = stringResource(FavouritesLayerStrings.string.favourites_layer_names),
-                            checked = favouritesLayerSettings.showNames,
-                            onChange = { enabled ->
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { container.favouritesLayerSettings.setShowNames(enabled) }
-                                        .onFailure { error -> Log.w(TAG, "saved-place names not saved: $error") }
-                                }
-                            },
-                        )
-                        if (favouriteGroups.isEmpty()) {
-                            BasicText(
-                                text = stringResource(FavouritesLayerStrings.string.favourites_layer_no_groups),
-                                style = TextStyle(color = LocalShellColors.current.muted),
-                            )
-                        }
-                        for (group in favouriteGroups) {
-                            LayerToggle(
-                                label = group,
-                                checked = isGroupShown(favouritesLayerSettings, group),
-                                onChange = { checked ->
-                                    scope.launch {
-                                        withContext(Dispatchers.IO) { container.favouritesLayerSettings.setGroupShown(group, checked) }
-                                            .onFailure { error -> Log.w(TAG, "saved list visibility not saved: $error") }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
                 val configuration = LocalConfiguration.current
+                val rasterFreeBytes by produceState<Long?>(null, rasterAreaState) {
+                    value = withContext(Dispatchers.IO) { container.rasterAreas.freeBytesNow() }
+                }
                 val customTilesRejected = stringResource(RasterStrings.string.map_raster_custom_rejected)
                 RasterLayerPanel(
                     modifier = Modifier.fillMaxWidth(),
@@ -2417,8 +2367,7 @@ private fun MapContent(
                                         configuration.screenHeightDp,
                                     )
                                 },
-                            refusalOf = container.rasterAreas::refusalOf,
-                            freeBytes = remember(rasterAreaState) { container.rasterAreas.freeBytesNow() },
+                            freeBytes = rasterFreeBytes,
                         ),
                     areaActions =
                         RasterAreaSectionActions(
@@ -2474,6 +2423,60 @@ private fun MapContent(
                         }
                     },
                 )
+                if (favouritesLayerPluginOn) {
+                    LayerSection(title = stringResource(FavouritesLayerStrings.string.favourites_layer_title)) {
+                        LayerToggle(
+                            label = stringResource(FavouritesLayerStrings.string.favourites_layer_icons),
+                            checked = favouritesLayerSettings.iconsPerPoint,
+                            onChange = { enabled ->
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { container.favouritesLayerSettings.setIconsPerPoint(enabled) }
+                                        .onFailure { error -> Log.w(TAG, "saved-place icons not saved: $error") }
+                                }
+                            },
+                        )
+                        val shapes = favouriteShapeChoices()
+                        LayerMarkerShapeOptions(
+                            title = stringResource(FavouritesLayerStrings.string.favourites_layer_shape_title),
+                            labels = shapes.map { choice -> markerShapeLabel(choice) },
+                            selectedIndex = shapes.indexOf(favouritesLayerSettings.markerShape),
+                            onSelect = { index ->
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { container.favouritesLayerSettings.setMarkerShape(shapes[index]) }
+                                        .onFailure { error -> Log.w(TAG, "saved-place shape not saved: $error") }
+                                }
+                            },
+                        )
+                        LayerToggle(
+                            label = stringResource(FavouritesLayerStrings.string.favourites_layer_names),
+                            checked = favouritesLayerSettings.showNames,
+                            onChange = { enabled ->
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { container.favouritesLayerSettings.setShowNames(enabled) }
+                                        .onFailure { error -> Log.w(TAG, "saved-place names not saved: $error") }
+                                }
+                            },
+                        )
+                        if (favouriteGroups.isEmpty()) {
+                            BasicText(
+                                text = stringResource(FavouritesLayerStrings.string.favourites_layer_no_groups),
+                                style = TextStyle(color = LocalShellColors.current.muted, fontSize = NO_GROUPS_FONT_SP.sp),
+                            )
+                        }
+                        for (group in favouriteGroups) {
+                            LayerToggle(
+                                label = group,
+                                checked = isGroupShown(favouritesLayerSettings, group),
+                                onChange = { checked ->
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { container.favouritesLayerSettings.setGroupShown(group, checked) }
+                                            .onFailure { error -> Log.w(TAG, "saved list visibility not saved: $error") }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
         if (!navigationActive && plannerSheetShown) {

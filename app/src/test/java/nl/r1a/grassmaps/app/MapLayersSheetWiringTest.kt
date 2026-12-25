@@ -19,7 +19,7 @@ class MapLayersSheetWiringTest {
 
     @Test
     fun layersSheetUsesVisibleControlsForStyleContoursAndSavedPlaces() {
-        val layers = source.substringAfter("LayersSheet(").substringBefore("RasterLayerPanel(")
+        val layers = source.substringAfter("LayersSheet(").substringBefore("RoutePlanPanel(")
 
         assertTrue(layers.contains("LayerStyleChoices("))
         assertTrue(layers.contains("LayerMarkerShapeOptions("))

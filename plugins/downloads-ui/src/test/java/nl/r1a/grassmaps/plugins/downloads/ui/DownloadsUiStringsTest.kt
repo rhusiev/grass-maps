@@ -132,6 +132,8 @@ class DownloadsUiStringsTest {
                 "downloads_download",
                 "downloads_cancel",
                 "downloads_remove_region",
+                "downloads_remove_question",
+                "downloads_remove_size",
                 "downloads_up_to_date",
                 "downloads_token_required",
                 "downloads_token_rejected",

@@ -129,6 +129,19 @@ class DownloadsUiPluginTest {
         }
 
     @Test
+    fun aLiveFixCorrectsTheLastKnownPlaceDuringTheSameVisit() =
+        runBlocking {
+            val access = FakeDownloadsAccess()
+            val context = context(access, fixes = flowOf(fix(49.84, 24.03), fix(49.5535, 25.5948)))
+            DownloadsUiPlugin().activate(context)
+            access.useCatalog(CatalogTestData.real())
+
+            val state = withTimeout(TIMEOUT_MS) { context.stateFlow().first { it.detectedRegion == "ua-61" } }
+
+            assertEquals("ua-61", state.detectedRegion)
+        }
+
+    @Test
     fun updateAllChecksTheCatalogueThenQueuesTheOutdatedRegions() =
         runBlocking {
             val catalog = CatalogTestData.real()

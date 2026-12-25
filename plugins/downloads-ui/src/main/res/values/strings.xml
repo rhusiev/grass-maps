@@ -23,7 +23,7 @@
 
     <string name="downloads_world_overview">World overview</string>
     <string name="downloads_world_detail">Countries, main roads and cities everywhere. Used when zoomed out and where no oblast is loaded</string>
-    <string name="downloads_you_are_here">You are here, by GPS on this phone</string>
+    <string name="downloads_you_are_here">You are here, by GPS</string>
     <string name="downloads_elevation_30m_for">30 m elevation for %1$s</string>
     <string name="downloads_elevation_30m_detail">Finer heights for track analysis and the altitude widget. Applies from the next start</string>
 
@@ -34,6 +34,8 @@
     <string name="downloads_cancel">Cancel</string>
     <string name="downloads_close">Close</string>
     <string name="downloads_remove_region">Remove region</string>
+    <string name="downloads_remove_question">Remove this region\'s maps, search and routing from the phone?</string>
+    <string name="downloads_remove_size">Remove %1$s</string>
     <string name="downloads_up_to_date">Up to date</string>
     <string name="downloads_downloading">Downloading %1$d%%</string>
     <string name="downloads_downloading_unknown">Downloading</string>

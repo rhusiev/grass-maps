@@ -23,7 +23,7 @@
 
     <string name="downloads_world_overview">Огляд світу</string>
     <string name="downloads_world_detail">Країни, головні дороги й міста всюди. Використовується при віддаленні та там, де область не завантажена</string>
-    <string name="downloads_you_are_here">Ви тут, за GPS на цьому телефоні</string>
+    <string name="downloads_you_are_here">Ви тут, за GPS</string>
     <string name="downloads_elevation_30m_for">Висоти 30 м для %1$s</string>
     <string name="downloads_elevation_30m_detail">Точніші висоти для аналізу треків і віджета висоти. Діє з наступного запуску</string>
 
@@ -34,6 +34,8 @@
     <string name="downloads_cancel">Скасувати</string>
     <string name="downloads_close">Закрити</string>
     <string name="downloads_remove_region">Видалити регіон</string>
+    <string name="downloads_remove_question">Видалити мапи, пошук і маршрутизацію цього регіону з телефона?</string>
+    <string name="downloads_remove_size">Видалити %1$s</string>
     <string name="downloads_up_to_date">Актуально</string>
     <string name="downloads_downloading">Завантаження %1$d%%</string>
     <string name="downloads_downloading_unknown">Завантаження</string>

@@ -54,6 +54,7 @@ import nl.r1a.grassmaps.plugin.api.model.MobileDataPolicy
 import nl.r1a.grassmaps.plugin.ui.api.ListChevron
 import nl.r1a.grassmaps.plugin.ui.api.ListRow
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcon
 import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import nl.r1a.grassmaps.plugin.ui.api.sheetSurface
@@ -197,10 +198,31 @@ private fun RegionSheetActions(
         )
         return
     }
+    // Getting a region back costs its whole download, so removing it takes a second tap.
+    var removing by remember(row.region) { mutableStateOf(false) }
+    if (removing && row.isInstalled) {
+        BodyText(stringResource(R.string.downloads_remove_question))
+        ActionButton(
+            text = stringResource(R.string.downloads_remove_size, sizeText(row.installedBytes ?: row.bytes)),
+            onClick = {
+                removing = false
+                onRemove(row.region)
+            },
+            modifier = wide,
+            destructive = true,
+        )
+        ActionButton(
+            text = stringResource(R.string.downloads_cancel),
+            onClick = { removing = false },
+            modifier = wide,
+            quiet = true,
+        )
+        return
+    }
     if (row.isInstalled) {
         ActionButton(
             text = stringResource(R.string.downloads_remove_region),
-            onClick = { onRemove(row.region) },
+            onClick = { removing = true },
             modifier = wide,
             destructive = true,
         )
@@ -233,7 +255,11 @@ private fun PartRow(
             val downloadId = part.downloadId
             when {
                 part.installed -> {
-                    BodyText(stringResource(R.string.downloads_on_this_phone))
+                    // A mark leaves the name its width; the words are for a screen reader.
+                    val onPhone = stringResource(R.string.downloads_on_this_phone)
+                    Box(modifier = Modifier.semantics { contentDescription = onPhone }) {
+                        ShellIcon(icon = ShellIcons.Check, tint = colors.accent, modifier = Modifier.size(PART_MARK_DP.dp))
+                    }
                 }
 
                 downloadId != null && part.transfer != null -> {
@@ -256,6 +282,8 @@ private fun PartRow(
         },
     )
 }
+
+private const val PART_MARK_DP = 22
 
 private fun partIcon(kind: CatalogPartKind): ImageVector =
     when (kind) {

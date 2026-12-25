@@ -9,8 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.host.RegionDownloadsAccess
 import nl.r1a.grassmaps.plugin.api.model.DownloadsState
@@ -28,9 +29,9 @@ import nl.r1a.grassmaps.plugin.api.model.MobileDataPolicy
  * store has applied it, which is what the control channel and the Compose
  * content read.
  *
- * Each visit reads the location flow only until its first fix: the detected
- * oblast comes from that one position and does not follow the user while the
- * screen is open, so the screen does not keep the provider running.
+ * Each visit reads two fixes and no more: the detected oblast does not follow
+ * the user while the screen is open, so the screen does not keep the provider
+ * running.
  */
 class DownloadsUiSession(
     private val access: RegionDownloadsAccess,
@@ -70,15 +71,21 @@ class DownloadsUiSession(
             Outcome.Success(current.value)
         }
 
-    /** Reads one position. The last known one stays until it arrives. */
+    /**
+     * Reads the position twice. The first fix may be the phone's last known
+     * place, a region the user has left since; the second one is live.
+     */
     private fun locateLocked(scope: CoroutineScope) {
         locating?.cancel()
         locating =
             scope.launch {
-                val fix = fixes.filterNotNull().firstOrNull() ?: return@launch
-                synchronized(publishLock) {
-                    lastFix = fix.position
-                    publishLocked()
+                withTimeoutOrNull(LOCATE_LIMIT_MS) {
+                    fixes.filterNotNull().take(FIXES_PER_VISIT).collect { fix ->
+                        synchronized(publishLock) {
+                            lastFix = fix.position
+                            publishLocked()
+                        }
+                    }
                 }
             }
     }
@@ -176,5 +183,12 @@ class DownloadsUiSession(
             selectedRegion = null
         }
         current.value = state
+    }
+
+    private companion object {
+        const val FIXES_PER_VISIT = 2
+
+        /** Indoors a live fix may never come, and the provider must not wait for it. */
+        const val LOCATE_LIMIT_MS = 60_000L
     }
 }

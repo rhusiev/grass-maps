@@ -47,7 +47,7 @@ class TramCrossingKindTest {
                         )
                 }
 
-            val warnings = RouteWarningScanner(region).warnings(route(), RouteProfile.Walk)
+            val warnings = RouteWarningScanner(region).warnings(route(), RouteProfile.Bike)
             val kinds = (warnings as? Outcome.Success)?.value?.map { it.kind } ?: error("the scan failed: $warnings")
 
             assertEquals(listOf(RouteWarningKind.TramLevelCrossing, RouteWarningKind.RailwayCrossing), kinds)

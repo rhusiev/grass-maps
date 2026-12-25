@@ -74,7 +74,7 @@ data class RouteWarning(
  * | Steps | yes | yes | yes |
  * | Barrier | yes | yes | no |
  * | Railway crossing | yes | yes | yes |
- * | Tram crossing | yes | yes | yes |
+ * | Tram crossing | no | no | yes |
  * | Private way | yes | yes | yes |
  *
  * A barrier is dropped for a bike because the region component keeps gates,
@@ -83,7 +83,9 @@ data class RouteWarning(
  * bike over a stile, so the bike list does not warn on the whole kind rather
  * than warn on every openable gate. A railway crossing applies to walk as well:
  * the round-5 navigation design gives walking crossing warnings, and a crossing
- * is a hazard at any speed. This list has no alert distance of its own; the
+ * is a hazard at any speed. Tram rails in a street trap a wheel but not a foot:
+ * a walk of 1.7 km through Lviv crosses them so often that the list hid every
+ * other warning. This list has no alert distance of its own; the
  * along-route distance is the only distance a warning carries.
  */
 object RouteWarningPolicy {
@@ -116,6 +118,7 @@ object RouteWarningPolicy {
 
     private val FOOT_AND_BIKE = supportedProfiles
     private val FOOT = setOf(RouteProfile.Walk, RouteProfile.Hike)
+    private val BIKE = setOf(RouteProfile.Bike)
 
     fun profilesFor(kind: RouteWarningKind): Set<RouteProfile> =
         when (kind) {
@@ -126,9 +129,9 @@ object RouteWarningPolicy {
 
             RouteWarningKind.Barrier -> FOOT
 
-            RouteWarningKind.RailwayCrossing,
-            RouteWarningKind.TramLevelCrossing,
-            -> FOOT_AND_BIKE
+            RouteWarningKind.RailwayCrossing -> FOOT_AND_BIKE
+
+            RouteWarningKind.TramLevelCrossing -> BIKE
         }
 
     fun appliesTo(

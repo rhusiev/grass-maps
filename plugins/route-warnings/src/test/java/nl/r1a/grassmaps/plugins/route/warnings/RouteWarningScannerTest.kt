@@ -185,10 +185,12 @@ class RouteWarningScannerTest {
                     ),
                 )
 
-            assertEquals(
-                listOf(RouteWarningKind.RailwayCrossing),
-                warnings(region = beside).mapNotNull { it.takeIf { it.osmId != null }?.kind },
-            )
+            listOf(RouteProfile.Hike, RouteProfile.Bike).forEach { profile ->
+                assertEquals(
+                    listOf(RouteWarningKind.RailwayCrossing),
+                    warnings(region = beside, profile = profile).mapNotNull { it.takeIf { it.osmId != null }?.kind },
+                )
+            }
         }
 
     @Test
@@ -203,7 +205,8 @@ class RouteWarningScannerTest {
                     ),
                 )
 
-            assertEquals(listOf(1L, 3L), warnings(region = tracks).mapNotNull { it.osmId })
+            assertEquals(listOf(1L, 3L), warnings(region = tracks, profile = RouteProfile.Bike).mapNotNull { it.osmId })
+            assertEquals("tram rails do not stop a walk", emptyList<Long>(), warnings(region = tracks).mapNotNull { it.osmId })
         }
 
     @Test

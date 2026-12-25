@@ -58,7 +58,8 @@ internal fun layoutControlButtons(
     slots: List<CommandId?>,
     context: Context,
     mode: CameraMode,
-): List<ControlButton?> = slots.map { id -> id?.let { controlButton(it, context, mode) } }
+    headingKnown: Boolean,
+): List<ControlButton?> = slots.map { id -> id?.let { controlButton(it, context, mode, headingKnown) } }
 
 /** The two tabs of the layout sheet, built from the app's catalogs. */
 internal fun layoutSheetContent(

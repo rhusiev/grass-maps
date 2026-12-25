@@ -232,6 +232,7 @@
     <string name="nav_screen_paused_strip">Без підказок, сповіщень і перерахунку до продовження</string>
     <string name="nav_screen_arrived">Прибули</string>
     <string name="nav_screen_last_turn">Останній відомий поворот - чекаємо GPS</string>
+    <string name="nav_screen_location_off">Місцеположення вимкнено. Увімкніть його в налаштуваннях Android</string>
     <string name="nav_screen_destination">Пункт призначення</string>
     <string name="nav_screen_camera_summary_all_on">Автомасштаб, автоцентрування і 3D увімкнено</string>
     <string name="nav_screen_camera_summary_custom">Змінено для цієї поїздки</string>

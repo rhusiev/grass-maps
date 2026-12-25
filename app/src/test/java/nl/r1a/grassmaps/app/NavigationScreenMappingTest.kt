@@ -282,6 +282,16 @@ class NavigationScreenMappingTest {
     }
 
     @Test
+    fun withThePhonesLocationOffTheCardSaysSoInsteadOfWaitingForGps() {
+        val state = state()
+        val screen = screen(state = state, panel = panel(state, along = 200.0), signalLost = true, locationOff = true)
+
+        assertTrue(screen.turn.dimmed)
+        assertEquals("Location is off. Turn it on in Android settings", screen.turn.strip)
+        assertNull(screen.readout.speed)
+    }
+
+    @Test
     fun aLostGpsFixDimsTheLastTurnAndDashesTheSpeed() {
         val state = state()
         val screen = screen(state = state, panel = panel(state, along = 200.0), signalLost = true)
@@ -440,6 +450,7 @@ class NavigationScreenMappingTest {
         state: NavigationState,
         panel: nl.r1a.grassmaps.plugins.guidance.ui.GuidancePanel?,
         signalLost: Boolean = false,
+        locationOff: Boolean = false,
         alerts: List<AlertBanner> = emptyList(),
         camera: NavigationCameraSettings = NavigationCameraSettings(),
         alertSettings: AlertSettings = AlertSettings.ALL_OFF,
@@ -455,6 +466,7 @@ class NavigationScreenMappingTest {
             destination = "Lviv Opera",
             viaLabels = listOf("Svit Kavy"),
             signalLost = signalLost,
+            locationOff = locationOff,
             camera = camera,
             alertSettings = alertSettings,
             units = units,
@@ -594,6 +606,7 @@ class NavigationScreenMappingTest {
                 "nav_screen_paused" to "Paused",
                 "nav_screen_paused_strip" to "No guidance, alerts or rerouting until you resume",
                 "nav_screen_arrived" to "Arrived",
+                "nav_screen_location_off" to "Location is off. Turn it on in Android settings",
                 "nav_screen_last_turn" to "Last known turn - waiting for GPS",
                 "nav_screen_alert_in" to "in %1\$s",
                 "nav_screen_alert_no_fix" to "no fix for %1\$s",

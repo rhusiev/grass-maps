@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import nl.r1a.grassmaps.plugin.api.contract.PluginId
 import nl.r1a.grassmaps.plugin.api.error.AppError
@@ -56,6 +57,21 @@ class CameraModeControllerTest {
 
             assertEquals(Outcome.Success(CameraMode.Follow), controller.cycle())
             assertEquals(Outcome.Success(CameraMode.Free), controller.cycle())
+        }
+
+    @Test
+    fun aHeadingIsKnownOnlyWithAFixAndABearing() =
+        runTest {
+            val still = fix(bearingDegrees = null, speedMetersPerSecond = 0.0)
+            val withCompass = controller(RecordingMapHost(), headingDegrees = 90.0)
+            val withoutCompass = controller(RecordingMapHost(), headingDegrees = null)
+
+            assertEquals(false, withCompass.headingKnown.first())
+            withCompass.onFix(still)
+            withoutCompass.onFix(still)
+
+            assertEquals(true, withCompass.headingKnown.first())
+            assertEquals(false, withoutCompass.headingKnown.first())
         }
 
     @Test

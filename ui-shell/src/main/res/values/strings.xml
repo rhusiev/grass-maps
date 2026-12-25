@@ -209,6 +209,7 @@
     <string name="nav_screen_paused_strip">No guidance, alerts or rerouting until you resume</string>
     <string name="nav_screen_arrived">Arrived</string>
     <string name="nav_screen_last_turn">Last known turn - waiting for GPS</string>
+    <string name="nav_screen_location_off">Location is off. Turn it on in Android settings</string>
     <string name="nav_screen_destination">Destination</string>
     <string name="nav_screen_camera_summary_all_on">Auto zoom, auto-center and 3D on</string>
     <string name="nav_screen_camera_summary_custom">Set for this trip</string>

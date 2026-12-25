@@ -1,7 +1,10 @@
 package nl.r1a.grassmaps.plugins.map.controls
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.error.onFailure
@@ -37,6 +40,10 @@ class CameraModeController(
      * shows, so the sheet and the puck can never disagree.
      */
     val position: StateFlow<LocationFix?> = mutablePosition
+
+    /** Whether the map can turn to a heading now, so the follow button promises it only then. */
+    val headingKnown: Flow<Boolean> =
+        combine(mutablePosition, heading) { fix, _ -> fix != null && headingFor(fix) != null }.distinctUntilChanged()
 
     @Volatile
     private var latestFix: LocationFix? = null

@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -899,15 +900,17 @@ private fun MapContent(
     LaunchedEffect(container.navigationStartNotices) {
         container.navigationStartNotices.notices.collect { permissionNotice = true }
     }
-    var locationOffNotice by remember { mutableStateOf(false) }
-    if (locationOffNotice) {
-        LaunchedEffect(Unit) {
+    var locationOffNotice by remember { mutableStateOf<LocationOffNotice?>(null) }
+    // Each request is a new object, so a second tap shows the notice for its full time again.
+    LaunchedEffect(locationOffNotice) {
+        if (locationOffNotice != null) {
             delay(LOCATION_OFF_NOTICE_MILLIS)
-            locationOffNotice = false
+            locationOffNotice = null
         }
     }
     val scope = rememberCoroutineScope()
     val cameraMode by container.locationController.mode.collectAsState()
+    val headingKnown by container.cameraModes.headingKnown.collectAsState(false)
     val density = LocalDensity.current
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val markerOffset = container.positionOffset
@@ -1011,11 +1014,11 @@ private fun MapContent(
     // The bar's buttons and labels are built from the layout, the mode and the
     // strings, so a camera frame, a fix or a banner does not rebuild them.
     val controlBarButtons =
-        remember(layout, context, cameraMode) {
+        remember(layout, context, cameraMode, headingKnown) {
             // The slider replaces the placed zoom pair. The commands stay in the
             // layout catalog and the quick-access choices; only their drawn
             // buttons give way to the pill.
-            layoutControlButtons(layout.slots, context, cameraMode).map { button ->
+            layoutControlButtons(layout.slots, context, cameraMode, headingKnown).map { button ->
                 if (button?.id == MapControlCommands.ZOOM_IN || button?.id == MapControlCommands.ZOOM_OUT) null else button
             }
         }
@@ -1564,11 +1567,11 @@ private fun MapContent(
     val locationOn by rememberLocationOn(context)
     LaunchedEffect(locationOn) {
         if (locationOn) {
-            locationOffNotice = false
+            locationOffNotice = null
         } else if (navigationActive) {
-            locationOffNotice = true
+            locationOffNotice = LocationOffNotice(R.string.location_off_message)
         } else if (container.locationController.mode.value != CameraMode.Free) {
-            locationOffNotice = true
+            locationOffNotice = LocationOffNotice(R.string.location_off_message)
             container.cameraModes.free().onFailure { error -> Log.w(TAG, "following not stopped: $error") }
         }
     }
@@ -1577,7 +1580,7 @@ private fun MapContent(
     // a second action.
     val planStart: () -> Unit = start@{
         if (!isLocationOn(context)) {
-            locationOffNotice = true
+            locationOffNotice = LocationOffNotice(R.string.location_off_start_message)
             return@start
         }
         scope.launch {
@@ -2014,7 +2017,7 @@ private fun MapContent(
             val dispatchMapButton: (CommandId, JsonObject) -> Unit = dispatch@{ id, params ->
                 // The follow button would claim a position that Android never gives.
                 if (id == MapControlCommands.FOLLOW && cameraMode == CameraMode.Free && !isLocationOn(context)) {
-                    locationOffNotice = true
+                    locationOffNotice = LocationOffNotice(R.string.location_off_message)
                     return@dispatch
                 }
                 dispatchLayoutButton(
@@ -2065,7 +2068,7 @@ private fun MapContent(
                 layers = layersButton,
             )
             MapQuickAccessButton(
-                button = layout.quickAccess?.let { binding -> controlButton(binding.command, context, cameraMode) },
+                button = layout.quickAccess?.let { binding -> controlButton(binding.command, context, cameraMode, headingKnown) },
                 isEditing = isEditing,
                 emptyDescription = stringResource(ShellStrings.string.map_layout_quick_access_description),
                 onClick = {
@@ -2862,7 +2865,7 @@ private fun MapContent(
                 onSelect = { start -> followSheet = openFollowSheet.copy(selected = start) },
                 onStart = start@{
                     if (!isLocationOn(context)) {
-                        locationOffNotice = true
+                        locationOffNotice = LocationOffNotice(R.string.location_off_start_message)
                         return@start
                     }
                     scope.launch {
@@ -3422,18 +3425,18 @@ private fun MapContent(
                 onCancel = { container.trackShare.cancel() },
             )
         }
-        if (locationOffNotice && !permissionNotice) {
+        locationOffNotice?.takeIf { !permissionNotice }?.let { notice ->
             LocationNotice(
                 colors = windowColors,
                 title = stringResource(R.string.location_off_title),
-                message = stringResource(R.string.location_off_message),
+                message = stringResource(notice.message),
                 onOpenSettings = {
                     try {
                         context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
                     } catch (error: ActivityNotFoundException) {
                         Log.w(TAG, "location settings unavailable: ${error.javaClass.simpleName}")
                     }
-                    locationOffNotice = false
+                    locationOffNotice = null
                 },
                 modifier =
                     Modifier
@@ -4090,9 +4093,11 @@ private fun NavigationOverlay(
                 guidancePanel(GuidanceInput(route, along, status, units), strings)
             }
         }
+    val locationOn by rememberLocationOn(LocalContext.current)
     val navigationScreen =
         remember(
             active,
+            locationOn,
             guidance,
             strings,
             units,
@@ -4121,6 +4126,7 @@ private fun NavigationOverlay(
                     viaLabels = if (fixture == null) vias else emptyList(),
                     nextStopName = fixture?.nextStopName,
                     signalLost = fixture?.signalLost ?: navigationAlerts.signalLost,
+                    locationOff = fixture == null && !locationOn,
                     camera = cameraSettings,
                     alertSettings = alertSettings,
                     units = units,
@@ -4357,6 +4363,7 @@ internal fun controlButton(
     id: CommandId,
     context: Context,
     mode: CameraMode,
+    headingKnown: Boolean,
 ): ControlButton? =
     when (id) {
         MapControlCommands.ZOOM_IN -> {
@@ -4387,7 +4394,7 @@ internal fun controlButton(
         }
 
         MapControlCommands.FOLLOW -> {
-            followButton(id, context, mode)
+            followButton(id, context, mode, headingKnown)
         }
 
         MapControlCommands.ROUTE_PLANNER -> {
@@ -4426,6 +4433,7 @@ private fun followButton(
     id: CommandId,
     context: Context,
     mode: CameraMode,
+    headingKnown: Boolean,
 ): ControlButton =
     when (mode) {
         CameraMode.Free -> {
@@ -4441,7 +4449,10 @@ private fun followButton(
             ControlButton(
                 id = id,
                 label = context.getString(R.string.control_follow_label_follow),
-                contentDescription = context.getString(R.string.control_follow_description_follow),
+                contentDescription =
+                    context.getString(
+                        if (headingKnown) R.string.control_follow_description_follow else R.string.control_follow_description_follow_only,
+                    ),
                 icon = ControlIcon.Locate,
                 active = true,
             )
@@ -5012,15 +5023,22 @@ private fun LocationNotice(
         )
         BasicText(
             text = stringResource(R.string.nav_permission_open_settings),
-            style = TextStyle(color = colors.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold),
             modifier =
                 Modifier
+                    .background(colors.soft, RoundedCornerShape((MapControlMetrics.TAP_TARGET_DP / 2).dp))
                     .clickable(role = Role.Button, onClick = onOpenSettings)
                     .heightIn(min = MapControlMetrics.TAP_TARGET_DP.dp)
+                    .padding(horizontal = 16.dp)
                     .wrapContentHeight(),
         )
     }
 }
+
+/** One request to say that the phone's location is off, with what it is needed for. */
+private class LocationOffNotice(
+    @param:StringRes val message: Int,
+)
 
 /** Follows the phone's location switch while the screen is up. */
 @Composable

@@ -171,6 +171,7 @@ object NavigationScreenStrings {
     const val PAUSED_STRIP = "nav_screen_paused_strip"
     const val ARRIVED = "nav_screen_arrived"
     const val LAST_TURN = "nav_screen_last_turn"
+    const val LOCATION_OFF = "nav_screen_location_off"
     const val ALERT_IN = "nav_screen_alert_in"
     const val ALERT_NO_FIX = "nav_screen_alert_no_fix"
     const val ALERT_FROM_HERE = "nav_screen_alert_from_here"

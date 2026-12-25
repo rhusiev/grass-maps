@@ -50,6 +50,8 @@ internal data class NavigationScreenInput(
     /** A fixed name for the debug fixture; the live path derives it from [viaLabels]. */
     val nextStopName: String? = null,
     val signalLost: Boolean = false,
+    /** The phone's own location switch: with it off no fix can come. */
+    val locationOff: Boolean = false,
     val camera: NavigationCameraSettings = NavigationCameraSettings(),
     val alertSettings: AlertSettings = AlertSettings.ALL_OFF,
     val units: UnitSystem = UnitSystem.Metric,
@@ -96,7 +98,14 @@ internal fun navigationScreenState(
     val destination = input.destination ?: strings.resolve(NavigationScreenStrings.DESTINATION)
     val next = input.panel?.entries?.firstOrNull { it.field == GuidancePanelField.NextTurn }
     val second = input.panel?.entries?.firstOrNull { it.field == GuidancePanelField.SecondTurn }
-    val speed = if (status == NavigationScreenStatus.Paused || input.signalLost) null else input.speedCurrentMetersPerSecond
+    val speed =
+        if (status == NavigationScreenStatus.Paused || input.signalLost ||
+            input.locationOff
+        ) {
+            null
+        } else {
+            input.speedCurrentMetersPerSecond
+        }
     return NavigationScreenState(
         status = status,
         turn = turnCard(input, status, next, second, destination, strings, locale),
@@ -211,8 +220,13 @@ private fun turnCard(
                 arrow = arrow,
                 thenStreet = second?.let { it.streetName ?: it.title },
                 thenArrow = second?.let { turnArrow(it.maneuver, it.title) },
-                strip = if (input.signalLost) strings.resolve(NavigationScreenStrings.LAST_TURN) else null,
-                dimmed = input.signalLost,
+                strip =
+                    when {
+                        input.locationOff -> strings.resolve(NavigationScreenStrings.LOCATION_OFF)
+                        input.signalLost -> strings.resolve(NavigationScreenStrings.LAST_TURN)
+                        else -> null
+                    },
+                dimmed = input.signalLost || input.locationOff,
                 spokenInstruction = next?.title ?: fallback?.text,
             )
         }

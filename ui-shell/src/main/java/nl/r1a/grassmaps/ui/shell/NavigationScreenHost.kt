@@ -629,8 +629,8 @@ private fun TripSheet(
                         },
                     ),
                 icon = if (NavigationControl.Resume in controls) ShellIcons.Play else ShellIcons.Pause,
-                background = colors.soft,
-                ink = colors.ink,
+                background = if (NavigationControl.Resume in controls) colors.accent else colors.soft,
+                ink = if (NavigationControl.Resume in controls) colors.onAccent else colors.ink,
                 onClick = if (NavigationControl.Resume in controls) onResume else onPause,
                 modifier = Modifier.weight(1f).heightIn(min = 50.dp),
             )

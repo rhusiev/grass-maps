@@ -29,7 +29,8 @@
     <string name="control_follow_label_free">П</string>
     <string name="control_follow_description_free">Стежити за позицією</string>
     <string name="control_follow_label_follow">С</string>
-    <string name="control_follow_description_follow">Стеження за позицією. Натисніть, щоб орієнтувати за курсом або припинити стеження.</string>
+    <string name="control_follow_description_follow">Стеження за позицією. Натисніть для орієнтації за курсом.</string>
+    <string name="control_follow_description_follow_only">Стеження за позицією. Натисніть, щоб припинити.</string>
     <string name="control_follow_label_heading">К</string>
     <string name="control_follow_description_heading">Орієнтація за курсом. Натисніть, щоб припинити стеження.</string>
     <string name="location_permission_denied">Місцеположення вимкнено. Grass Maps потрібне воно лише для того, щоб показати, де ви. Увімкніть його для Grass Maps у налаштуваннях Android.</string>
@@ -270,6 +271,7 @@
     <string name="nav_notification_stop">Зупинити</string>
     <string name="location_off_title">Місцеположення вимкнено</string>
     <string name="location_off_message">Увімкніть місцеположення в налаштуваннях Android, щоб бачити, де ви.</string>
+    <string name="location_off_start_message">Увімкніть місцеположення в налаштуваннях Android, щоб почати.</string>
     <string name="nav_permission_notice_title">Не вдалося запустити навігацію</string>
     <string name="nav_permission_required_message">Для навігації потрібен дозвіл на місцеположення. Дозвольте місцеположення для Grass Maps у налаштуваннях Android, а потім спробуйте знову.</string>
     <string name="nav_permission_open_settings">Відкрити налаштування</string>

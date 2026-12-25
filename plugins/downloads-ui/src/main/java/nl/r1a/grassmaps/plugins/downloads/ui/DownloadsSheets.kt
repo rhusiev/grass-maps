@@ -153,6 +153,7 @@ internal fun RegionSheet(
     actions: RowActions,
     onClose: () -> Unit,
     onRemove: (String) -> Unit,
+    onAllowDownloads: () -> Unit,
 ) {
     DownloadsSheet(
         title = regionTitle(row, actions.preferUkrainian),
@@ -161,6 +162,10 @@ internal fun RegionSheet(
         footer = { RegionSheetActions(row, actions, onRemove) },
     ) {
         RowState(row)
+        // The map's own Download button opens this sheet, so what holds the download back is said and switched here.
+        if (!actions.canDownload && row.offered && row.status != DownloadRowStatus.INSTALLED) {
+            DownloadsSwitchRow(checked = false, hasMaps = actions.hasMaps, onCheckedChange = { onAllowDownloads() })
+        }
         row.parts.forEach { part -> PartRow(part, installable = row.isInstalled, actions = actions) }
         DownloadsScreen.licenceNotices(row).forEach { notice -> BodyText(notice) }
     }

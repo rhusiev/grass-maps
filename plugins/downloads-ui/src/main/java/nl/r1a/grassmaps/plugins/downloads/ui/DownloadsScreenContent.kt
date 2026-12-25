@@ -160,6 +160,7 @@ fun DownloadsScreenContent(
                     actions = actions,
                     onClose = onCloseSheet,
                     onRemove = onRemove,
+                    onAllowDownloads = { onSetDownloadsEnabled(true) },
                 )
             }
         }
@@ -176,6 +177,8 @@ internal class RowActions(
 ) {
     /** A transfer can start only while the privacy switch lets the app reach the server. */
     val canDownload: Boolean get() = state.downloadsEnabled
+
+    val hasMaps: Boolean get() = state.installedRows.isNotEmpty()
 }
 
 /** The space left and how the maps stay current; the server's address lives in the settings. */

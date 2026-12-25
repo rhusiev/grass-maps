@@ -48,6 +48,7 @@
     <string name="map_loading">Завантаження мапи…</string>
     <string name="map_no_data">На цьому телефоні ще немає мапи. Завантажте одну область, і вона працюватиме без з’єднання</string>
     <string name="map_no_oblast">%1$s: мапи на цьому телефоні ще немає</string>
+    <string name="map_no_oblast_download_size">Завантажити %1$d МБ</string>
     <string name="map_no_oblast_download">Завантажити</string>
     <string name="map_no_place">На цьому телефоні немає докладної мапи цього місця</string>
     <string name="map_no_data_download">Завантажити мапи</string>

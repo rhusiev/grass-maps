@@ -286,6 +286,34 @@ class DownloadsUiPluginTest {
         }
 
     @Test
+    fun aRegionAskedForBeforeTheCatalogueLoadsOpensWhenItArrives() =
+        runBlocking {
+            val access = FakeDownloadsAccess()
+            val context = context(access)
+            DownloadsUiPlugin().activate(context)
+            access.catalog = CatalogTestData.real()
+
+            val waiting = stateOf(context.command(DownloadsUiContract.selectRegion).invokeRaw(json("region" to CatalogFixture.LVIV)))
+            assertNull(waiting.selectedRegion)
+            val opened = stateOf(context.command(DownloadsUiContract.refresh).invokeRaw(JsonObject(emptyMap())))
+            assertEquals(CatalogFixture.LVIV, opened.selectedRegion)
+        }
+
+    @Test
+    fun aRegionClosedBeforeTheCatalogueLoadsStaysClosed() =
+        runBlocking {
+            val access = FakeDownloadsAccess()
+            val context = context(access)
+            DownloadsUiPlugin().activate(context)
+            access.catalog = CatalogTestData.real()
+
+            context.command(DownloadsUiContract.selectRegion).invokeRaw(json("region" to CatalogFixture.LVIV))
+            context.command(DownloadsUiContract.selectRegion).invokeRaw(json("region" to ""))
+            val loaded = stateOf(context.command(DownloadsUiContract.refresh).invokeRaw(JsonObject(emptyMap())))
+            assertNull(loaded.selectedRegion)
+        }
+
+    @Test
     fun searchFiltersTheRegionsByEitherNameAndAnEmptyQueryClearsIt() =
         runBlocking {
             val access = FakeDownloadsAccess()

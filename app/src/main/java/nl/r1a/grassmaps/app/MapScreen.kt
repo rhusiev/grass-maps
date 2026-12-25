@@ -4415,13 +4415,34 @@ private fun UncoveredPlaceCard(
             }.distinctUntilChanged().flowOn(Dispatchers.Default).collect { value = it }
         }
     val shown = place ?: return
+    val bytes by
+        produceState<Long?>(initialValue = null, container, shown.region) {
+            container.regionStore
+                ?.data
+                ?.map { data ->
+                    data.catalog
+                        ?.regions
+                        ?.firstOrNull { it.id == shown.region }
+                        ?.bytes
+                }?.collect { size -> value = size }
+        }
     val name =
         shown.region?.let { region ->
             OblastNames.of(region)?.let { if (LocalConfiguration.current.locales[0].language == "uk") it.uk else it.en }
         }
     EmptyMapCard(
         text = if (name != null) stringResource(R.string.map_no_oblast, name) else stringResource(R.string.map_no_place),
-        button = stringResource(if (name != null) R.string.map_no_oblast_download else R.string.map_no_data_download),
+        button =
+            when {
+                name == null -> {
+                    stringResource(R.string.map_no_data_download)
+                }
+
+                else -> {
+                    bytes?.let { stringResource(R.string.map_no_oblast_download_size, (it / BYTES_PER_MB).roundToInt()) }
+                        ?: stringResource(R.string.map_no_oblast_download)
+                }
+            },
         onDownload = {
             DownloadsScreenSession.show()
             shown.region?.let { region ->
@@ -4989,3 +5010,5 @@ private fun Activity.restoreStatusBar() {
     window.statusBarColor = android.graphics.Color.BLACK
     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
 }
+
+private const val BYTES_PER_MB = 1_000_000.0

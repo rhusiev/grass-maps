@@ -147,7 +147,9 @@ class DownloadsUiSession(
         val data = access.data.value
         val detected = DownloadsScreen.detectRegion(data.catalog, lastFix)
         val state = DownloadsScreen.state(data, selectedRegion, detected, query, access.downloadsEnabled)
-        if (state.selectedRegion == null) {
+        // Before the catalogue loads a region has no row yet: its sheet opens
+        // when the row arrives, for example after downloads are switched on.
+        if (state.selectedRegion == null && data.catalog != null) {
             selectedRegion = null
         }
         current.value = state

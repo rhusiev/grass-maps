@@ -29,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -359,7 +358,6 @@ private fun ButtonTile(
                 .height(TILE_HEIGHT_DP.dp)
                 .clip(shape)
                 .background(colors.soft, shape)
-                .alpha(if (item.shown) SHOWN_ALPHA else 1f)
                 .clickable(role = Role.Button) { onItem(item) }
                 .semantics {
                     contentDescription =
@@ -426,7 +424,6 @@ private fun WidgetChip(
                 .clip(shape)
                 .background(colors.soft, shape)
                 .chipOutline(colors, shape)
-                .alpha(if (item.shown) SHOWN_ALPHA else 1f)
                 .clickable(role = Role.Button) { onItem(item) }
                 .semantics {
                     contentDescription =
@@ -624,7 +621,6 @@ private const val TILE_PADDING_DP = 6
 private const val TILE_VERTICAL_PADDING_DP = 5
 private const val TILE_FONT_SP = 11.5f
 private const val TILE_NOTE_SP = 9.5f
-private const val SHOWN_ALPHA = 0.45f
 private const val CHIP_HEIGHT_DP = 48
 private const val CHIP_PADDING_DP = 10
 private const val CHIP_FONT_SP = 12f

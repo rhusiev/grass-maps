@@ -186,7 +186,7 @@ private fun WidgetCellView(
     Row(
         modifier =
             Modifier
-                .glass(LocalShellColors.current)
+                .cellSurface(LocalShellColors.current, isEditing)
                 .semantics(mergeDescendants = true) {
                     contentDescription = description
                     if (moveActions.isNotEmpty()) {
@@ -203,7 +203,8 @@ private fun WidgetCellView(
             GridButton(ShellIcons.ChevronLeft, labels.moveEarlier(cell.title), canMoveEarlier) { onMove(-1) }
         }
         Column {
-            cell.lines.forEach { line -> WidgetLineView(line) }
+            // A widget without a value now, such as the selected point, still needs a name to be edited by.
+            cell.lines.ifEmpty { listOf(WidgetLine(value = cell.title)) }.forEach { line -> WidgetLineView(line) }
         }
         if (isEditing) {
             GridButton(ShellIcons.ChevronRight, labels.moveLater(cell.title), canMoveLater) { onMove(1) }
@@ -248,10 +249,14 @@ private fun GridButton(
     }
 }
 
-private fun Modifier.glass(colors: ShellColors): Modifier =
+/** Glass over the map. The large cells of the edit mode are opaque, because their own shadow shows through glass. */
+private fun Modifier.cellSurface(
+    colors: ShellColors,
+    isEditing: Boolean,
+): Modifier =
     this
         .floatingSurface(colors, RoundedCornerShape(GRID_CORNER_DP.dp))
-        .background(colors.glass, RoundedCornerShape(GRID_CORNER_DP.dp))
+        .background(if (isEditing) colors.surface else colors.glass, RoundedCornerShape(GRID_CORNER_DP.dp))
 
 private const val GRID_GAP_DP = 6
 

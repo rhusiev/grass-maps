@@ -162,7 +162,9 @@ private const val LEGEND_FONT_SP = 12
 private const val LEGEND_SWATCH_DP = 11
 private const val LEGEND_HOLE_DP = 7
 private const val LEGEND_SWATCH_CORNER_DP = 3
-private const val LARGE_FONT_SCALE = 1.3f
+
+/** Above this a word beside another column breaks in the middle. */
+internal const val LARGE_FONT_SCALE = 1.3f
 private const val NEAR_STROKE_PX = 4f
 private const val BORDER_STROKE_PX = 1.5f
 private const val SELECTED_STROKE_PX = 4f

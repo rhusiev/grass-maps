@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -373,6 +374,9 @@ private fun RegionRow(
     row: DownloadRow,
     actions: RowActions,
 ) {
+    // At a large font a word at the end leaves both columns too narrow for
+    // one whole word, so it moves under the title. The icon button stays.
+    val endBelow = row.endsWithWord && LocalDensity.current.fontScale > LARGE_FONT_SCALE
     ListRow(
         icon = rowIcon(row),
         tint = rowTint(row),
@@ -381,13 +385,29 @@ private fun RegionRow(
         onClick = { actions.onOpen(row.region) },
         body = {
             RowState(row)
+            if (endBelow) {
+                RowEnd(row, actions)
+            }
             if (row.isInstalled) {
                 InstalledPartPills(row.parts)
             }
         },
-        end = { RowEnd(row, actions) },
+        end = {
+            if (!endBelow) {
+                RowEnd(row, actions)
+            }
+        },
     )
 }
+
+/** Whether [RowEnd] shows a word and not an icon button. */
+private val DownloadRow.endsWithWord: Boolean
+    get() =
+        transfer == null &&
+            when (status) {
+                DownloadRowStatus.INSTALLED, DownloadRowStatus.UPDATE_AVAILABLE, DownloadRowStatus.FAILED -> true
+                DownloadRowStatus.AVAILABLE, DownloadRowStatus.DOWNLOADING -> false
+            }
 
 /** The world package has one name everywhere, whatever the server's list calls it. */
 @Composable
@@ -514,7 +534,6 @@ private fun UpToDate(text: String) {
     BasicText(
         text = text,
         style = TextStyle(color = LocalShellColors.current.accent, fontSize = BODY_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
-        modifier = Modifier.widthIn(max = STATUS_MAX_WIDTH_DP.dp),
     )
 }
 
@@ -586,4 +605,3 @@ internal const val ROW_TITLE_FONT_SP = 15
 private const val MAX_WIDTH_DP = 720
 private const val BAR_MARGIN_DP = 12
 private const val PILL_GAP_DP = 6
-private const val STATUS_MAX_WIDTH_DP = 120

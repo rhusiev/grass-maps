@@ -101,7 +101,10 @@ class AlertHost(
         setEnabled(kind, false)
     }
 
-    /** Sets the switch that owns [kind]. */
+    /**
+     * Sets the switch that owns [kind]. Switching an alert on while every channel
+     * is off also turns the banner on, or the alert would never be noticed.
+     */
     fun setEnabled(
         kind: AlertKind,
         enabled: Boolean,
@@ -113,6 +116,9 @@ class AlertHost(
                 value
             }
         onSettingsChanged(next)
+        if (enabled && channels.value.enabled.isEmpty()) {
+            setChannel(AlertChannel.Banner, true)
+        }
     }
 
     /** Turns one output channel on or off. */

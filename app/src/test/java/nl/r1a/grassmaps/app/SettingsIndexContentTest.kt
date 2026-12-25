@@ -28,6 +28,7 @@ class SettingsIndexContentTest {
                 "settings.index.row.profiles" to "PROFILES",
                 "settings.index.row.language" to "APPEARANCE",
                 "settings.index.row.appearance" to "APPEARANCE",
+                "settings.index.row.alerts" to "ALERTS",
                 "settings.index.row.tracks" to "TRACKS",
                 "settings.index.row.plugins" to "PLUGINS",
                 "settings.index.row.downloads" to "DOWNLOADS",
@@ -42,6 +43,7 @@ class SettingsIndexContentTest {
     fun rowsSitInTheCanonsTwoGroups() {
         assertEquals(
             listOf(
+                SettingsIndexGroup.USE,
                 SettingsIndexGroup.USE,
                 SettingsIndexGroup.USE,
                 SettingsIndexGroup.USE,
@@ -87,6 +89,7 @@ class SettingsIndexContentTest {
         for ((target, show, host) in listOf(
             Triple("TRACKS", "TrackLibraryScreen.show()", "TrackLibraryHost("),
             Triple("PLUGINS", "PluginManagerScreenSession.show()", "PluginManagerScreen("),
+            Triple("ALERTS", "alertsPageVisible = true", "AlertsScreenHost("),
             Triple("BACKUP", "BackupScreenSession.show()", "BackupScreenHost("),
         )) {
             assertTrue("MapScreen wires $target", map.contains("SettingsIndexTarget.$target -> $show"))

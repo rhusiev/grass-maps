@@ -117,6 +117,7 @@ private fun indexIcon(row: SettingsIndexRow): ImageVector =
         SettingsIndexTarget.DOWNLOADS -> ShellIcons.Download
         SettingsIndexTarget.SAVED -> ShellIcons.Star
         SettingsIndexTarget.TRACKS -> ShellIcons.Track
+        SettingsIndexTarget.ALERTS -> ShellIcons.Bell
         SettingsIndexTarget.PLUGINS -> ShellIcons.Plugins
         SettingsIndexTarget.BACKUP -> ShellIcons.File
     }
@@ -131,7 +132,7 @@ private fun indexTint(
         SettingsIndexTarget.DOWNLOADS -> colors.accent
         SettingsIndexTarget.SAVED -> colors.amberIcon
         SettingsIndexTarget.TRACKS -> colors.profiles.hike
-        SettingsIndexTarget.APPEARANCE, SettingsIndexTarget.PLUGINS, SettingsIndexTarget.BACKUP -> colors.muted
+        SettingsIndexTarget.APPEARANCE, SettingsIndexTarget.ALERTS, SettingsIndexTarget.PLUGINS, SettingsIndexTarget.BACKUP -> colors.muted
     }
 
 private const val HORIZONTAL_DP = 16

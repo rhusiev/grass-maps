@@ -1442,7 +1442,9 @@ private fun MapContent(
                 camera = surface.host.camera,
             ) { sheetPx ->
                 val cardPx = statusBarPx + with(density) { ROUTE_CARD_TOP_DP.dp.roundToPx() } + (routeCardHeightPx ?: 0)
-                with(density) { surface.host.fitBounds(bounds, sheetPx.toDp().value, cardPx.toDp().value) }
+                // The widgets move below the card, and the route's end must not hide under them.
+                val topPx = maxOf(cardPx, widgetsBottomPx)
+                with(density) { surface.host.fitBounds(bounds, sheetPx.toDp().value, topPx.toDp().value) }
                     .onFailure { error -> Log.w(TAG, "route not fitted: $error") }
             }
         }
@@ -2741,6 +2743,28 @@ private fun MapContent(
                 dark = dark,
             )
         }
+        // Compose the index before its destinations so Back returns to it.
+        if (settingsIndexVisible && !navigationActive) {
+            BackHandler { SettingsIndexSession.hide() }
+            SettingsIndexHost(
+                content = settingsIndexPage,
+                dark = dark,
+                onBack = SettingsIndexSession::hide,
+                onOpen = { target ->
+                    when (target) {
+                        SettingsIndexTarget.PROFILES -> ProfilesScreenSession.show()
+                        SettingsIndexTarget.APPEARANCE -> ScreenSettingsSession.show()
+                        SettingsIndexTarget.DOWNLOADS -> DownloadsScreenSession.show()
+                        SettingsIndexTarget.SAVED -> FavouritesListsSession.show()
+                        SettingsIndexTarget.TRACKS -> TrackLibraryScreen.show()
+                        SettingsIndexTarget.ALERTS -> alertsPageVisible = true
+                        SettingsIndexTarget.PLUGINS -> PluginManagerScreenSession.show()
+                        SettingsIndexTarget.BACKUP -> BackupScreenSession.show()
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         if (alertsPageVisible) {
             BackHandler { alertsPageVisible = false }
             AlertsScreenHost(
@@ -2764,30 +2788,10 @@ private fun MapContent(
                     container.alertSettings.setActive(
                         current.copy(
                             settings = current.settings.with(AlertKind.Poi, kinds.isNotEmpty()),
+                            channels = if (enabled) current.channels.orBanner() else current.channels,
                             poiKinds = kinds,
                         ),
                     )
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        // Compose the index before its destinations so Back returns to it.
-        if (settingsIndexVisible && !navigationActive) {
-            BackHandler { SettingsIndexSession.hide() }
-            SettingsIndexHost(
-                content = settingsIndexPage,
-                dark = dark,
-                onBack = SettingsIndexSession::hide,
-                onOpen = { target ->
-                    when (target) {
-                        SettingsIndexTarget.PROFILES -> ProfilesScreenSession.show()
-                        SettingsIndexTarget.APPEARANCE -> ScreenSettingsSession.show()
-                        SettingsIndexTarget.DOWNLOADS -> DownloadsScreenSession.show()
-                        SettingsIndexTarget.SAVED -> FavouritesListsSession.show()
-                        SettingsIndexTarget.TRACKS -> TrackLibraryScreen.show()
-                        SettingsIndexTarget.PLUGINS -> PluginManagerScreenSession.show()
-                        SettingsIndexTarget.BACKUP -> BackupScreenSession.show()
-                    }
                 },
                 modifier = Modifier.fillMaxSize(),
             )

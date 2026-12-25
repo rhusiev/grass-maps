@@ -45,6 +45,9 @@ data class AlertChannels(
             AlertChannel.Vibration -> copy(vibration = enabled)
         }
 
+    /** These channels, or the banner when none is on: an alert someone switches on has to reach them. */
+    fun orBanner(): AlertChannels = if (enabled.isEmpty()) copy(banner = true) else this
+
     /** The channels that are on, in the settings page's order. */
     val enabled: List<AlertChannel>
         get() = AlertChannel.entries.filter(::isEnabled)

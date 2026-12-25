@@ -495,6 +495,24 @@ class AlertHostTest {
         assertTrue(reported.last().banner)
     }
 
+    @Test
+    fun theFirstAlertSwitchedOnTurnsTheBannerOnWhenEveryChannelIsOff() {
+        val reported = mutableListOf<AlertChannels>()
+        val host = AlertHost(initialChannels = AlertChannels.ALL_OFF, onChannelsChanged = { value -> reported += value })
+
+        host.disable(AlertKind.Arrived)
+        assertEquals(AlertChannels.ALL_OFF, host.channels.value)
+
+        host.setEnabled(AlertKind.Arrived, true)
+        assertEquals(AlertChannels(banner = true), host.channels.value)
+        assertEquals(listOf(AlertChannels(banner = true)), reported)
+
+        host.setChannel(AlertChannel.Sound, true)
+        host.setChannel(AlertChannel.Banner, false)
+        host.setEnabled(AlertKind.OffRoute, true)
+        assertEquals("a chosen channel is not overruled", AlertChannels(sound = true), host.channels.value)
+    }
+
     private fun fix(timeMillis: Long): LocationFix =
         LocationFix(
             position = GeoPoint(latitude = 49.84, longitude = 24.03),

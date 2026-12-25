@@ -370,6 +370,7 @@
     <string name="settings.index.row.downloads">Завантаження мап</string>
     <string name="settings.index.row.saved">Збережене</string>
     <string name="settings.index.row.tracks">Треки</string>
+    <string name="settings.index.row.alerts">Сповіщення</string>
     <string name="settings.index.row.plugins">Плагіни</string>
     <string name="settings.index.row.backup">Резервна копія</string>
     <string name="settings.index.summary.profiles">Пішки, Велосипед, Похід і ваші власні</string>
@@ -378,6 +379,7 @@
     <string name="settings.index.summary.downloads">Області, оновлення та сервер мап</string>
     <string name="settings.index.summary.saved">Місця у групах, на мапі чи приховані</string>
     <string name="settings.index.summary.tracks">Імпорт, перегляд і надсилання треків GPX</string>
+    <string name="settings.index.summary.alerts">Схід з маршруту, переїзди, місця дорогою</string>
     <string name="settings.index.summary.plugins">Увімкнути чи вимкнути частини застосунку</string>
     <string name="settings.index.summary.backup">Зберегти все в один файл або відновити</string>
     <string name="settings.index.search">Пошук налаштувань</string>

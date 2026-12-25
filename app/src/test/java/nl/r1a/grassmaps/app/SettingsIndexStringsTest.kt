@@ -19,7 +19,7 @@ class SettingsIndexStringsTest {
     @Test
     fun bothLocalesHaveTheSameIndexRowCount() {
         assertEquals("locale row counts match", indexRowCount(ENGLISH), indexRowCount(UKRAINIAN))
-        assertEquals("eight index rows", 8, indexRowCount(ENGLISH))
+        assertEquals("nine index rows", 9, indexRowCount(ENGLISH))
     }
 
     @Test

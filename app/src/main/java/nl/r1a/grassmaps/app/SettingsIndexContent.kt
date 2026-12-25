@@ -16,6 +16,7 @@ internal const val SETTINGS_INDEX_APPEARANCE_KEY = "settings.index.row.appearanc
 internal const val SETTINGS_INDEX_DOWNLOADS_KEY = "settings.index.row.downloads"
 internal const val SETTINGS_INDEX_SAVED_KEY = "settings.index.row.saved"
 internal const val SETTINGS_INDEX_TRACKS_KEY = "settings.index.row.tracks"
+internal const val SETTINGS_INDEX_ALERTS_KEY = "settings.index.row.alerts"
 internal const val SETTINGS_INDEX_PLUGINS_KEY = "settings.index.row.plugins"
 internal const val SETTINGS_INDEX_BACKUP_KEY = "settings.index.row.backup"
 
@@ -28,6 +29,7 @@ private val SUMMARY_KEYS =
         SETTINGS_INDEX_DOWNLOADS_KEY to "settings.index.summary.downloads",
         SETTINGS_INDEX_SAVED_KEY to "settings.index.summary.saved",
         SETTINGS_INDEX_TRACKS_KEY to "settings.index.summary.tracks",
+        SETTINGS_INDEX_ALERTS_KEY to "settings.index.summary.alerts",
         SETTINGS_INDEX_PLUGINS_KEY to "settings.index.summary.plugins",
         SETTINGS_INDEX_BACKUP_KEY to "settings.index.summary.backup",
     )
@@ -44,6 +46,7 @@ internal enum class SettingsIndexTarget {
     DOWNLOADS,
     SAVED,
     TRACKS,
+    ALERTS,
     PLUGINS,
     BACKUP,
 }
@@ -105,6 +108,7 @@ internal fun settingsIndexContent(strings: Strings): SettingsIndexContent {
                 row(SETTINGS_INDEX_PROFILES_KEY, SettingsIndexGroup.USE, SettingsIndexTarget.PROFILES),
                 row(SETTINGS_INDEX_LANGUAGE_KEY, SettingsIndexGroup.USE, SettingsIndexTarget.APPEARANCE),
                 row(SETTINGS_INDEX_APPEARANCE_KEY, SettingsIndexGroup.USE, SettingsIndexTarget.APPEARANCE),
+                row(SETTINGS_INDEX_ALERTS_KEY, SettingsIndexGroup.USE, SettingsIndexTarget.ALERTS),
                 row(SETTINGS_INDEX_TRACKS_KEY, SettingsIndexGroup.USE, SettingsIndexTarget.TRACKS),
                 row(SETTINGS_INDEX_PLUGINS_KEY, SettingsIndexGroup.USE, SettingsIndexTarget.PLUGINS),
                 row(SETTINGS_INDEX_DOWNLOADS_KEY, SettingsIndexGroup.DATA_AND_PRIVACY, SettingsIndexTarget.DOWNLOADS),

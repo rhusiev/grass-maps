@@ -8,20 +8,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -41,26 +37,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LayerRowSpec
 import nl.r1a.grassmaps.plugin.ui.api.LayerStyleRow
+import nl.r1a.grassmaps.plugin.ui.api.ListChoiceChips
+import nl.r1a.grassmaps.plugin.ui.api.ListSectionLabel
+import nl.r1a.grassmaps.plugin.ui.api.ListSwitchRow
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
 import nl.r1a.grassmaps.plugin.ui.api.ShellColors
 import nl.r1a.grassmaps.plugin.ui.api.StyleSwatch
-import nl.r1a.grassmaps.plugin.ui.api.chipOutline
 import nl.r1a.grassmaps.plugin.ui.api.choiceOutline
 import nl.r1a.grassmaps.plugin.ui.api.dashedOutline
-import nl.r1a.grassmaps.plugin.ui.api.inkOn
 import nl.r1a.grassmaps.plugin.ui.api.switchOutline
 
-private const val BADGE_DP = 36
+private const val BADGE_DP = 38
 private const val BADGE_ICON_DP = 20
 private const val BADGE_TINT = 0.1f
-private const val SECTION_CORNER_DP = 8
 private const val SECTION_PADDING_DP = 12
 private const val ROW_GAP_DP = 6
 private const val LABEL_FONT_SP = 13
-private const val CONTROL_STROKE_DP = 2
-private const val SWITCH_WIDTH_DP = 38
-private const val SWITCH_HEIGHT_DP = 22
-private const val SWITCH_THUMB_DP = 16
 private const val RADIO_SIZE_DP = 20
 private const val RADIO_DOT_DP = 10
 private const val STYLE_TILE_MIN_WIDTH_DP = 76
@@ -140,7 +132,6 @@ fun LayerSection(
     title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = LocalShellColors.current
     Column(
         modifier =
             Modifier
@@ -148,7 +139,7 @@ fun LayerSection(
                 .padding(horizontal = SECTION_PADDING_DP.dp, vertical = ROW_GAP_DP.dp),
         verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
     ) {
-        if (title != null) LayerLabel(title, colors.muted)
+        if (title != null) ListSectionLabel(title)
         content()
     }
 }
@@ -163,61 +154,34 @@ fun LayerToggle(
     icon: Painter? = null,
     iconTint: Color = LocalShellColors.current.muted,
 ) {
-    val colors = LocalShellColors.current
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp)
-                .clip(RoundedCornerShape(SECTION_CORNER_DP.dp))
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-                .padding(ROW_GAP_DP.dp),
-        horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Box(
-                modifier = Modifier.size(BADGE_DP.dp).background(iconTint.copy(alpha = BADGE_TINT), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(BADGE_ICON_DP.dp),
-                    colorFilter = ColorFilter.tint(iconTint),
-                )
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            LayerLabel(label, colors.ink)
-            if (hint != null) LayerLabel(hint, colors.muted)
-        }
-        LayerSwitch(checked)
-    }
+    ListSwitchRow(
+        title = label,
+        checked = checked,
+        onChange = onChange,
+        detail = hint,
+        leading = icon?.let { painter -> { LayerBadge(painter, iconTint) } },
+    )
 }
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun LayerSwitch(checked: Boolean) {
-    val colors = LocalShellColors.current
+private fun LayerBadge(
+    icon: Painter,
+    tint: Color,
+) {
     Box(
-        modifier =
-            Modifier
-                .size(SWITCH_WIDTH_DP.dp, SWITCH_HEIGHT_DP.dp)
-                .background(if (checked) colors.accent else colors.soft, CircleShape)
-                .switchOutline(colors, checked, CircleShape),
+        modifier = Modifier.size(BADGE_DP.dp).background(tint.copy(alpha = BADGE_TINT), CircleShape),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier
-                .align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
-                .padding(horizontal = CONTROL_STROKE_DP.dp)
-                .size(SWITCH_THUMB_DP.dp)
-                .background(if (checked) colors.onAccent else colors.offSwitchKnob, CircleShape),
+        Image(
+            painter = icon,
+            contentDescription = null,
+            modifier = Modifier.size(BADGE_ICON_DP.dp),
+            colorFilter = ColorFilter.tint(tint),
         )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Suppress("ktlint:standard:function-naming")
 @Composable
 fun LayerMarkerShapeOptions(
@@ -226,32 +190,8 @@ fun LayerMarkerShapeOptions(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
-    val colors = LocalShellColors.current
-    val target = LayerRowSpec.RADIO_MIN_SIZE_DP.dp
-    LayerLabel(title, colors.muted)
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
-    ) {
-        labels.forEachIndexed { index, label ->
-            val selected = index == selectedIndex
-            val fill = if (selected) colors.selectedChip else colors.soft
-            Box(
-                modifier =
-                    Modifier
-                        .sizeIn(minWidth = target, minHeight = target)
-                        .clip(CircleShape)
-                        .background(fill)
-                        .chipOutline(colors, CircleShape, selection = if (selected) colors.selectedChip else null)
-                        .selectable(selected = selected, role = Role.RadioButton) { onSelect(index) }
-                        .padding(ROW_GAP_DP.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                LayerLabel(label, if (selected) inkOn(fill, colors) else colors.ink)
-            }
-        }
-    }
+    LayerLabel(title, LocalShellColors.current.muted)
+    ListChoiceChips(labels, selectedIndex, onSelect)
 }
 
 @Suppress("ktlint:standard:function-naming")
@@ -323,15 +263,35 @@ private fun RowScope.LayerStyleThumbnail(
     }
 }
 
+/** The land, park, main road and path of a map style, as its style file colours them. */
+internal class StylePreviewPalette(
+    val land: Color,
+    val park: Color,
+    val road: Color,
+    val path: Color,
+)
+
+internal fun stylePreviewPalette(
+    swatch: StyleSwatch,
+    dark: Boolean,
+): StylePreviewPalette =
+    when (swatch) {
+        StyleSwatch.MEADOW -> if (dark) MEADOW_DARK else MEADOW_LIGHT
+        StyleSwatch.TRAIL -> if (dark) TRAIL_DARK else TRAIL_LIGHT
+    }
+
+private val MEADOW_LIGHT = StylePreviewPalette(Color(0xFFEEEAE4), Color(0xFFC8E7B4), Color(0xFFF6B562), Color(0xFF7D7268))
+private val MEADOW_DARK = StylePreviewPalette(Color(0xFF161C26), Color(0xFF22392C), Color(0xFFA58058), Color(0xFF8E9AA6))
+private val TRAIL_LIGHT = StylePreviewPalette(Color(0xFFF3EEE8), Color(0xFFD4EEB4), Color(0xFFFF8FAA), Color(0xFF1F1A17))
+private val TRAIL_DARK = StylePreviewPalette(Color(0xFF10201F), Color(0xFF173A2E), Color(0xFFD97790), Color(0xFF9A9A9A))
+
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun StylePreview(
     row: LayerStyleRow,
     colors: ShellColors,
 ) {
-    // The app ships no preview artwork. The style's own token fills the park,
-    // and shell tokens draw the road and trail, so the preview follows the theme.
-    val park = if (row.swatch == StyleSwatch.MEADOW) colors.accent else colors.amber
+    val palette = stylePreviewPalette(row.swatch, colors.dark)
     Canvas(
         modifier =
             Modifier
@@ -339,19 +299,19 @@ private fun StylePreview(
                 .height(THUMB_HEIGHT_DP.dp)
                 .clip(RoundedCornerShape(TILE_CORNER_DP.dp)),
     ) {
-        drawRect(colors.soft)
+        drawRect(palette.land)
         drawRect(
-            color = park,
+            color = palette.park,
             topLeft = Offset(0f, size.height * PARK_TOP_FRACTION),
             size = Size(size.width * PARK_WIDTH_FRACTION, size.height * PARK_HEIGHT_FRACTION),
         )
         drawRect(
-            color = colors.offSwitchKnob,
+            color = palette.road,
             topLeft = Offset(size.width * ROAD_LEFT_FRACTION, 0f),
             size = Size(ROAD_WIDTH_DP.dp.toPx(), size.height),
         )
         drawLine(
-            color = colors.onAccent,
+            color = palette.path,
             start = Offset(size.width * TRAIL_START_X_FRACTION, size.height * TRAIL_START_Y_FRACTION),
             end = Offset(size.width * TRAIL_END_X_FRACTION, size.height * TRAIL_END_Y_FRACTION),
             strokeWidth = TRAIL_STROKE_DP.dp.toPx(),

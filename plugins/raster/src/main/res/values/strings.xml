@@ -1,24 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="plugin.map_raster.name">Online tiles</string>
+    <string name="plugin.map_raster.name">Online map</string>
     <string name="plugin.map_raster.description">Draws raster tiles from OpenStreetMap or a URL template the user adds.</string>
-    <string name="map_raster_panel_title">Online tiles</string>
-    <string name="map_raster_toggle">OpenStreetMap</string>
-    <string name="map_raster_on">On</string>
-    <string name="map_raster_off">Off</string>
+    <string name="map_raster_panel_title">Online map</string>
     <string name="map_raster_sends">The tile server sees which area you look at.</string>
-    <string name="map_raster_underlay">Underlay</string>
-    <string name="map_raster_overlay">Overlay</string>
+    <string name="map_raster_satellite">Satellite %1$d</string>
+    <string name="map_raster_custom">Custom</string>
     <string name="map_raster_transparency">Transparency</string>
-    <string name="map_raster_attribution">© OpenStreetMap contributors</string>
     <string name="map_raster_custom_hint">Tile URL template</string>
     <string name="map_raster_custom_use">Use</string>
+    <string name="map_raster_custom_rejected">This address returned no map tile. The previous source stays.</string>
     <string name="map_raster_custom_terms">A custom source is your responsibility and must allow its use.</string>
     <string name="map_raster_licence">License: %1$s</string>
     <string name="map_raster_licence_nc">Non-commercial license: do not use this imagery commercially.</string>
-    <string name="map_raster_online_only">This layer is online-only: it cannot be saved for offline use.</string>
     <string name="map_raster_areas_title">Offline areas</string>
-    <string name="map_raster_areas_none">No offline areas yet.</string>
     <string name="map_raster_areas_show">Show offline areas</string>
     <string name="map_raster_area_row">%1$d tiles, %2$s, zoom %3$d to %4$d</string>
     <string name="map_raster_area_delete">Delete</string>
@@ -34,7 +29,7 @@
     <string name="map_raster_area_progress">%1$d of %2$d tiles</string>
     <string name="map_raster_area_done">Area saved.</string>
     <string name="map_raster_area_cancelled">Download canceled. Nothing was saved.</string>
-    <string name="map_raster_area_needs_online">Turn on online tiles to download an area.</string>
+    <string name="map_raster_area_needs_online">Turn on the online map to download an area.</string>
     <string name="map_raster_area_refused_source">This source does not allow offline download.</string>
     <string name="map_raster_area_refused_licence">This source states no license, so it cannot be saved as an area.</string>
     <string name="map_raster_area_refused_tiles">Too many tiles. The limit is %1$d. Zoom in or lower the top zoom.</string>

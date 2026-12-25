@@ -226,6 +226,7 @@ import nl.r1a.grassmaps.plugins.profiles.ui.ProfilesUiContract
 import nl.r1a.grassmaps.plugins.raster.RasterAreaSectionActions
 import nl.r1a.grassmaps.plugins.raster.RasterAreaSectionModel
 import nl.r1a.grassmaps.plugins.raster.RasterLayerPanel
+import nl.r1a.grassmaps.plugins.raster.RasterPlacement
 import nl.r1a.grassmaps.plugins.route.layer.RouteColourMode
 import nl.r1a.grassmaps.plugins.route.layer.RouteLineDrawing
 import nl.r1a.grassmaps.plugins.route.planner.RoutePlannerContract
@@ -314,6 +315,7 @@ import nl.r1a.grassmaps.plugins.contours.R as ContourStrings
 import nl.r1a.grassmaps.plugins.favourites.layer.R as FavouritesLayerStrings
 import nl.r1a.grassmaps.plugins.layers.panel.R as LayersStrings
 import nl.r1a.grassmaps.plugins.profiles.ui.R as ProfileIcons
+import nl.r1a.grassmaps.plugins.raster.R as RasterStrings
 import nl.r1a.grassmaps.plugins.route.relations.R as RouteRelationStrings
 import nl.r1a.grassmaps.ui.shell.R as ShellStrings
 
@@ -2383,6 +2385,7 @@ private fun MapContent(
                     }
                 }
                 val configuration = LocalConfiguration.current
+                val customTilesRejected = stringResource(RasterStrings.string.map_raster_custom_rejected)
                 RasterLayerPanel(
                     modifier = Modifier.fillMaxWidth(),
                     areaModel =
@@ -2424,21 +2427,16 @@ private fun MapContent(
                     },
                     enabled = onlineTilesEnabled,
                     source = rasterLayer.source,
-                    placement = rasterLayer.placement,
                     percent = rasterLayer.transparencyPercent,
                     onEnabledChange = { enabled ->
                         scope.launch {
+                            // An underlay is invisible under the shipped styles, and the sheet offers no way back from one.
+                            if (enabled && rasterLayer.placement == RasterPlacement.Underlay) {
+                                withContext(Dispatchers.IO) { container.setRasterPlacement(RasterPlacement.Overlay) }
+                                    .onFailure { error -> Log.w(TAG, "online tiles placement not saved: $error") }
+                            }
                             container.setOnlineTilesEnabled(enabled).onFailure { error ->
                                 Log.w(TAG, "online tiles switch failed: $error")
-                            }
-                        }
-                    },
-                    onPlacementChange = { placement ->
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                container.setRasterPlacement(placement)
-                            }.onFailure { error ->
-                                Log.w(TAG, "online tiles placement not saved: $error")
                             }
                         }
                     },
@@ -2457,6 +2455,7 @@ private fun MapContent(
                                 container.useCustomRasterSource(template)
                             }.onFailure { error ->
                                 Log.w(TAG, "custom tile source rejected: $error")
+                                Toast.makeText(context, customTilesRejected, Toast.LENGTH_LONG).show()
                             }
                         }
                     },

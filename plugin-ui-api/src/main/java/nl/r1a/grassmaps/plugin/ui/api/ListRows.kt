@@ -5,11 +5,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -69,6 +75,81 @@ fun ListRow(
             body()
         }
         end()
+    }
+}
+
+/** A setting that is on or off. The whole row is the switch, and [leading] is decoration. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+fun ListSwitchRow(
+    title: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    detail: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    val colors = LocalShellColors.current
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = ListChromeMetrics.TAP_TARGET_DP.dp)
+                .clip(RoundedCornerShape(ROW_CORNER_DP.dp))
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+                .padding(vertical = ROW_PADDING_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading?.invoke()
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TEXT_GAP_DP.dp)) {
+            BasicText(
+                text = title,
+                style = TextStyle(color = colors.ink, fontSize = ROW_TITLE_SP.sp, fontWeight = FontWeight.SemiBold),
+            )
+            if (!detail.isNullOrEmpty()) {
+                BasicText(text = detail, style = TextStyle(color = colors.muted, fontSize = ROW_DETAIL_SP.sp))
+            }
+        }
+        ListSwitchTrack(checked)
+    }
+}
+
+/** One choice out of a few short ones. The chips wrap, so a long language or a large font clips none. */
+@OptIn(ExperimentalLayoutApi::class)
+@Suppress("ktlint:standard:function-naming")
+@Composable
+fun ListChoiceChips(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val colors = LocalShellColors.current
+    val target = ListChromeMetrics.TAP_TARGET_DP.dp
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
+    ) {
+        labels.forEachIndexed { index, label ->
+            val selected = index == selectedIndex
+            val fill = if (selected) colors.selectedChip else colors.soft
+            Box(
+                modifier =
+                    Modifier
+                        .sizeIn(minWidth = target, minHeight = target)
+                        .clip(CircleShape)
+                        .background(fill)
+                        .chipOutline(colors, CircleShape, selection = if (selected) colors.selectedChip else null)
+                        .selectable(selected = selected, role = Role.RadioButton) { onSelect(index) }
+                        .padding(horizontal = CHIP_PADDING_DP.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    text = label,
+                    style = TextStyle(color = if (selected) inkOn(fill, colors) else colors.ink, fontSize = CHIP_SP.sp),
+                )
+            }
+        }
     }
 }
 
@@ -148,6 +229,9 @@ private const val ROW_GAP_DP = 12
 private const val TEXT_GAP_DP = 2
 private const val ROW_TITLE_SP = 15
 private const val ROW_DETAIL_SP = 13
+private const val CHIP_GAP_DP = 8
+private const val CHIP_PADDING_DP = 14
+private const val CHIP_SP = 14
 private const val CIRCLE_DP = 38
 private const val CIRCLE_ICON_DP = 19
 private const val CIRCLE_ALPHA = 0.1f

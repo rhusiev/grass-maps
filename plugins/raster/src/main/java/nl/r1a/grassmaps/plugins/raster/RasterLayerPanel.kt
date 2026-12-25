@@ -13,14 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -38,222 +38,172 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LayerRowSpec
+import nl.r1a.grassmaps.plugin.ui.api.ListChoiceChips
+import nl.r1a.grassmaps.plugin.ui.api.ListIconCircle
+import nl.r1a.grassmaps.plugin.ui.api.ListSwitchRow
 import nl.r1a.grassmaps.plugin.ui.api.LocalShellColors
+import nl.r1a.grassmaps.plugin.ui.api.ShellIcons
 import nl.r1a.grassmaps.plugin.ui.api.fieldOutline
 import kotlin.math.roundToInt
 
-internal val PANEL_BACKGROUND: Color
-    @Composable @ReadOnlyComposable
-    get() = LocalShellColors.current.surface
-
-internal val PANEL_FOREGROUND: Color
-    @Composable @ReadOnlyComposable
-    get() = LocalShellColors.current.ink
-
-internal val PANEL_MUTED: Color
-    @Composable @ReadOnlyComposable
-    get() = LocalShellColors.current.muted
-
-internal val FIELD_BACKGROUND: Color
-    @Composable @ReadOnlyComposable
-    get() = LocalShellColors.current.soft
-
-internal const val PANEL_CORNER_DP = 8
 internal const val PANEL_HORIZONTAL_DP = 12
-internal const val PANEL_VERTICAL_DP = 8
-internal const val PANEL_GAP_DP = 6
-internal const val PANEL_FONT_SP = 13
+internal const val PANEL_VERTICAL_DP = 6
+internal const val PANEL_GAP_DP = 8
+private const val BODY_SP = 13
+private const val INK_SP = 14
+private const val FIELD_SP = 16
+private const val EOX_2016_YEAR = 2016
+private const val EOX_2018_YEAR = 2018
+private const val BUTTON_SP = 15
+private const val FIELD_CORNER_DP = 12
+private const val FIELD_PADDING_DP = 12
+private const val BUTTON_PADDING_DP = 20
+private const val PERCENT_WIDTH_DP = 48
 private const val SLIDER_HEIGHT_DP = 24
-private val TRACK_STROKE: Dp = 2.dp
-private val KNOB_RADIUS: Dp = 7.dp
+private val TRACK_STROKE: Dp = 4.dp
+private val KNOB_RADIUS: Dp = 9.dp
+private val KNOB_HOLE_RADIUS: Dp = 6.dp
 
 /**
- * The minimal online-tile panel: the OSM preset toggle, what enabling sends,
- * the layer's placement and transparency, its visible credit, and a URL
- * template field for a custom source.
+ * The online map's part of the Layers sheet: the switch with what enabling
+ * sends, the source, its transparency and licence, and the areas saved from it.
  *
- * T-0109 owns the full layers panel; until it lands this row is how the user
- * reaches online tiles, the user-added source, the underlay/overlay placement
- * and the transparency (T-0514). The panel is chrome: the app owns the privacy
- * switch and the layer settings, and the plugin supplies the row and the copy.
+ * The panel is chrome: the app owns the privacy switch and the layer settings.
+ * It offers no underlay placement, because every shipped style has an opaque
+ * background and would hide the layer.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 fun RasterLayerPanel(
     enabled: Boolean,
     source: RasterSource,
-    placement: RasterPlacement,
     percent: Int,
     onEnabledChange: (Boolean) -> Unit,
-    onPlacementChange: (RasterPlacement) -> Unit,
     onTransparencyChange: (percent: Int, store: Boolean) -> Unit,
     onCustomSource: (String) -> Unit,
+    onPresetChange: (String) -> Unit,
+    areaModel: RasterAreaSectionModel,
+    areaActions: RasterAreaSectionActions,
     modifier: Modifier = Modifier,
-    onPresetChange: ((String) -> Unit)? = null,
-    areaModel: RasterAreaSectionModel? = null,
-    areaActions: RasterAreaSectionActions? = null,
 ) {
-    var template by remember(source) {
-        mutableStateOf(if (source.isOpenStreetMap()) "" else source.tileUrlTemplate)
-    }
-    val attribution =
-        if (source.isOpenStreetMap()) {
-            stringResource(R.string.map_raster_attribution)
-        } else {
-            source.attributionHtml
-        }
-    val shape = RoundedCornerShape(PANEL_CORNER_DP.dp)
+    val colors = LocalShellColors.current
+    val presets = RasterPresets.all
+    var customChosen by remember(source) { mutableStateOf(presets.none { it.id == source.id }) }
     Column(
-        modifier =
-            modifier
-                .clip(shape)
-                .background(PANEL_BACKGROUND)
-                .padding(horizontal = PANEL_HORIZONTAL_DP.dp, vertical = PANEL_VERTICAL_DP.dp),
+        modifier = modifier.padding(horizontal = PANEL_HORIZONTAL_DP.dp, vertical = PANEL_VERTICAL_DP.dp),
         verticalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp),
     ) {
-        PanelText(stringResource(R.string.map_raster_panel_title), PANEL_MUTED)
-        Row(
-            modifier =
-                Modifier
-                    .clip(RoundedCornerShape(PANEL_CORNER_DP.dp))
-                    .toggleable(
-                        value = enabled,
-                        role = Role.Switch,
-                        onValueChange = onEnabledChange,
-                    ).heightIn(min = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp)
-                    .padding(horizontal = PANEL_GAP_DP.dp, vertical = PANEL_GAP_DP.dp),
-            horizontalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp),
-        ) {
-            PanelText(source.displayName, PANEL_FOREGROUND)
-            PanelText(
-                stringResource(if (enabled) R.string.map_raster_on else R.string.map_raster_off),
-                PANEL_MUTED,
-            )
-        }
-        PanelText(stringResource(R.string.map_raster_sends), PANEL_MUTED)
+        ListSwitchRow(
+            title = stringResource(R.string.map_raster_panel_title),
+            checked = enabled,
+            onChange = onEnabledChange,
+            detail = stringResource(R.string.map_raster_sends),
+            leading = { ListIconCircle(ShellIcons.Globe, colors.accent) },
+        )
         if (enabled) {
-            PlacementRow(
-                placement = placement,
-                onPlacementChange = onPlacementChange,
+            ListChoiceChips(
+                labels = presets.map { sourceLabel(it) } + stringResource(R.string.map_raster_custom),
+                selectedIndex = if (customChosen) presets.size else presets.indexOfFirst { it.id == source.id },
+                onSelect = { index ->
+                    customChosen = index == presets.size
+                    presets.getOrNull(index)?.let { onPresetChange(it.id) }
+                },
             )
-            TransparencyControl(
-                percent = percent,
-                onTransparencyChange = onTransparencyChange,
-            )
-            if (attribution.isNotBlank()) {
-                PanelText(attribution, PANEL_MUTED)
+            if (customChosen) {
+                CustomSource(source, onCustomSource)
             }
+            TransparencyControl(percent = percent, onTransparencyChange = onTransparencyChange)
             source.licence?.let { LicenceLines(it) }
-            if (source.offlineDownload != OfflineTileDownload.ALLOWED) {
-                PanelText(stringResource(R.string.map_raster_online_only), PANEL_FOREGROUND)
-            }
-            onPresetChange?.let { PresetRow(source.id, it) }
-            PanelText(stringResource(R.string.map_raster_custom_hint), PANEL_MUTED)
-            BasicTextField(
-                value = template,
-                onValueChange = { template = it },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(PANEL_CORNER_DP.dp))
-                        .background(FIELD_BACKGROUND)
-                        .fieldOutline(LocalShellColors.current, RoundedCornerShape(PANEL_CORNER_DP.dp))
-                        .padding(horizontal = PANEL_GAP_DP.dp, vertical = PANEL_GAP_DP.dp),
-                textStyle = TextStyle(color = PANEL_FOREGROUND, fontSize = PANEL_FONT_SP.sp),
-                singleLine = true,
-            )
-            Row(
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(PANEL_CORNER_DP.dp))
-                        .clickable { onCustomSource(template.trim()) }
-                        .heightIn(min = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp)
-                        .wrapContentSize(Alignment.CenterStart)
-                        .padding(horizontal = PANEL_GAP_DP.dp),
-                horizontalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp),
-            ) {
-                PanelText(stringResource(R.string.map_raster_custom_use), PANEL_FOREGROUND)
-            }
-            PanelText(stringResource(R.string.map_raster_custom_terms), PANEL_MUTED)
         }
-        if (areaModel != null && areaActions != null) {
-            RasterAreaSection(areaModel, areaActions)
-        }
+        RasterAreaSection(areaModel, areaActions)
     }
 }
 
-/** One choice per built-in source: the exclusive presets, nothing else. */
+/** The name a person knows a built-in source by; the licence and the map credit name its producer. */
+@Composable
+internal fun sourceLabel(source: RasterSource): String =
+    when (source.id) {
+        RasterPresets.EOX_2016_ID -> stringResource(R.string.map_raster_satellite, EOX_2016_YEAR)
+        RasterPresets.EOX_2018_ID -> stringResource(R.string.map_raster_satellite, EOX_2018_YEAR)
+        else -> source.displayName
+    }
+
+/** The address of the user's own tiles. The app stores it only after one tile answers. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun PresetRow(
-    selectedId: String,
-    onPresetChange: (String) -> Unit,
+private fun CustomSource(
+    source: RasterSource,
+    onCustomSource: (String) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp)) {
-        RasterPresets.all.forEach { preset ->
-            PlacementChoice(
-                label = preset.displayName,
-                selected = preset.id == selectedId,
-                onClick = { onPresetChange(preset.id) },
-            )
-        }
+    val colors = LocalShellColors.current
+    val label = stringResource(R.string.map_raster_custom_hint)
+    val shape = RoundedCornerShape(FIELD_CORNER_DP.dp)
+    var template by remember(source) {
+        mutableStateOf(if (RasterPresets.byId(source.id) == null) source.tileUrlTemplate else "")
     }
+    PanelText(label, colors.muted)
+    BasicTextField(
+        value = template,
+        onValueChange = { template = it },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp)
+                .clip(shape)
+                .background(colors.soft)
+                .fieldOutline(colors, shape)
+                .padding(FIELD_PADDING_DP.dp)
+                .semantics { contentDescription = label },
+        textStyle = TextStyle(color = colors.ink, fontSize = FIELD_SP.sp),
+        cursorBrush = SolidColor(colors.ink),
+        singleLine = true,
+    )
+    PanelText(stringResource(R.string.map_raster_custom_terms), colors.muted)
+    PanelButton(stringResource(R.string.map_raster_custom_use), enabled = template.isNotBlank()) { onCustomSource(template.trim()) }
 }
 
-/** The underlay/overlay choice: one pair of exclusive options, nothing else. */
+/** The section's own button: quiet, because the map above already shows every other change at once. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun PlacementRow(
-    placement: RasterPlacement,
-    onPlacementChange: (RasterPlacement) -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp)) {
-        PlacementChoice(
-            label = stringResource(R.string.map_raster_underlay),
-            selected = placement == RasterPlacement.Underlay,
-            onClick = { onPlacementChange(RasterPlacement.Underlay) },
-        )
-        PlacementChoice(
-            label = stringResource(R.string.map_raster_overlay),
-            selected = placement == RasterPlacement.Overlay,
-            onClick = { onPlacementChange(RasterPlacement.Overlay) },
-        )
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun PlacementChoice(
+internal fun PanelButton(
     label: String,
-    selected: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val colors = LocalShellColors.current
     Box(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(PANEL_CORNER_DP.dp))
-                .background(if (selected) FIELD_BACKGROUND else Color.Transparent)
-                .selectable(
-                    selected = selected,
-                    role = Role.RadioButton,
-                    onClick = onClick,
-                ).heightIn(min = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp)
-                .wrapContentSize(Alignment.Center)
-                .padding(horizontal = PANEL_GAP_DP.dp),
+                .heightIn(min = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp)
+                .clip(CircleShape)
+                .background(colors.soft)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = BUTTON_PADDING_DP.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        PanelText(label, if (selected) PANEL_FOREGROUND else PANEL_MUTED)
+        BasicText(
+            text = label,
+            style =
+                TextStyle(
+                    color = if (enabled) colors.ink else colors.muted,
+                    fontSize = BUTTON_SP.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+        )
     }
 }
 
 /**
- * The transparency control: the named percentage and a track the user taps or
- * drags. It is a slider, not a stepper, and it is the only control this task
- * adds; the full layers panel takes it over with its final placement (T-0109).
+ * The transparency slider: its name, a track the user taps or drags, and the
+ * percentage in a column of its own, so the track does not change width.
  *
  * Every step of a drag updates the map, and only the value the finger leaves is
  * stored, so a drag does not write the settings file once per frame.
@@ -267,18 +217,25 @@ private fun TransparencyControl(
     val label = stringResource(R.string.map_raster_transparency)
     val colors = LocalShellColors.current
     val latest by rememberUpdatedState(onTransparencyChange)
-    Column(verticalArrangement = Arrangement.spacedBy(PANEL_GAP_DP.dp)) {
-        PanelText("$label $percent %", PANEL_FOREGROUND)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(PANEL_HORIZONTAL_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PanelText(label, colors.ink)
         // The track draws at 24 dp, but the whole 48 dp row takes the tap: a
         // thin slider is the hardest control to hit on a phone.
         Box(
             modifier =
                 Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .heightIn(min = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp)
                     .semantics {
                         contentDescription = label
                         progressBarRangeInfo = ProgressBarRangeInfo(percent.toFloat(), PERCENT_RANGE)
+                        setProgress { value ->
+                            latest(value.roundToInt().coerceIn(RasterTransparency.MIN_PERCENT, RasterTransparency.MAX_PERCENT), true)
+                            true
+                        }
                     }.pointerInput(Unit) {
                         awaitPointerEventScope {
                             while (true) {
@@ -304,12 +261,19 @@ private fun TransparencyControl(
                         .height(SLIDER_HEIGHT_DP.dp),
             ) {
                 val centerY = size.height / 2f
-                val filled = size.width * percent / RasterTransparency.MAX_PERCENT
-                drawLine(colors.muted, Offset(0f, centerY), Offset(size.width, centerY), strokeWidth = TRACK_STROKE.toPx())
-                drawLine(colors.ink, Offset(0f, centerY), Offset(filled, centerY), strokeWidth = TRACK_STROKE.toPx())
-                drawCircle(colors.ink, radius = KNOB_RADIUS.toPx(), center = Offset(filled, centerY))
+                val inset = KNOB_RADIUS.toPx()
+                val knob = inset + (size.width - 2 * inset) * percent / RasterTransparency.MAX_PERCENT
+                drawLine(colors.line, Offset(inset, centerY), Offset(size.width - inset, centerY), TRACK_STROKE.toPx(), StrokeCap.Round)
+                drawLine(colors.accent, Offset(inset, centerY), Offset(knob, centerY), TRACK_STROKE.toPx(), StrokeCap.Round)
+                drawCircle(colors.accent, radius = KNOB_RADIUS.toPx(), center = Offset(knob, centerY))
+                drawCircle(colors.surface, radius = KNOB_HOLE_RADIUS.toPx(), center = Offset(knob, centerY))
             }
         }
+        BasicText(
+            text = "$percent\u00A0%",
+            style = TextStyle(color = colors.ink, fontSize = INK_SP.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End),
+            modifier = Modifier.widthIn(min = PERCENT_WIDTH_DP.dp),
+        )
     }
 }
 
@@ -333,7 +297,7 @@ internal fun PanelText(
 ) {
     BasicText(
         text = text,
-        style = TextStyle(color = color, fontSize = PANEL_FONT_SP.sp),
+        style = TextStyle(color = color, fontSize = BODY_SP.sp),
     )
 }
 

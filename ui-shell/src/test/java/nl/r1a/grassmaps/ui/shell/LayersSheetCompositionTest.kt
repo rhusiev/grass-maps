@@ -1,6 +1,7 @@
 package nl.r1a.grassmaps.ui.shell
 
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.toArgb
 import nl.r1a.grassmaps.plugin.ui.api.LayerRowSpec
 import nl.r1a.grassmaps.plugin.ui.api.LayerStyleOption
 import nl.r1a.grassmaps.plugin.ui.api.StyleSwatch
@@ -92,15 +93,20 @@ class LayersSheetCompositionTest {
 
     @Test
     fun switchUsesCheckedStateForSemanticsAndThumbPosition() {
-        val row = sheetSource().substringAfter("fun LayerToggle(").substringBefore("fun LayerMarkerShapeOptions(")
+        val toggle = sheetSource().substringAfter("fun LayerToggle(").substringBefore("fun LayerMarkerShapeOptions(")
+        assertTrue(toggle.contains("ListSwitchRow("))
+        val row = rowsSource().substringAfter("fun ListSwitchRow(").substringBefore("fun ListChoiceChips(")
         assertTrue(row.contains(".toggleable(value = checked, role = Role.Switch, onValueChange = onChange)"))
-        assertTrue(row.contains(".heightIn(min = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp)"))
-        assertTrue(row.contains(".align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)"))
+        assertTrue(row.contains(".heightIn(min = ListChromeMetrics.TAP_TARGET_DP.dp)"))
+        val track = rowsSource().substringAfter("fun ListSwitchTrack(")
+        assertTrue(track.contains(".align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)"))
     }
 
     @Test
     fun markerShapeUsesSelectedFillAndMinimumTargets() {
-        val row = sheetSource().substringAfter("fun LayerMarkerShapeOptions(").substringBefore("fun LayerStyleChoices(")
+        val options = sheetSource().substringAfter("fun LayerMarkerShapeOptions(").substringBefore("fun LayerStyleChoices(")
+        assertTrue(options.contains("ListChoiceChips("))
+        val row = rowsSource().substringAfter("fun ListChoiceChips(").substringBefore("fun ListIconCircle(")
         assertTrue(row.contains("if (selected) colors.selectedChip else colors.soft"))
         assertTrue(row.contains(".selectable(selected = selected, role = Role.RadioButton)"))
         assertTrue(row.contains(".sizeIn(minWidth = target, minHeight = target)"))
@@ -128,10 +134,6 @@ class LayersSheetCompositionTest {
         assertTrue("the selected ring and dot survive the layout", choices.contains("LayerStyleRadio(row.selected)"))
         assertTrue("the name stays visible", choices.contains("row.name"))
         assertTrue("the one-line hint stays visible", choices.contains("row.hint"))
-        assertTrue(
-            "each style keeps its token swatch",
-            choices.contains("if (row.swatch == StyleSwatch.MEADOW) colors.accent else colors.amber"),
-        )
 
         val minWidth =
             Regex("STYLE_TILE_MIN_WIDTH_DP = (\\d+)")
@@ -141,6 +143,38 @@ class LayersSheetCompositionTest {
         assertTrue("each tile must be at least 48 dp wide", minWidth >= 48)
         assertTrue("each tile keeps the 48 dp height floor", choices.contains("minHeight = LayerRowSpec.ROW_MIN_HEIGHT_DP.dp"))
     }
+
+    @Test
+    fun aPreviewShowsTheColoursItsMapStyleDraws() {
+        val files =
+            mapOf(
+                StyleSwatch.MEADOW to "style-meadow/src/main/styles/meadow.json",
+                StyleSwatch.TRAIL to "style-trail/src/main/styles/trail.json",
+            )
+        for ((swatch, path) in files) {
+            val style = File("../plugins/$path").readText()
+            for ((index, dark) in listOf(false, true).withIndex()) {
+                val palette = stylePreviewPalette(swatch, dark)
+                val drawn =
+                    mapOf(
+                        "area_land" to palette.land,
+                        "area_park" to palette.park,
+                        "road_primary" to palette.road,
+                        "road_path" to palette.path,
+                    )
+                for ((key, colour) in drawn) {
+                    val written =
+                        Regex("\"$key\": \"#([0-9a-f]{6})\"")
+                            .findAll(style)
+                            .elementAt(index)
+                            .groupValues[1]
+                    assertEquals("$path $key dark=$dark", "ff$written", colour.toArgb().toUInt().toString(16))
+                }
+            }
+        }
+    }
+
+    private fun rowsSource(): String = File("../plugin-ui-api/src/main/java/nl/r1a/grassmaps/plugin/ui/api/ListRows.kt").readText()
 
     private fun sheetSource(): String = File("src/main/java/nl/r1a/grassmaps/ui/shell/LayersSheet.kt").readText()
 }

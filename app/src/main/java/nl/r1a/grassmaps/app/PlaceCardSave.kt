@@ -20,13 +20,18 @@ import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.error.map
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.PlaceCard
+import java.util.Locale
 
 internal const val PLACE_SAVE_FAILED_KEY = "place_save_failed"
 internal const val PLACE_RENAME_FAILED_KEY = "place_rename_failed"
 internal const val PLACE_DELETE_FAILED_KEY = "place_delete_failed"
 internal const val LISTS_UNDO_FAILED_KEY = "favourites_lists_undo_failed"
 
-/** What the card's Save stores: the place's name with its address as the note, or the address as the name when it has none. */
+/**
+ * What the card's Save stores: the place's name with its address as the note,
+ * or the address as the name when it has none. A bare point is stored under
+ * its coordinates, which tell two saved points apart in the list.
+ */
 private data class PlaceSave(
     val name: String,
     val position: GeoPoint,
@@ -43,8 +48,11 @@ private data class PlaceSave(
 }
 
 private fun placeSave(card: PlaceCard): PlaceSave? {
-    val name = listOf(card.name, card.address).firstOrNull { !it.isNullOrBlank() } ?: return null
-    return card.position?.let { position -> PlaceSave(name, position, card.address?.takeIf { it.isNotBlank() && it != name }) }
+    val position = card.position ?: return null
+    val name =
+        listOf(card.name, card.address).firstOrNull { !it.isNullOrBlank() }
+            ?: String.format(Locale.US, "%.5f, %.5f", position.latitude, position.longitude)
+    return PlaceSave(name, position, card.address?.takeIf { it.isNotBlank() && it != name })
 }
 
 /**

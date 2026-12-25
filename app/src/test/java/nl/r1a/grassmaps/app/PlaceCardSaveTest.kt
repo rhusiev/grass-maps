@@ -99,6 +99,18 @@ class PlaceCardSaveTest {
         }
 
     @Test
+    fun aBarePointIsSavedUnderItsCoordinates() =
+        runBlocking {
+            val container = container()
+            val card = PlaceCard(name = " ", position = CARD.position)
+
+            savePlaceCard(container.commandBus, card) { container.favourites }
+
+            assertEquals(listOf("49.84190, 24.03160"), container.saved().map { it.name })
+            container.awaitSaved(card, true)
+        }
+
+    @Test
     fun theAddressIsKeptAsTheNoteOfANamedPlace() =
         runBlocking {
             val container = container()
@@ -115,10 +127,6 @@ class PlaceCardSaveTest {
             assertEquals(
                 Outcome.Failure(AppError.InvalidInput),
                 savePlaceCard(container.commandBus, CARD.copy(position = null)) { container.favourites },
-            )
-            assertEquals(
-                Outcome.Failure(AppError.InvalidInput),
-                savePlaceCard(container.commandBus, CARD.copy(name = " ")) { container.favourites },
             )
 
             // A file where the library's directory belongs makes the write fail.

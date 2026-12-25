@@ -1004,7 +1004,7 @@ private fun MapContent(
     val layoutSheetLabels = remember(strings) { layoutSheetLabels(strings) }
     var distance by remember { mutableStateOf<DistanceReadout?>(null) }
     val shownCard by PlaceCardSession.card.collectAsState()
-    // A place without a name is saved and routed to under its category, a bare point as a point on the map.
+    // A place without a name is saved and routed to under its category. A bare point is titled as one, and saved under its coordinates.
     val placeCard =
         remember(shownCard, strings) {
             shownCard?.run { copy(name = if (saved) name else placeTitle(name, kind, strings) ?: strings.resolve(POINT_TITLE_KEY)) }
@@ -2328,7 +2328,9 @@ private fun MapContent(
                 onSave = {
                     placeCard?.let { place ->
                         scope.launch {
-                            savePlaceCard(container.commandBus, place) { container.favourites }.onFailure { error ->
+                            val barePoint = shownCard?.run { placeTitle(name, kind, strings) } == null
+                            val saved = if (barePoint) place.copy(name = null) else place
+                            savePlaceCard(container.commandBus, saved) { container.favourites }.onFailure { error ->
                                 Log.w(TAG, "place card save failed: $error")
                                 Toast.makeText(context, strings.resolve(PLACE_SAVE_FAILED_KEY), Toast.LENGTH_LONG).show()
                             }

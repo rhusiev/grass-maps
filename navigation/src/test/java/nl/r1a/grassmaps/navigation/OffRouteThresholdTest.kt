@@ -38,6 +38,8 @@ class OffRouteThresholdTest {
             val state = follow(GeometryRouteFollower(), listOf(offsetFix(THRESHOLD_METERS + 5.0), offsetFix(THRESHOLD_METERS + 5.0)))
             assertEquals(RouteRelation.OffRoute, state.relation)
             assertEquals(THRESHOLD_METERS + 5.0, state.distanceFromRouteMeters, METRES_TOLERANCE)
+            val nearest = requireNotNull(state.nearestRoutePoint)
+            assertEquals(THRESHOLD_METERS + 5.0, GeoMath.distanceMeters(nearest, requireNotNull(state.fix).position), METRES_TOLERANCE)
         }
 
     @Test

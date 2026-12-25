@@ -123,6 +123,9 @@ internal class MapHostState(
      */
     val routeStyle = mutableStateOf(RouteLineStyle())
 
+    /** The straight way from the user to a line they are off, empty while they are on it. */
+    val approachLine = mutableStateOf<List<GeoPoint>>(emptyList())
+
     /**
      * The stored tracks the map draws in the overlays slot (T-0401). The list is
      * replaced as a whole, so a library change never leaves a stale line.
@@ -739,6 +742,12 @@ class MaplibreComposeMapHost internal constructor(
     ): Outcome<Unit> =
         withContext(Dispatchers.Main.immediate) {
             session.updateRoute(route, style)
+            Outcome.Success(Unit)
+        }
+
+    override suspend fun setApproachLine(points: List<GeoPoint>): Outcome<Unit> =
+        withContext(Dispatchers.Main.immediate) {
+            session.approachLine.value = points
             Outcome.Success(Unit)
         }
 

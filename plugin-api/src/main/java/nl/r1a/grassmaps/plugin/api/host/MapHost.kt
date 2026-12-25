@@ -8,6 +8,7 @@ import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.model.BoundingBox
 import nl.r1a.grassmaps.plugin.api.model.Camera
 import nl.r1a.grassmaps.plugin.api.model.CameraUpdate
+import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.LayerId
 import nl.r1a.grassmaps.plugin.api.model.LayerSlot
 import nl.r1a.grassmaps.plugin.api.model.LayerSpec
@@ -105,6 +106,13 @@ interface MapHost {
         route: Route?,
         style: RouteLineStyle,
     ): Outcome<Unit> = setRoute(route)
+
+    /**
+     * Draws a dotted straight line through [points] under the route, from the
+     * user to the line they left, or removes it when the list is empty. A host
+     * that cannot draw it reports [nl.r1a.grassmaps.plugin.api.error.AppError.Unsupported].
+     */
+    suspend fun setApproachLine(points: List<GeoPoint>): Outcome<Unit> = Outcome.Failure(AppError.Unsupported)
 
     /**
      * Draws [tracks] in the overlays slot, replacing every track the map drew

@@ -1440,6 +1440,14 @@ private fun MapContent(
                 ).onFailure { error -> Log.w(TAG, "route not drawn: $error") }
         }
     }
+    LaunchedEffect(container, surface.host, navigationActive) {
+        val lines = if (navigationActive) container.navigation.state.map(::approachLine) else flowOf(emptyList())
+        lines.distinctUntilChanged().collect { points ->
+            surface.host
+                .setApproachLine(points)
+                .onFailure { error -> Log.w(TAG, "approach line not drawn: $error") }
+        }
+    }
     val bottomChrome = LocalBottomChrome.current
     val statusBarPx by rememberUpdatedState(WindowInsets.statusBars.getTop(density))
     LaunchedEffect(plan.generation) {
@@ -4646,6 +4654,17 @@ internal fun navigationRoutes(
     fixture: Flow<NavigationScreenFixture?>,
     live: Flow<NavigationState>,
 ): Flow<Route?> = combine(fixture, live) { shown, state -> (shown?.state ?: state).activeRoute }
+
+/**
+ * The straight way from the user back to a line that is never replaced, such as
+ * a followed track. Empty on the line, and empty when a new route will come.
+ */
+internal fun approachLine(state: NavigationState): List<GeoPoint> {
+    if (state.reroutes || state.phase != NavigationPhase.Following || state.relation != RouteRelation.OffRoute) {
+        return emptyList()
+    }
+    return listOfNotNull(state.fix?.position, state.nearestRoutePoint).takeIf { it.size == 2 }.orEmpty()
+}
 
 /** The phases that keep the navigation screen on top of the map. */
 private fun NavigationPhase.isActiveNavigation(): Boolean =

@@ -100,13 +100,18 @@ internal object RouteColourLines {
      * The design's dash: 4 dp on and the strips' 2 dp gap off. MapLibre reads a
      * dash array in line-width units, so the dp values are divided by [widthDp].
      */
-    fun dashArray(widthDp: Float): Expression<VectorValue<Number>> =
+    fun dashArray(widthDp: Float): Expression<VectorValue<Number>> = dashArray(dashSpec(widthDp))
+
+    /** Round dots of the line's own width, one width apart: a zero dash under a round cap is a dot. */
+    fun dotArray(): Expression<VectorValue<Number>> = dashArray(listOf(0, 2))
+
+    private fun dashArray(spec: List<Number>): Expression<VectorValue<Number>> =
         StyleExpression
             .value(
                 buildJsonArray {
                     add("literal")
                     addJsonArray {
-                        for (value in dashSpec(widthDp)) {
+                        for (value in spec) {
                             add(value)
                         }
                     }

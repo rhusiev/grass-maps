@@ -211,7 +211,29 @@ private fun TrackLineNode(
 @Composable
 @MaplibreComposable
 private fun RouteLayerSlot(session: MapHostState) {
+    ApproachLine(session.approachLine.value, session.routeStyle.value)
     RouteLine(session.route.value, session.routeStyle.value)
+}
+
+/** The dotted way back to the line, in the route's colour, so the user sees where the line is when it is off screen. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+@MaplibreComposable
+private fun ApproachLine(
+    points: List<GeoPoint>,
+    style: RouteLineStyle,
+) {
+    if (points.size < MIN_ROUTE_POINTS) return
+    val data = remember(points) { listOf(points).toLineFeatureCollection() }
+    LineLayer(
+        id = ROUTE_APPROACH_LAYER_ID,
+        source = rememberGeoJsonSource(GeoJsonData.JsonString(data)),
+        color = const(RouteColourLines.routeColour(style.colour, ROUTE_COLOR)),
+        opacity = const(1f),
+        width = const(ROUTE_WIDTH_DP.dp),
+        dasharray = remember { RouteColourLines.dotArray() },
+        cap = const(LineCap.Round),
+    )
 }
 
 /**
@@ -544,6 +566,7 @@ private const val ROUTE_ALTERNATIVES_EDGE_LAYER_ID = "core.route.alternatives.ed
 private const val ROUTE_ALTERNATIVES_LAYER_ID = "core.route.alternatives"
 private const val ROUTE_EDGE_LAYER_ID = "core.route.edge"
 private const val ROUTE_LAYER_ID = "core.route.line"
+private const val ROUTE_APPROACH_LAYER_ID = "core.route.approach"
 private const val ROUTE_DASHED_LAYER_ID = "core.route.line.dashed"
 private const val ROUTE_STRIPED_LAYER_ID = "core.route.line.striped"
 private const val ROUTE_ARROW_LAYER_ID = "core.route.arrows"

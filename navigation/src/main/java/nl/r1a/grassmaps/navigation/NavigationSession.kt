@@ -550,6 +550,7 @@ class NavigationSession(
             snappedPosition = snapshot?.snappedPosition ?: projection?.position,
             relation = relation,
             distanceFromRouteMeters = projection?.distanceMeters ?: snapshot?.deviationMeters ?: 0.0,
+            nearestRoutePoint = projection?.position,
             remainingDistanceMeters = progress.remainingMeters(along),
             remainingDurationSeconds = remainingSeconds,
             etaEpochMillis = if (fix == null) null else wallClockMillis() + (remainingSeconds * MILLIS_PER_SECOND).roundToLong(),

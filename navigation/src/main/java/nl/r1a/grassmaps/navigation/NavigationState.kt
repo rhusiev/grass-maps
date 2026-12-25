@@ -59,6 +59,8 @@ data class NavigationState(
     val snappedPosition: GeoPoint? = null,
     val relation: RouteRelation = RouteRelation.Unknown,
     val distanceFromRouteMeters: Double = 0.0,
+    /** The point of the route line [distanceFromRouteMeters] is measured to. */
+    val nearestRoutePoint: GeoPoint? = null,
     val remainingDistanceMeters: Double = 0.0,
     val remainingDurationSeconds: Double = 0.0,
     val etaEpochMillis: Long? = null,

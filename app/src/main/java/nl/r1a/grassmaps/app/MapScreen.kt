@@ -993,7 +993,7 @@ private fun MapContent(
     LaunchedEffect(searchExpanded) {
         if (searchExpanded) {
             recentSearches =
-                when (val listed = container.searchHistory.list()) {
+                when (val listed = withContext(Dispatchers.IO) { container.searchHistory.list() }) {
                     is Outcome.Success -> {
                         listed.value.map { it.query }
                     }

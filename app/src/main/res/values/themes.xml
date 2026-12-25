@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window shows before Compose draws. Its colors match the `map` token
+         of ShellColors, so a cold start does not flash in the other theme. -->
+    <color name="window_map">#FFE9E6E0</color>
+
+    <style name="Theme.GrassMaps" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_map</item>
+        <item name="android:statusBarColor">@color/window_map</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

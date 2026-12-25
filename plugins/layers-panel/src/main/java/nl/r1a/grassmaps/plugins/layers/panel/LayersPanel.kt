@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.r1a.grassmaps.plugin.ui.api.LayerRowSpec
@@ -232,5 +233,9 @@ private fun PanelText(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    BasicText(text = text, style = TextStyle(color = color, fontSize = PANEL_FONT_SP.sp), modifier = modifier)
+    BasicText(
+        text = text,
+        style = TextStyle(color = color, fontSize = PANEL_FONT_SP.sp, textAlign = TextAlign.Center),
+        modifier = modifier,
+    )
 }

@@ -176,7 +176,10 @@
     <string name="search_result_distance_metres">%1$d м</string>
     <string name="search_result_distance_kilometres">%1$.1f км</string>
     <string name="search_chip_show_on_map">Показати %1$d на мапі</string>
-    <string name="search_chip_open_now">Відкрито зараз</string>
+    <string name="search_chip_open_now">Відчинено зараз</string>
+    <string name="search_none_open">Жодне з цих місць зараз не відчинене</string>
+    <string name="search_open_till">до %1$s</string>
+    <string name="search_opens_at">з %1$s</string>
 
     <string name="nav_screen_end">Завершити</string>
     <string name="nav_screen_pause">Пауза</string>

@@ -113,6 +113,10 @@ private val SEARCH_EXPANDED_ANCHOR: Alignment = Alignment.BottomCenter
  * until a fix arrives. A list of [resultLimit] rows was cut off there, so its
  * header does not call them all the matches there are.
  *
+ * [openStates] holds the open state of the hits whose hours are known. With any,
+ * the "Open now" chip switches [openNow]; the caller then passes only open hits,
+ * so the list and the pins stay one result set.
+ *
  * A new [resetKey] empties the field when the owner cleared the search.
  *
  * An empty field offers [recentSearches] and [SEARCH_QUICK_KINDS]. Both only
@@ -145,6 +149,9 @@ fun SearchScreenHost(
     strings: Strings? = null,
     distanceOrigin: GeoPoint? = null,
     resultLimit: Int = Int.MAX_VALUE,
+    openStates: Map<String, SearchOpenState> = emptyMap(),
+    openNow: Boolean = false,
+    onOpenNowChange: (Boolean) -> Unit = {},
     recentSearches: List<String> = emptyList(),
     onClearRecent: () -> Unit = {},
     resetKey: Any? = null,
@@ -159,6 +166,7 @@ fun SearchScreenHost(
             hint = stringResource(R.string.search_hint),
             close = stringResource(R.string.search_close),
             noMatches = stringResource(R.string.search_no_matches),
+            noneOpen = stringResource(R.string.search_none_open),
             notReady = stringResource(R.string.search_not_ready),
             notReadyAction = stringResource(R.string.search_not_ready_action),
             loading = stringResource(R.string.search_loading),
@@ -191,6 +199,8 @@ fun SearchScreenHost(
             online = onlineNotice,
             onlineStopped = onlineStopped,
             origin = distanceOrigin ?: camera.center,
+            openStates = openStates,
+            openNow = openNow,
         )
     val focusRequester = remember { FocusRequester() }
 
@@ -285,10 +295,13 @@ fun SearchScreenHost(
                                 onClick = onShowOnMap,
                             )
                         }
-                        if (content.rows.any { it.openState != null }) {
+                        if (typed.isNotBlank() && (openNow || openStates.isNotEmpty())) {
                             SearchChip(
                                 text = stringResource(R.string.search_chip_open_now),
                                 icon = ShellIcons.Clock,
+                                iconTint = if (openNow) colors.accent else null,
+                                selected = openNow,
+                                onClick = { onOpenNowChange(!openNow) },
                             )
                         }
                         SearchChip(
@@ -711,7 +724,9 @@ private fun SearchResultRowContent(
                 )
             }
             row.openState?.let { state ->
-                BasicText(text = state.label, style = secondaryStyle(colors))
+                val tone = if (state.isOpen) colors.accent else colors.danger
+                BasicText(text = state.label, style = secondaryStyle(colors).copy(color = tone, fontWeight = FontWeight.SemiBold))
+                state.change?.let { BasicText(text = it, style = secondaryStyle(colors)) }
             }
         }
     }

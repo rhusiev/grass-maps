@@ -154,6 +154,9 @@
     <string name="search_result_distance_kilometres">%1$.1f km</string>
     <string name="search_chip_show_on_map">Show %1$d on map</string>
     <string name="search_chip_open_now">Open now</string>
+    <string name="search_none_open">None of these places is open now</string>
+    <string name="search_open_till">till %1$s</string>
+    <string name="search_opens_at">opens %1$s</string>
 
     <string name="nav_screen_end">End</string>
     <string name="nav_screen_pause">Pause</string>

@@ -73,7 +73,7 @@ class SearchExpandedCardCompositionTest {
                 .substringBefore(
                     "stringResource(R.string.search_chip_open_now)",
                 ).trimEnd()
-                .contains("if (content.rows.any { it.openState != null })"),
+                .contains("(openNow || openStates.isNotEmpty())) {"),
         )
     }
 
@@ -111,10 +111,6 @@ class SearchExpandedCardCompositionTest {
         assertTrue(
             "the icon is not derived once for rows and markers",
             content.contains("iconKey = searchCategoryIconKey(hit.kind)"),
-        )
-        assertTrue(
-            "opening hours were invented",
-            content.contains("openState = null"),
         )
     }
 

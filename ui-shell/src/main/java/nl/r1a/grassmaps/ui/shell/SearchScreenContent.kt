@@ -1,8 +1,14 @@
 package nl.r1a.grassmaps.ui.shell
 
+import androidx.compose.foundation.layout.size
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
+import nl.r1a.grassmaps.plugin.api.model.PlaceCard
+import nl.r1a.grassmaps.plugin.api.model.PlaceOpeningState
 import nl.r1a.grassmaps.plugin.api.provider.PlaceHit
 import nl.r1a.grassmaps.plugin.api.provider.PlaceSource
+import nl.r1a.grassmaps.plugin.api.service.Strings
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
@@ -79,11 +85,37 @@ fun searchCategoryIconKey(kind: String?): SearchCategoryIconKey =
         }
     }
 
-/** The open state a hit carries, with the text already resolved for the locale. */
+/**
+ * Whether a place is open now, with the text already resolved for the language.
+ * [change] says until when the state lasts; null when that is over a day away.
+ */
 data class SearchOpenState(
     val label: String,
     val isOpen: Boolean,
+    val change: String? = null,
 )
+
+/** A row's open state from the place's card, or null when its hours are not known. */
+fun searchOpenState(
+    card: PlaceCard,
+    strings: Strings,
+    locale: Locale,
+): SearchOpenState? {
+    val open =
+        when (card.openingState) {
+            PlaceOpeningState.OPEN -> true
+            PlaceOpeningState.CLOSED -> false
+            PlaceOpeningState.UNKNOWN, null -> return null
+        }
+    val time = card.openingChangesAt?.format(DateTimeFormatter.ofPattern(OPEN_STATE_CLOCK, locale))
+    return SearchOpenState(
+        label = strings.resolve(if (open) "place_card_open" else "place_card_closed"),
+        isOpen = open,
+        change = time?.let { strings.resolve(if (open) "search_open_till" else "search_opens_at", listOf(it)) },
+    )
+}
+
+private const val OPEN_STATE_CLOCK = "HH:mm"
 
 /**
  * The kinds an empty field offers as one-tap searches. The tap types the
@@ -122,11 +154,13 @@ data class SearchResultView(
  * Markers keep the provider order, so marker *n* belongs to row *n*. Styling
  * is a shell decision; nothing here reads a file or an index. [origin] is the
  * point a row's distance is measured from; without it a row has no distance
- * field rather than a guessed number.
+ * field rather than a guessed number. [openStates] holds the open state of each
+ * hit whose hours are known, by hit id.
  */
 fun searchResultView(
     hits: List<PlaceHit>,
     origin: GeoPoint? = null,
+    openStates: Map<String, SearchOpenState> = emptyMap(),
 ): SearchResultView =
     SearchResultView(
         rows =
@@ -142,9 +176,7 @@ fun searchResultView(
                     brand = hit.brand?.takeIf { it.isNotBlank() },
                     address = hit.address?.takeIf { it.isNotBlank() },
                     distanceMeters = origin?.let { searchDistanceMeters(it, hit.position) },
-                    // A PlaceHit carries no opening hours, so no row can claim
-                    // an open state. The field exists for a hit that has one.
-                    openState = null,
+                    openState = openStates[hit.id],
                     iconKey = searchCategoryIconKey(hit.kind),
                 )
             },
@@ -247,6 +279,7 @@ data class SearchScreenLabels(
     val hint: String,
     val close: String,
     val noMatches: String,
+    val noneOpen: String = "",
     val notReady: String,
     val notReadyAction: String = "",
     val loading: String,
@@ -366,6 +399,9 @@ data class SearchScreenContent(
  * A switch that stopped the online half adds a line about it, but never changes
  * a row's source: [SearchResultRow.online] remains the only mark of an online
  * hit, so an offline row is never presented as online (T-0616).
+ *
+ * With [openNow] the caller has kept only the open places in [hits], so an empty
+ * list says that none is open, not that nothing matched.
  */
 fun searchScreenContent(
     hits: List<PlaceHit>,
@@ -376,8 +412,10 @@ fun searchScreenContent(
     online: SearchOnlineNotice? = null,
     onlineStopped: Boolean = false,
     origin: GeoPoint? = null,
+    openStates: Map<String, SearchOpenState> = emptyMap(),
+    openNow: Boolean = false,
 ): SearchScreenContent {
-    val view = searchResultView(hits, origin = origin)
+    val view = searchResultView(hits, origin = origin, openStates = openStates)
     val message =
         when {
             failed -> null
@@ -386,7 +424,7 @@ fun searchScreenContent(
             onlineStopped -> labels.onlineStopped
             loading && view.rows.isEmpty() -> null
             query.isBlank() -> null
-            view.rows.isEmpty() -> labels.noMatches
+            view.rows.isEmpty() -> if (openNow) labels.noneOpen else labels.noMatches
             else -> null
         }
     return SearchScreenContent(

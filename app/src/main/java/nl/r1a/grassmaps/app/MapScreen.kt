@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,6 +63,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -160,7 +160,6 @@ import nl.r1a.grassmaps.plugin.api.model.DownloadsState
 import nl.r1a.grassmaps.plugin.api.model.FavouriteListSummary
 import nl.r1a.grassmaps.plugin.api.model.FavouriteListsState
 import nl.r1a.grassmaps.plugin.api.model.FavouritePointSummary
-import nl.r1a.grassmaps.plugin.api.model.FavouriteSort
 import nl.r1a.grassmaps.plugin.api.model.FavouriteSpecial
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.PlaceCard
@@ -176,7 +175,6 @@ import nl.r1a.grassmaps.plugin.api.model.SlottedLayer
 import nl.r1a.grassmaps.plugin.api.model.StyleDiff
 import nl.r1a.grassmaps.plugin.api.model.StyleId
 import nl.r1a.grassmaps.plugin.api.model.StyleSpec
-import nl.r1a.grassmaps.plugin.api.model.TrackFollowStart
 import nl.r1a.grassmaps.plugin.api.model.TrackLibraryState
 import nl.r1a.grassmaps.plugin.api.model.TrackSort
 import nl.r1a.grassmaps.plugin.api.model.UnitSystem
@@ -278,6 +276,7 @@ import nl.r1a.grassmaps.ui.shell.RoutePlanSheetView
 import nl.r1a.grassmaps.ui.shell.RoutePreviewTime
 import nl.r1a.grassmaps.ui.shell.RouteSummaryCardContent
 import nl.r1a.grassmaps.ui.shell.SavedTileTarget
+import nl.r1a.grassmaps.ui.shell.SearchOpenState
 import nl.r1a.grassmaps.ui.shell.SearchResultPins
 import nl.r1a.grassmaps.ui.shell.SearchScreenHost
 import nl.r1a.grassmaps.ui.shell.THUMB_ARC_WIDTH
@@ -974,11 +973,22 @@ private fun MapContent(
     val downloadsVisible by DownloadsScreenSession.visible.collectAsState()
     val libraryVisible by TrackLibraryScreen.visible.collectAsState()
     val libraryQuerySequence = remember { longArrayOf(0L) }
-    val searchState by container.searchScreen.state.collectAsState()
+    val searchResults by container.searchScreen.state.collectAsState()
     val searchSequence = remember { longArrayOf(0L) }
     var searchExpanded by remember { mutableStateOf(false) }
     // A new value empties the search field, which keeps its own text.
     var searchClears by remember { mutableIntStateOf(0) }
+    var openNow by remember(searchClears) { mutableStateOf(false) }
+    val openStates by produceState(emptyMap<String, SearchOpenState>(), searchResults.hits, strings) {
+        value = container.searchOpenStates(searchResults.hits, strings)
+    }
+    // The list and the pins read one result set, so the filter applies before both.
+    val searchState =
+        if (openNow) {
+            searchResults.copy(hits = searchResults.hits.filter { openStates[it.id]?.isOpen == true })
+        } else {
+            searchResults
+        }
     var recentSearches by remember { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(searchExpanded) {
         if (searchExpanded) {
@@ -2174,6 +2184,9 @@ private fun MapContent(
                 positionAllowed = positionAllowed,
                 strings = strings,
                 resetKey = searchClears,
+                openStates = openStates,
+                openNow = openNow,
+                onOpenNowChange = { openNow = it },
                 distanceOrigin = lastFix?.position,
                 recentSearches = recentSearches,
                 onClearRecent = {
@@ -3711,6 +3724,9 @@ private fun SearchOverlay(
     positionAllowed: Boolean,
     strings: Strings,
     resetKey: Int,
+    openStates: Map<String, SearchOpenState>,
+    openNow: Boolean,
+    onOpenNowChange: (Boolean) -> Unit,
     distanceOrigin: GeoPoint?,
     recentSearches: List<String>,
     onClearRecent: () -> Unit,
@@ -3761,6 +3777,9 @@ private fun SearchOverlay(
         positionAllowed = positionAllowed,
         strings = strings,
         resetKey = resetKey,
+        openStates = openStates,
+        openNow = openNow,
+        onOpenNowChange = onOpenNowChange,
         distanceOrigin = distanceOrigin,
         resultLimit = SearchScreenSession.DEFAULT_LIMIT,
         recentSearches = recentSearches,

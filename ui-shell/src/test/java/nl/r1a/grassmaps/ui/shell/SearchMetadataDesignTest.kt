@@ -1,12 +1,17 @@
 package nl.r1a.grassmaps.ui.shell
 
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
+import nl.r1a.grassmaps.plugin.api.model.PlaceCard
+import nl.r1a.grassmaps.plugin.api.model.PlaceOpeningState
 import nl.r1a.grassmaps.plugin.api.provider.PlaceHit
 import nl.r1a.grassmaps.plugin.api.provider.PlaceSource
+import nl.r1a.grassmaps.plugin.api.service.Strings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalTime
+import java.util.Locale
 
 /**
  * T-0612 final-review P1: the search header names what was found, the row and
@@ -98,6 +103,48 @@ class SearchMetadataDesignTest {
         val view = searchResultView(listOf(hit("a", "Apteka", 49.84, 24.03, kind = "amenity=pharmacy")))
 
         assertNull("a PlaceHit carries no hours", view.rows.single().openState)
+    }
+
+    @Test
+    fun aRowSaysWhetherItsPlaceIsOpenAndUntilWhen() {
+        val strings =
+            MapStrings(
+                mapOf(
+                    "place_card_open" to "Open",
+                    "place_card_closed" to "Closed",
+                    "search_open_till" to "till %1\$s",
+                    "search_opens_at" to "opens %1\$s",
+                ),
+            )
+
+        fun state(card: PlaceCard) = searchOpenState(card, strings, Locale.ENGLISH)
+        val open = state(PlaceCard(openingState = PlaceOpeningState.OPEN, openingChangesAt = LocalTime.of(22, 0)))
+
+        assertEquals(SearchOpenState("Open", isOpen = true, change = "till 22:00"), open)
+        assertEquals(
+            SearchOpenState("Closed", isOpen = false, change = "opens 09:00"),
+            state(PlaceCard(openingState = PlaceOpeningState.CLOSED, openingChangesAt = LocalTime.of(9, 0))),
+        )
+        assertEquals(SearchOpenState("Open", isOpen = true), state(PlaceCard(openingState = PlaceOpeningState.OPEN)))
+        assertNull(state(PlaceCard(openingState = PlaceOpeningState.UNKNOWN)))
+        assertNull(state(PlaceCard()))
+
+        val hits = listOf(hit("a", "Apteka", 49.84, 24.03), hit("b", "Kavarnia", 49.84, 24.03))
+        assertEquals(listOf(open, null), searchResultView(hits, openStates = mapOf("a" to open!!)).rows.map { it.openState })
+    }
+
+    private class MapStrings(
+        private val values: Map<String, String>,
+    ) : Strings {
+        override fun resolve(
+            key: String,
+            arguments: List<String>,
+        ): String {
+            val template = values[key] ?: key
+            return if (arguments.isEmpty()) template else String.format(Locale.ROOT, template, *arguments.toTypedArray())
+        }
+
+        override fun contains(key: String): Boolean = key in values
     }
 
     private fun rowOf(hit: PlaceHit): SearchResultRow = searchResultView(listOf(hit)).rows.single()

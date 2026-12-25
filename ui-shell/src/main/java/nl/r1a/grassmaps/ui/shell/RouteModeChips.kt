@@ -2,6 +2,7 @@ package nl.r1a.grassmaps.ui.shell
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -184,8 +186,9 @@ internal fun RouteModeChipsRow(
     onSelect: (RouteProfile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // At a large font the selected chip's time takes the width the last chip needs.
     Row(
-        modifier = modifier,
+        modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(CHIP_GAP_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

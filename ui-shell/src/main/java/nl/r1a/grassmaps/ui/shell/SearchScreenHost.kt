@@ -674,6 +674,8 @@ private fun SearchResultRowContent(
 ) {
     val colors = LocalShellColors.current
     val tint = row.iconKey.tint(colors)
+    // Beside large text the distance column leaves the name a few letters per line.
+    val factsBelow = LocalDensity.current.fontScale > FACTS_BESIDE_MAX_FONT_SCALE
     Row(
         modifier =
             Modifier
@@ -715,20 +717,31 @@ private fun SearchResultRowContent(
             if (line.isNotEmpty()) {
                 BasicText(text = line, style = secondaryStyle(colors))
             }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            row.distanceMeters?.let { meters ->
-                BasicText(
-                    text = searchDistanceText(meters),
-                    style = TextStyle(color = colors.ink, fontSize = DETAIL_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
-                )
-            }
-            row.openState?.let { state ->
-                val tone = if (state.isOpen) colors.accent else colors.danger
-                BasicText(text = state.label, style = secondaryStyle(colors).copy(color = tone, fontWeight = FontWeight.SemiBold))
-                state.change?.let { BasicText(text = it, style = secondaryStyle(colors)) }
+            if (factsBelow) {
+                SearchResultFacts(row)
             }
         }
+        if (!factsBelow) {
+            Column(horizontalAlignment = Alignment.End) { SearchResultFacts(row) }
+        }
+    }
+}
+
+/** How far a result is and whether it is open now, one fact per line. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun SearchResultFacts(row: SearchResultRow) {
+    val colors = LocalShellColors.current
+    row.distanceMeters?.let { meters ->
+        BasicText(
+            text = searchDistanceText(meters),
+            style = TextStyle(color = colors.ink, fontSize = DETAIL_FONT_SP.sp, fontWeight = FontWeight.SemiBold),
+        )
+    }
+    row.openState?.let { state ->
+        val tone = if (state.isOpen) colors.accent else colors.danger
+        BasicText(text = state.label, style = secondaryStyle(colors).copy(color = tone, fontWeight = FontWeight.SemiBold))
+        state.change?.let { BasicText(text = it, style = secondaryStyle(colors)) }
     }
 }
 
@@ -863,6 +876,7 @@ internal fun SearchCategoryIconKey.markerFill(): Color = tint(LightShellColors)
 
 private fun secondaryStyle(colors: ShellColors): TextStyle = TextStyle(color = colors.muted, fontSize = DETAIL_FONT_SP.sp)
 
+private const val FACTS_BESIDE_MAX_FONT_SCALE = 1.3f
 private const val LINE_SEPARATOR = " · "
 private const val WEIGHT_ONE = 1f
 private const val RECENT_LIMIT = 6

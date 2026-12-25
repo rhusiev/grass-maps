@@ -7,9 +7,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import nl.r1a.grassmaps.plugin.api.error.AppError
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.model.ProfileId
@@ -23,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WidgetLayoutControllerTest {
@@ -117,7 +120,7 @@ class WidgetLayoutControllerTest {
             val edited: Job = screenScope.launch { controller.edit { it.remove(GridWidget.Altitude) } }
             assertTrue(backing.writeStarted.await(AWAIT_S, TimeUnit.SECONDS))
             screenScope.cancel()
-            assertTrue(edited.isCompleted)
+            runBlocking { withTimeout(AWAIT_S.seconds) { edited.join() } }
             backing.releaseWrite.countDown()
             assertTrue(backing.writeFinished.await(AWAIT_S, TimeUnit.SECONDS))
             assertEquals("gps_accuracy,selected_point", backing.values[walk]?.get("widgets"))

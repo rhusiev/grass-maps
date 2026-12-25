@@ -106,15 +106,14 @@ private const val BAR_ICON_DP = 24
  * action's next view through [onViewChange].
  *
  * The header holds the travel modes; [onSelectMode] plans the same stops another
- * way. The engine routes one mode at a time and supplies no ascent, so only the
- * chosen mode has a time and the ascent field is left out instead of invented.
+ * way. The engine routes one mode at a time, so only the chosen mode has a time.
  *
  * The elevation chart (T-0404) is the Details view. It plots the analysis
  * engine's profile of the selected route and never samples the terrain again.
- * [time] is the slope-aware estimate (T-0407); when present, the preview names
- * its model, moves the arrival with it, and is the one duration the mode chip
- * and the selected alternative card read. [alternativeAscentMeters] carries an
- * engine ascent per option when one exists; a missing value leaves the card's
+ * [times] holds the slope-aware estimate of each option (T-0407); the preview
+ * names the selected one's model and moves the arrival with it, and the mode chip
+ * and the alternative cards read the same values. [alternativeAscentMeters] carries
+ * the climb per option when its profile is known; a missing value leaves the card's
  * ascent and climb benefit out instead of inventing them.
  *
  * The design also draws a warning marker on the route line. That marker is not
@@ -155,7 +154,7 @@ fun RoutePlanPanel(
     warnings: List<RouteWarningRow> = emptyList(),
     chart: ElevationChartState = ElevationChartState(),
     onChartAxis: (ElevationChartAxis) -> Unit = {},
-    time: RoutePreviewTime? = null,
+    times: Map<Int, RoutePreviewTime> = emptyMap(),
     alternativeAscentMeters: Map<Int, Double> = emptyMap(),
     units: UnitSystem = UnitSystem.Metric,
     dark: Boolean = false,
@@ -168,6 +167,7 @@ fun RoutePlanPanel(
 ) {
     if (state.status == RoutePlanStatus.Idle) return
     val layout = routePlanSheetLayout(view, state)
+    val time = times[state.selectedIndex]
     val preview = routePlanPreview(state, strings, time = time, units = units)
     // The rows and the pinned Apply share one draft; a new plan, a reset or
     // another view starts it again from the plan's preferences.
@@ -260,7 +260,7 @@ fun RoutePlanPanel(
 
                 RoutePlanSection.Alternatives -> {
                     RouteAlternativesSection(
-                        cards = routeAlternativeCards(state, strings, time, alternativeAscentMeters, units),
+                        cards = routeAlternativeCards(state, strings, times, alternativeAscentMeters, units),
                         profile = state.profile,
                         strings = strings,
                         onSelectAlternative = onSelectAlternative,

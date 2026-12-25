@@ -106,21 +106,20 @@ data class RouteAlternativeCard(
  * route and only named when the data shows it: whole minutes saved, else metres
  * of climb saved. A route that saves neither is called another route.
  *
- * [ascentMeters] is keyed by option index. A missing index or a non-positive
+ * [times] and [ascentMeters] are keyed by option index. Pass the terrain time of
+ * every route or of none: one route's terrain time against another's flat time
+ * would name a saving that is not there. A missing index or a non-positive
  * value means the engine gave no ascent for that route; neither the ascent
  * field nor a climb benefit is then invented.
  */
 fun routeAlternativeCards(
     state: RoutePlanState,
     strings: Strings,
-    time: RoutePreviewTime? = null,
+    times: Map<Int, RoutePreviewTime> = emptyMap(),
     ascentMeters: Map<Int, Double> = emptyMap(),
     units: UnitSystem = UnitSystem.Metric,
 ): List<RouteAlternativeCard> {
-    fun seconds(index: Int): Double =
-        state.options[index].let { option ->
-            if (index == state.selectedIndex) canonicalDurationSeconds(option, time) else option.durationSeconds
-        }
+    fun seconds(index: Int): Double = canonicalDurationSeconds(state.options[index], times[index])
 
     fun climb(index: Int): Double? = ascentMeters[index]?.takeIf { it.isFinite() && it > 0.0 }
     return state.options.mapIndexed { index, option ->
@@ -143,8 +142,8 @@ fun routeAlternativeCards(
 /**
  * The truthful saving one alternative has over the suggested route, or null. Whole
  * minutes are floored, so a 59-second saving never reads as "1 min faster".
- * Climb is only named when both routes have an engine-supplied ascent and the
- * alternative is at least one metre lower.
+ * Climb is only named when both routes have an ascent and the alternative saves
+ * at least [MIN_SAVED_CLIMB_METERS].
  */
 private fun benefitLabel(
     suggestedSeconds: Double,
@@ -159,7 +158,7 @@ private fun benefitLabel(
     }
     if (suggestedAscent != null && optionAscent != null) {
         val savedClimb = suggestedAscent - optionAscent
-        if (savedClimb >= 1.0) {
+        if (savedClimb >= MIN_SAVED_CLIMB_METERS) {
             return strings.resolve(
                 LESS_CLIMB_KEY,
                 listOf(
@@ -292,6 +291,9 @@ private val ROUTE_MODES = listOf(RouteProfile.Walk, RouteProfile.Bike, RouteProf
 
 private const val VALUE_SEPARATOR = " · "
 private const val SECONDS_PER_MINUTE = 60.0
+
+// Chosen, not measured: a smaller difference drowns in the error of the height data.
+private const val MIN_SAVED_CLIMB_METERS = 10.0
 private const val SUGGESTED_KEY = "route_alternative_suggested"
 private const val OTHER_KEY = "route_alternative_other"
 private const val FASTER_KEY = "route_alternative_faster"

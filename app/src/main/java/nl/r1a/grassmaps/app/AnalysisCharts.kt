@@ -3,6 +3,7 @@ package nl.r1a.grassmaps.app
 import nl.r1a.grassmaps.plugin.api.error.Outcome
 import nl.r1a.grassmaps.plugin.api.host.ElevationAccess
 import nl.r1a.grassmaps.plugin.api.model.RoutePlanOption
+import nl.r1a.grassmaps.plugin.api.model.RoutePlanState
 import nl.r1a.grassmaps.plugin.api.provider.RouteProfile
 import nl.r1a.grassmaps.plugin.api.service.Strings
 import nl.r1a.grassmaps.plugin.ui.api.ElevationChartAxis
@@ -21,6 +22,7 @@ import nl.r1a.grassmaps.tracks.StoredTrack
 import nl.r1a.grassmaps.tracks.TimeEstimate
 import nl.r1a.grassmaps.tracks.TimeModelKind
 import nl.r1a.grassmaps.tracks.TravelMode
+import nl.r1a.grassmaps.ui.shell.RoutePreviewTime
 import nl.r1a.grassmaps.ui.shell.TrackAnalysisSummary
 import kotlin.math.ceil
 
@@ -138,6 +140,27 @@ internal fun routeTimeEstimate(
     val mode = routeProfile.travelMode() ?: return null
     return slopeTimeEstimator.estimate(profile, mode, option.durationSeconds)
 }
+
+/** The time of each of the plan's routes, by option index. A route without a model for its mode has no entry. */
+internal fun routePreviewTimes(
+    profiles: List<ElevationProfile>,
+    plan: RoutePlanState,
+    strings: Strings,
+): Map<Int, RoutePreviewTime> =
+    plan.options
+        .zip(profiles)
+        .mapIndexedNotNull { index, (option, profile) ->
+            routeTimeEstimate(profile, option, plan.profile)?.let { estimate ->
+                index to RoutePreviewTime(estimate.seconds, timeModelLabel(estimate.model, strings))
+            }
+        }.toMap()
+
+/** The climb of each route whose profile is known, by option index. */
+internal fun routeAscentMeters(profiles: List<ElevationProfile>): Map<Int, Double> =
+    profiles
+        .mapIndexedNotNull { index, profile ->
+            elevationSegments.range(profile, 0.0, profile.distanceMeters)?.let { stats -> index to stats.ascentMeters }
+        }.toMap()
 
 /** The display name of a time model, so the preview can say which one produced the time. */
 internal fun timeModelLabel(

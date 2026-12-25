@@ -7,6 +7,7 @@ import nl.r1a.grassmaps.plugin.api.host.ElevationAccess
 import nl.r1a.grassmaps.plugin.api.model.AttributeValue
 import nl.r1a.grassmaps.plugin.api.model.GeoPoint
 import nl.r1a.grassmaps.plugin.api.model.RoutePlanOption
+import nl.r1a.grassmaps.plugin.api.model.RoutePlanState
 import nl.r1a.grassmaps.plugin.api.model.Track
 import nl.r1a.grassmaps.plugin.api.model.TrackPoint
 import nl.r1a.grassmaps.plugin.api.model.TrackSegment
@@ -254,6 +255,19 @@ class AnalysisChartsTest {
         assertEquals(474.752039, bike.seconds, 1e-6)
         assertEquals(TimeModelKind.BikePower, bike.model)
         assertNull(routeTimeEstimate(uphill, option, RouteProfile.Car))
+    }
+
+    @Test
+    fun everyAlternativeGetsItsOwnTimeAndClimb() {
+        val option = route(geometry(size = 2), durationSeconds = 720.0, arrivalEpochMillis = ARRIVAL)
+        val plan = RoutePlanState(profile = RouteProfile.Walk, options = listOf(option, option))
+        val profiles = listOf(ElevationProfile(), slopedProfile())
+
+        val times = routePreviewTimes(profiles, plan, modelStrings())
+
+        assertEquals(720.0, times.getValue(0).seconds, 1e-6)
+        assertEquals(799.711639, times.getValue(1).seconds, 1e-6)
+        assertEquals("a route without heights has no climb", setOf(1), routeAscentMeters(profiles).keys)
     }
 
     @Test

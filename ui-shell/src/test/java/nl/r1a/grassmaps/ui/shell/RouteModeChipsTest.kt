@@ -45,7 +45,7 @@ class RouteModeChipsTest {
 
         assertEquals("20 min", routePlanPreview(READY, strings(), Locale.US, ZoneId.of("UTC"), time)?.time)
         assertEquals("20 min", routeModeChips(READY, strings(), time).single { it.selected }.time)
-        assertEquals("20 min", routeAlternativeCards(READY, strings(), time = time).single().time)
+        assertEquals("20 min", routeAlternativeCards(READY, strings(), times = mapOf(0 to time)).single().time)
     }
 
     @Test
@@ -60,6 +60,23 @@ class RouteModeChipsTest {
         assertEquals(listOf("Suggested", "2 min faster"), first.map { it.label })
         assertEquals(first.map { it.label }, second.map { it.label })
         assertEquals(listOf("25 min", "23 min"), second.map { it.time })
+    }
+
+    @Test
+    fun theTerrainTimesDecideWhichRouteIsFaster() {
+        val state = READY.copy(options = listOf(READY.options.first(), option(DURATION_SECONDS - 120.0)))
+        val times =
+            mapOf(
+                0 to RoutePreviewTime(seconds = 1_500.0, model = "Tobler walk"),
+                1 to RoutePreviewTime(seconds = 1_800.0, model = "Tobler walk"),
+            )
+
+        listOf(0, 1).forEach { selected ->
+            val cards = routeAlternativeCards(state.copy(selectedIndex = selected), strings(), times)
+
+            assertEquals(listOf("Suggested", "Another route"), cards.map { it.label })
+            assertEquals(listOf("25 min", "30 min"), cards.map { it.time })
+        }
     }
 
     @Test

@@ -273,7 +273,6 @@ import nl.r1a.grassmaps.ui.shell.PlacePin
 import nl.r1a.grassmaps.ui.shell.RelationAnalysisPanel
 import nl.r1a.grassmaps.ui.shell.RoutePlanPanel
 import nl.r1a.grassmaps.ui.shell.RoutePlanSheetView
-import nl.r1a.grassmaps.ui.shell.RoutePreviewTime
 import nl.r1a.grassmaps.ui.shell.RouteSummaryCardContent
 import nl.r1a.grassmaps.ui.shell.SavedTileTarget
 import nl.r1a.grassmaps.ui.shell.SearchOpenState
@@ -1151,26 +1150,29 @@ private fun MapContent(
     var turnIndex by remember(plan.selected) { mutableIntStateOf(0) }
     var turnRequest by remember(plan.selected) { mutableIntStateOf(0) }
     val turns = remember(plan.selected, strings) { routePlanTurns(plan, strings) }
-    // The selected route's chart (T-0404): the analysis engine profiles the
-    // engine's own geometry and the chart only chooses the axis. A cancelled
-    // profile never replaces a newer one.
+    // Every route's profile (T-0404), read together: the cards compare the routes,
+    // so a time or a climb known for only one of them would compare unlike values.
+    // A cancelled read never replaces a newer one.
     val routeElevation = remember(container) { RouteElevation(container.elevationAccess) }
     var chartAxis by remember(plan.selected) { mutableStateOf(ElevationChartAxis.Distance) }
-    var routeProfile by remember(plan.selected) { mutableStateOf(ElevationProfile()) }
+    val profiledOptions = remember(plan.options) { plan.options.map { it.geometry to it.arrivalEpochMillis } }
+    var optionProfiles by remember(profiledOptions) { mutableStateOf(emptyList<ElevationProfile>()) }
+    LaunchedEffect(profiledOptions) {
+        optionProfiles =
+            withContext(Dispatchers.Default) {
+                plan.options.map { option -> routeElevation.profile(option) ?: ElevationProfile() }
+            }
+    }
+    val routeProfile = optionProfiles.getOrNull(plan.selectedIndex) ?: ElevationProfile()
     // The route's surface and way-type strips (T-0406): the annotate pass cut
     // the route into edge runs with their attributes, and the strips read those
     // ends on the same profile the chart draws.
     var routeStretchList by remember(plan.selected) { mutableStateOf(emptyList<ElevationChartStretch>()) }
-    LaunchedEffect(plan.selected) {
-        val selectedRoute = plan.selected
-        if (selectedRoute == null) {
-            routeProfile = ElevationProfile()
-            routeStretchList = emptyList()
-        } else {
-            val profile = withContext(Dispatchers.Default) { routeElevation.profile(selectedRoute) } ?: ElevationProfile()
-            routeProfile = profile
-            routeStretchList = withContext(Dispatchers.Default) { elevationChartStretches(profile, selectedRoute) }
-        }
+    LaunchedEffect(plan.selected, routeProfile) {
+        routeStretchList =
+            plan.selected
+                ?.let { route -> withContext(Dispatchers.Default) { elevationChartStretches(routeProfile, route) } }
+                .orEmpty()
     }
     val routeChart =
         remember(routeProfile, chartAxis, routeStretchList) {
@@ -1179,17 +1181,9 @@ private fun MapContent(
     // The slope-aware ETA (T-0407): the same profile the chart draws, and the
     // model's name beside the time. A missing profile keeps the engine's own
     // duration through the flat fallback.
-    val routePreviewTime =
-        remember(routeProfile, plan.selected, plan.profile, strings) {
-            plan.selected?.let { option ->
-                routeTimeEstimate(routeProfile, option, plan.profile)?.let { estimate ->
-                    RoutePreviewTime(
-                        seconds = estimate.seconds,
-                        model = timeModelLabel(estimate.model, strings),
-                    )
-                }
-            }
-        }
+    val routePreviewTimes =
+        remember(optionProfiles, plan.options, plan.profile, strings) { routePreviewTimes(optionProfiles, plan, strings) }
+    val routeAscents = remember(optionProfiles) { routeAscentMeters(optionProfiles) }
     // The track analysis panel (T-0404), opened by the control command or by
     // the selected track's card (T-0415).
     val analysisTrack by TrackAnalysisSession.track.collectAsState()
@@ -2593,7 +2587,8 @@ private fun MapContent(
                 warnings = warningRows,
                 chart = routeChart,
                 onChartAxis = { axis -> chartAxis = axis },
-                time = routePreviewTime,
+                times = routePreviewTimes,
+                alternativeAscentMeters = routeAscents,
                 units = units,
                 dark = dark,
                 // The preview is the default view; the sheet's pinned bar
